@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Transfer Portal · Momentous Sports Partners</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><span class="brand__main">Momentous</span><span class="brand__sub">Sports Partners</span></a>
+      <span class="label">Transfer Portal <span id="season"></span></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <p class="label" style="margin:0 0 16px">Momentous Sports Partners presents</p>
+        <h1>Transfer Portal Prospects</h1>
+        <p class="lead">Every Momentous client currently in the NCAA Transfer Portal. Select a player for career history, film and contact details.</p>
+        <div class="hero__stats">
+          <div class="hero__stat"><span class="num" id="count">0</span><span class="label">Players</span></div>
+          <div class="hero__stat"><span class="num" id="count-portal">0</span><span class="label">Available now</span></div>
+          <div class="hero__stat"><span class="num" id="count-conf">0</span><span class="label">Conferences</span></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="toolbar">
+        <div class="pills" id="filters" role="group" aria-label="Filter by position"></div>
+        <input class="search" id="search" type="search" placeholder="Search name, school, archetype" aria-label="Search players">
+      </div>
+      <ul class="roster" id="roster"></ul>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script src="data/players.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/roster.js"></script>
+</body>
+</html>
