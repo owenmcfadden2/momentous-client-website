@@ -241,7 +241,7 @@ footer.site img { width: 150px; opacity: .8; }
   .mt { min-width: 860px; }
   .ms .row { grid-template-columns: 18% 20% 36% 26%; font-size: .85rem; }
 }
-.gb .row { grid-template-columns: 5% 15% 11% repeat(11, minmax(0, 1fr)) 13%; }
+.gb .row { grid-template-columns: 60px minmax(0, 1.9fr) minmax(0, 1.7fr) repeat(11, minmax(0, .55fr)) minmax(0, 1fr); column-gap: 10px; }
 .gb .row .stat { font-size: clamp(.72rem, 1.05vw, .95rem); }
 .notice a { color: #fff; }
 .res .row a { color: #fff; }
@@ -386,3 +386,18 @@ footer.site img { width: 150px; opacity: .8; }
 .tile.standout .so-sub b { display: inline; margin: 0; font-size: inherit; line-height: inherit; color: inherit; }
 .so-shoot.so-extra { display: flex; justify-content: center; gap: 18px; }
 .gb .final b { color: inherit; }
+
+/* Stat leaders: one-line names, even spacing, no overlap with the photo */
+.gb .row > .portrait { width: 52px; }
+.gb .name { min-width: 0; padding-right: 0; }
+.gb .name .nm, .gb .name small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gb .name small { margin-top: 3px; }
+.gb .row-tags { margin-top: 6px; }
+.gb .opp-cell { display: block; min-width: 0; font-size: clamp(.8rem, 1.2vw, 1rem); }
+.gb .opp-nm { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gb .opp-cell small { display: block; margin-top: 3px; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.gb .opp-cell .site { margin-right: 6px; }
+.gb .opp-cell .chev { margin-left: 0; }
+/* Career-high mark on numbers (standout cards too) */
+.tile.standout .ch-mark { display: inline-block; vertical-align: super; font-size: .55rem; line-height: 1; margin-left: 3px; }
+.so-shoot .ch-mark { vertical-align: 2px; }
