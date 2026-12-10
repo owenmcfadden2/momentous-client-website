@@ -45,14 +45,21 @@
 
   function render() {
     $("games").innerHTML = games.map(function (g, i) {
-      return '<button class="card" data-game="' + i + '" aria-pressed="' + (filter === g.id) + '"><small>' + esc(g.status) + "</small>" + g.teams.map(function (t) {
+      var final = g.status === "Final";
+      var pre = g.teams.every(function (t) { return t.score === "—" || t.score === "" || t.score == null; });
+      var scores = g.teams.map(function (t) { return Number(t.score); });
+      var label = final ? "Final" : g.status;
+      var rows = g.teams.map(function (t, k) {
         var logo = t.logo || schoolLogos[t.name] || (logoIds[t.name] ? "https://a.espncdn.com/i/teamlogos/ncaa/500/" + logoIds[t.name] + ".png" : "");
-        var badge = '<span class="badge">' + esc(t.name.split(" ").map(function (w) { return w[0]; }).slice(0, 3).join("")) +
-          (logo ? '<img src="' + esc(logo) + '" loading="lazy" alt="" onerror="this.remove()">' : "") + "</span>";
-        var other = g.teams.filter(function (o) { return o !== t; })[0];
-        var winner = g.status === "Final" && other && Number(t.score) > Number(other.score);
-        return '<span class="score">' + badge + "<span>" + esc(t.name) + '</span><b class="' + (winner ? "winner" : g.status === "Final" ? "runner-up" : "") + '">' + esc(t.score) + "</b></span>";
-      }).join("") + "</button>";
+        var abbr = t.name.split(" ").map(function (w) { return w[0]; }).slice(0, 3).join("");
+        var slot = '<span class="logo-slot">' + esc(abbr) + (logo ? '<img src="' + esc(logo) + '" width="28" height="28" loading="lazy" alt="" onerror="this.remove()">' : "") + "</span>";
+        var other = scores[1 - k];
+        var cls = pre ? "even" : final ? (scores[k] > other ? "win" : scores[k] < other ? "" : "even") : "even";
+        return '<span class="team ' + cls + '">' + slot + '<span class="nm">' + esc(t.name) + '</span><span class="pts">' + (pre ? "" : esc(t.score)) + "</span></span>";
+      }).join("");
+      return '<button type="button" class="tile-game" data-game="' + i + '" aria-pressed="' + (filter === g.id) + '">' +
+        '<span class="status"><span class="' + (final || pre ? "" : "live") + '">' + esc(label) + "</span><span>" + (pre ? "Upcoming" : final ? "" : "Live") + "</span></span>" +
+        rows + "</button>";
     }).join("");
     var list = lines.filter(function (x) { return !filter || x.game === filter; })
       .sort(function (a, b) { return points(b) - points(a) || a.p.name.localeCompare(b.p.name); });
