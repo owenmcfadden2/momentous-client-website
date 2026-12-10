@@ -4,7 +4,7 @@
   var withId = all.filter(function (p) { return p.espnId; });
   var KEYS = E.TRACKED.map(function (k) { return k[0]; });
   var state = { view: "totals", sort: "PTS", q: "" };
-  var totals = {}, seasonNow = {}, paces = {}, games = {}, highs = {}, highsStarted = false, failed = 0, loadedTotals = 0;
+  var totals = {}, seasonNow = {}, paces = {}, games = {}, highs = {}, highsStarted = false, failed = 0, loadedTotals = 0, failedNames = [], why = {};
   var fmt = function (v) { return v == null || isNaN(v) ? "—" : Number(v).toLocaleString("en-US"); };
   var fmtDate = function (d) { var x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" }); };
 
@@ -105,12 +105,20 @@
       loadedTotals++;
       var c = E.careerTotals(t); if (c) totals[p.id] = c;
       if (t && t.rows.length) seasonNow[p.id] = E.tracked(t.rows[t.rows.length - 1].stats);
-      var pc = window.MS.pace(t);
-      if (pc) { paces[p.id] = pc; window.MS.upcoming(pc.teamId).then(function (g) { games[p.id] = g; soon(); }); }
       soon();
-    }, function () { loadedTotals++; failed++; });
+      // Pace comes from ESPN's per-game averages (same response, already cached).
+      return E.stats(p.espnId).then(function (avg) {
+        var pc = window.MS.pace(avg, t);
+        if (!pc) { why[p.name] = "no games logged this season"; return; }
+        paces[p.id] = pc;
+        return (pc.teamId ? Promise.resolve(pc.teamId) : E.teamIdFor(p.school)).then(window.MS.upcoming).then(function (g) {
+          games[p.id] = g; if (!g.length) why[p.name] = "no remaining games on the ESPN schedule"; soon();
+        });
+      }).catch(function (e) { why[p.name] = "projection error: " + (e && e.message); });
+    }, function () { loadedTotals++; failed++; failedNames.push(p.name); });
   }).then(function () {
     render();
-    if (failed) document.getElementById("notice").textContent = failed === withId.length ? "ESPN stats are unavailable right now." : "Career stats for " + failed + " clients could not be loaded from ESPN.";
+    if (failed) document.getElementById("notice").textContent = failed === withId.length ? "ESPN stats are unavailable right now." : "ESPN did not return career stats for " + failedNames.join(", ") + ".";
+    if (window.console && Object.keys(why).length) console.info("Milestone projections skipped:", why);
   });
 })();

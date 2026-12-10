@@ -22,14 +22,30 @@
   // ESPN season year now: 2027 for the 2026-27 season (seasons start in the fall).
   function seasonYear(d) { d = d || new Date(); return d.getMonth() >= 6 ? d.getFullYear() + 1 : d.getFullYear(); }
 
-  // Per-game averages for this season from the last totals row, or null if that row is not this season.
-  function pace(tot) {
-    var E = window.ESPN, last = tot && tot.rows && tot.rows[tot.rows.length - 1];
-    if (!last || String(last.year) !== String(seasonYear())) return null;
-    var gp = parseFloat(last.stats.GP); if (!(gp > 0)) return null;
-    var t = E.tracked(last.stats), per = {};
-    Object.keys(t).forEach(function (k) { per[k] = isNaN(t[k]) ? NaN : t[k] / gp; });
-    return { perGame: per, gp: gp, teamId: last.teamId || "" };
+  // This season's per-game pace. Prefers ESPN's averages rows; falls back to totals / GP.
+  // Returns null when the latest row is not this season.
+  function isCurrent(row) {
+    if (!row) return false;
+    var y = seasonYear();
+    return String(row.year) === String(y) || String(row.season).indexOf(String(y - 1) + "-" + String(y).slice(2)) === 0;
+  }
+  function pace(avg, tot) {
+    var E = window.ESPN, per = {}, gp = NaN, teamId = "";
+    var a = avg && avg.rows && avg.rows[avg.rows.length - 1];
+    var t = tot && tot.rows && tot.rows[tot.rows.length - 1];
+    if (isCurrent(a)) {
+      var v = E.tracked(a.stats);
+      Object.keys(v).forEach(function (k) { per[k] = v[k]; });
+      gp = parseFloat(a.stats.GP); teamId = a.teamId || "";
+    } else if (isCurrent(t)) {
+      gp = parseFloat(t.stats.GP);
+      if (!(gp > 0)) return null;
+      var w = E.tracked(t.stats);
+      Object.keys(w).forEach(function (k) { per[k] = isNaN(w[k]) ? NaN : w[k] / gp; });
+      teamId = t.teamId || "";
+    } else return null;
+    if (!teamId && isCurrent(t)) teamId = t.teamId || "";
+    return { perGame: per, gp: gp, teamId: teamId };
   }
 
   // Remaining games for a team (not finished yet), cached per team.
@@ -37,7 +53,8 @@
   function upcoming(teamId) {
     if (!teamId) return Promise.resolve([]);
     if (!upcomingP[teamId]) upcomingP[teamId] = window.ESPN.schedule(teamId).then(function (g) {
-      return g.filter(function (x) { return !x.completed; }).sort(function (a, b) { return new Date(a.date) - new Date(b.date); });
+      var now = Date.now() - 3 * 3600 * 1000;
+      return g.filter(function (x) { return !x.completed && new Date(x.date).getTime() > now; }).sort(function (a, b) { return new Date(a.date) - new Date(b.date); });
     }, function () { return []; });
     return upcomingP[teamId];
   }
