@@ -177,6 +177,17 @@
     var s = String(v); if (made) s = s.split("-")[0];
     return parseFloat(s);
   }
+  function etDay(iso) {
+    var d = new Date(iso); if (isNaN(d)) return "";
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  }
+  // Best value before a given ET day (YYYY-MM-DD), ignoring games on that day. null if no earlier games.
+  function priorBest(h, label, day) {
+    var x = (h.highs || []).filter(function (z) { return z.label === label; })[0];
+    if (!x) return null;
+    var prior = x.values.filter(function (v) { return v.day !== day; });
+    return prior.length ? Math.max.apply(null, prior.map(function (v) { return v.value; })) : null;
+  }
   function highs(id) {
     return gamelog(id, "").then(function (first) {
       var seasons = first.seasons.map(function (o) { return o.value; });
@@ -189,17 +200,18 @@
       }).then(function () {
         var games = 0;
         var out = HIGH_KEYS.map(function (k) {
-          var best = null;
+          var best = null, values = [];
           logs.forEach(function (L) {
             L.log.games.forEach(function (g) {
               var v = num(g.stats[k[1]], k[2]);
               if (isNaN(v)) return;
+              values.push({ value: v, day: etDay(g.date) });
               if (!best || v > best.value || (v === best.value && String(g.date) > String(best.date))) {
                 best = { value: v, date: g.date, opp: g.opp, atVs: g.atVs, result: g.result, score: g.score, season: L.season };
               }
             });
           });
-          return { label: k[0], key: k[1], best: best };
+          return { label: k[0], key: k[1], best: best, values: values };
         });
         logs.forEach(function (L) { games += L.log.games.length; });
         return { highs: out, games: games, seasons: logs.length };
@@ -225,5 +237,5 @@
     return out;
   }
 
-  window.ESPN = { stats: stats, bio: bio, pool: pool, pick: pick, gamelog: gamelog, totals: totals, highs: highs, tracked: tracked, careerTotals: careerTotals, TRACKED: TRACKED, teamIdFor: teamIdFor, schedule: schedule };
+  window.ESPN = { stats: stats, bio: bio, pool: pool, pick: pick, gamelog: gamelog, totals: totals, highs: highs, priorBest: priorBest, tracked: tracked, careerTotals: careerTotals, TRACKED: TRACKED, teamIdFor: teamIdFor, schedule: schedule };
 })();

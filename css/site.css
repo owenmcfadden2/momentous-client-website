@@ -296,3 +296,25 @@ footer.site img { width: 150px; opacity: .8; }
   header.site nav a { white-space: nowrap; padding: 10px 12px 10px 0; margin-right: 6px; min-height: 40px; }
   .rows.bdays { min-width: 0; }
 }
+
+/* Standouts and career highs */
+.standouts { margin-bottom: 8px; }
+.tile.standout { flex: 0 0 340px; display: flex; gap: 16px; align-items: center; }
+.tile.standout .portrait--md { width: 64px; }
+.so-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.so-name { font-weight: 700; font-size: 1.05rem; }
+.so-sub { color: var(--muted); font-size: .82rem; }
+.so-line { font-size: 1rem; margin-top: 2px; }
+.so-line b { font-size: 1.25rem; }
+.so-body .pills { margin-top: 6px; gap: 6px; }
+.pill.ch { background: #f4f4f4; color: #000; border-color: #f4f4f4; font-size: .72rem; padding: 2px 9px; }
+.pill.ch.tie { background: transparent; color: #fff; border-color: #f4f4f4; }
+.pill.so { font-size: .72rem; padding: 2px 9px; }
+.row-tags { display: flex; gap: 6px; margin-top: 5px; }
+.play-row.strong { background: #1e1e29; }
+.play-row.strong .name > a, .play-row.strong .name { color: #fff; }
+.ch-cell { font-weight: 700; color: #fff; }
+.ch-mark { font: 700 .6rem var(--mono); margin-left: 3px; padding: 1px 4px; border-radius: 3px; background: #f4f4f4; color: #000; vertical-align: super; }
+.tile.standout .so-line b { display: inline; margin: 0; font-size: 1.25rem; line-height: 1.2; }
+.so-body .pills { display: flex; flex-direction: row; flex-wrap: wrap; }
+.so-body { flex: 1; }
