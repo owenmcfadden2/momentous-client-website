@@ -18,7 +18,7 @@
   var roster = ((window.PORTAL && window.PORTAL.players) || []).map(function (p) {
     return { slug: p.id, name: p.name, team: p.school, year: p.year, id: p.espnId || "", face: p.photo || "", hidden: !!p.hidden };
   });
-  var games = [], lines = [], filter = "", version = 0, loading = false;
+  var games = [], lines = [], filter = "", version = 0, loading = false, expanded = {};
   var byName = {}; roster.forEach(function (p) { byName[norm(p.name)] = p; });
   var aliases = { "Miami": ["Miami (FL)"], "Saint Mary's": ["Saint Mary's (CA)", "St. Mary's"], "UC San Diego": ["UCSD"], "Charleston": ["College of Charleston"], "UConn": ["Connecticut"], "Mississippi State": ["Mississippi St."] };
   var logoIds = { "Providence": 2507, "Rhode Island": 227, "UCLA": 26, "Gonzaga": 2250, "Louisville": 97, "Michigan": 130, "Belmont": 2057, "Boise State": 68, "USC": 30, "Oregon": 2483, "Wake Forest": 154, "Dayton": 2168, "Colorado": 38, "Troy": 2653, "Western Michigan": 2711, "North Carolina": 153, "Miami (FL)": 2390, "Boston College": 103, "Bowling Green": 189, "Colorado State": 36, "Delaware": 48, "Denver": 2172, "Detroit Mercy": 2174, "Drexel": 2182, "Florida Atlantic": 2226, "Florida State": 52, "George Washington": 45, "Grand Canyon": 2253, "Houston Christian": 2277, "La Salle": 2325, "Long Island": 112358, "McNeese": 2377, "Middle Tennessee": 2393, "Northern Kentucky": 94, "Oklahoma State": 197, "SIU Edwardsville": 2565, "San Jose State": 23, "Santa Clara": 2541, "Seattle": 2547, "St. Bonaventure": 179, "St. Mary's": 2608, "Stetson": 56, "UAB": 5, "UC Irvine": 300, "UCSD": 28, "UMass Lowell": 2349, "Wichita State": 2724, "Yale": 43 };
@@ -73,12 +73,13 @@
     var head = '<div class="row head"><span></span><span>PLAYER</span><span class="school">OPPONENT</span>' +
       COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + "</div>";
     $("leaderboard").innerHTML = !list.length ? "" : '<div class="rows gb">' + head + list.map(function (x) {
-      var tag = x.p.hidden ? "div" : "a";
-      return "<" + tag + ' class="row"' + (x.p.hidden ? "" : ' href="player.html?id=' + encodeURIComponent(x.p.slug) + '"') + ">" + T.portrait(x.p.face, x.p.name) +
-        '<span class="name">' + esc(x.p.name) + "<small>" + esc(x.p.team) + " · " + esc(x.status) + "</small></span>" +
-        '<span class="school">' + esc(x.opp) + "</span>" +
+      var key = x.p.slug + "@" + x.game, open = !!expanded[key];
+      return '<div class="row play-row' + (open ? " open" : "") + '" role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' + T.portrait(x.p.face, x.p.name) +
+        '<span class="name">' + (x.p.hidden ? esc(x.p.name) : '<a href="player.html?id=' + encodeURIComponent(x.p.slug) + '">' + esc(x.p.name) + "</a>") +
+        "<small>" + esc(x.p.team) + " · " + esc(x.status) + "</small></span>" +
+        '<span class="school">' + esc(x.opp) + '<span class="chev" aria-hidden="true">' + (open ? "▴" : "▾") + "</span></span>" +
         COLS.map(function (c) { var k = c[1]; return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + '">' + esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + "</span>"; }).join("") +
-        "</" + tag + ">";
+        "</div>" + (open ? playLog(x) : "");
     }).join("") + "</div>";
   }
 
@@ -98,8 +99,10 @@
         var st = e.status.type, pre = st.state === "pre", final = st.completed;
         var status = final ? "Final" : pre ? new Date(e.date).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : st.shortDetail;
         var game = { id: e.id, status: status, teams: sides.map(function (t) { return { name: t.team.location || t.team.displayName, logo: t.team.logo, score: pre ? "—" : t.score }; }) };
-        var boxP = pre ? Promise.resolve(null) : get("summary?event=" + encodeURIComponent(e.id)).then(function (s) { return s.boxscore; }, function () { return null; });
-        return boxP.then(function (box) {
+        var boxP = pre ? Promise.resolve(null) : get("summary?event=" + encodeURIComponent(e.id)).then(function (s) { return s; }, function () { return null; });
+        return boxP.then(function (summary) {
+          var box = summary && summary.boxscore;
+          var plays = (summary && summary.plays) || [];
           var failed = !pre && !(box && box.players && box.players.length);
           return { game: game, failed: failed, lines: clients.map(function (cl) {
             var p = cl.p, side = cl.side;
@@ -114,7 +117,8 @@
               if (a.stats && a.stats.length) { stats = labels.map(function (k) { var ix = (g.labels || []).indexOf(k); return ix >= 0 && a.stats[ix] != null ? a.stats[ix] : "—"; }); statusText = status; break; }
             }
             var opp = sides.filter(function (t) { return t !== side; })[0];
-            return { p: p, game: e.id, status: statusText, stats: stats, opp: opp ? opp.team.location : "" };
+            return { p: p, game: e.id, status: statusText, stats: stats, opp: opp ? opp.team.location : "",
+              plays: playsFor(plays, p, side, pre), ourHome: side.homeAway === "home" };
           }) };
         });
       })).then(function (r) { return r.filter(Boolean); });
@@ -150,6 +154,59 @@
     }).join(" ");
   }
 
+  // Plays involving one player: ESPN participant id match, else full-name match in the play text (covers subs).
+  function playsFor(plays, p, side, pre) {
+    if (pre) return null;
+    var name = norm(p.name);
+    return plays.filter(function (pl) {
+      var parts = pl.participants || [];
+      if (p.id && parts.some(function (x) { return x.athlete && String(x.athlete.id) === String(p.id); })) return true;
+      return name && norm(pl.text).indexOf(name) !== -1;
+    }).map(function (pl) {
+      return {
+        period: (pl.period && (pl.period.displayValue || (pl.period.number ? (pl.period.number <= 2 ? (pl.period.number === 1 ? "1st" : "2nd") : "OT" + (pl.period.number > 3 ? pl.period.number - 2 : "")) : ""))) || "",
+        clock: (pl.clock && pl.clock.displayValue) || "",
+        text: pl.text || (pl.type && pl.type.text) || "",
+        type: (pl.type && pl.type.text) || "",
+        scoring: !!pl.scoringPlay, value: pl.scoreValue || 0,
+        home: pl.homeScore, away: pl.awayScore
+      };
+    });
+  }
+  function playKind(pl) {
+    var t = (pl.type + " " + pl.text).toLowerCase();
+    if (/subbing in|enters the game|substitution.*in\b/.test(t)) return "in";
+    if (/subbing out|leaves the game|substitution.*out\b/.test(t)) return "out";
+    if (pl.scoring) return "score";
+    if (/foul/.test(t)) return "foul";
+    if (/turnover/.test(t)) return "to";
+    return "";
+  }
+  var KIND = { "in": "IN", "out": "OUT", score: "", foul: "FOUL", to: "TOV" };
+  function playLog(x) {
+    if (!x.plays) {
+      var why = x.game.indexOf("manual|") === 0 ? "Play-by-play isn't available for this school on ESPN."
+        : x.game.indexOf("|") !== -1 ? "This date comes from a saved recap that has box scores only, no play-by-play."
+        : "Play-by-play starts once the game tips off.";
+      return '<div class="plays"><p class="empty">' + esc(why) + "</p></div>";
+    }
+    if (!x.plays.length) return '<div class="plays"><p class="empty">No plays logged for ' + esc(x.p.name) + " yet.</p></div>";
+    var made = x.plays.filter(function (pl) { return pl.scoring; }).length;
+    var subs = x.plays.filter(function (pl) { return playKind(pl) === "in"; }).length;
+    var head = '<div class="plays-sum"><span><strong>' + x.plays.length + "</strong> plays</span><span><strong>" + made + "</strong> scoring plays</span>" +
+      (subs ? "<span>Subbed in <strong>" + subs + "</strong>x</span>" : "") +
+      (x.p.hidden ? "" : '<a href="player.html?id=' + encodeURIComponent(x.p.slug) + '">Open profile →</a>') + "</div>";
+    var last = "";
+    return '<div class="plays">' + head + '<ol class="plays-list">' + x.plays.map(function (pl) {
+      var k = playKind(pl);
+      var per = pl.period !== last ? '<li class="per">' + esc(pl.period) + "</li>" : "";
+      last = pl.period;
+      var us = x.ourHome ? pl.home : pl.away, them = x.ourHome ? pl.away : pl.home;
+      return per + '<li class="play ' + k + '"><span class="clk">' + esc(pl.clock) + '</span><span class="tag">' + (k === "score" ? "+" + pl.value : esc(KIND[k] || "")) +
+        '</span><span class="txt">' + esc(pl.text) + '</span><span class="sc">' + (us != null && them != null ? esc(us + "-" + them) : "") + "</span></li>";
+    }).join("") + "</ol></div>";
+  }
+
   function apply(results) {
     games = results.map(function (x) { return x.game; });
     lines = [].concat.apply([], results.map(function (x) { return x.lines; }));
@@ -173,7 +230,13 @@
     }).then(function () { if (v === version) { loading = false; render(); } });
   }
 
+  function toggleRow(r) { var k = r.getAttribute("data-line"); expanded[k] = !expanded[k]; render(); }
+  $("leaderboard").addEventListener("keydown", function (e) {
+    var r = e.target.closest(".play-row"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleRow(r); }
+  });
   document.addEventListener("click", function (e) {
+    var r = e.target.closest(".play-row");
+    if (r && !e.target.closest("a")) { toggleRow(r); return; }
     var b = e.target.closest("button"); if (!b) return;
     if (b.dataset.game !== undefined) { var g = games[Number(b.dataset.game)]; filter = filter === g.id ? "" : g.id; render(); }
     if (b.id === "clear") { filter = ""; render(); }
