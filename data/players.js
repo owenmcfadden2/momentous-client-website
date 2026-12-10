@@ -53,7 +53,7 @@ window.PORTAL = {
     {"id": "jacoi-hutchinson", "name": "Jacoi Hutchinson", "school": "Troy", "year": 4, "espnId": "4845378", "photo": "assets/headshots/jacoi-hutchinson.webp"},
     {"id": "jaden-winston", "name": "Jaden Winston", "school": "Pacific", "year": 4, "espnId": "5177116", "photo": "assets/headshots/jaden-winston.webp"},
     {"id": "esyah-pippa-white", "name": "Esyah Pippa-White", "school": "Houston Christian", "year": 4, "espnId": "5241668", "photo": "assets/headshots/esyah-pippa-white.webp"},
-    {"id": "jack-bachelor", "name": "Jack Bachelor", "school": "Washburn", "year": 4, "espnId": "", "photo": ""},
+    {"id": "jack-bachelor", "name": "Jack Bachelor", "school": "Washburn", "year": 4, "espnId": "", "photo": "assets/headshots/jack-bachelor.webp"},
     {"id": "pasha-goodarzi", "name": "Pasha Goodarzi", "school": "San José State", "year": 4, "espnId": "5176252", "photo": "assets/headshots/pasha-goodarzi.webp"},
     {"id": "trent-perry", "name": "Trent Perry", "school": "UCLA", "year": 3, "espnId": "5060706", "photo": "assets/headshots/trent-perry.webp"},
     {"id": "flory-bidunga", "name": "Flory Bidunga", "school": "Louisville", "year": 3, "espnId": "5044426", "photo": "assets/headshots/flory-bidunga.webp"},
