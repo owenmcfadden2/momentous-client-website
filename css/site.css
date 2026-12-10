@@ -241,11 +241,11 @@ footer.site img { width: 150px; opacity: .8; }
   .mt { min-width: 860px; }
   .ms .row { grid-template-columns: 18% 20% 36% 26%; font-size: .85rem; }
 }
-.gb .row { grid-template-columns: 6% 16% 14% repeat(11, minmax(0, 1fr)); }
+.gb .row { grid-template-columns: 5% 15% 11% repeat(11, minmax(0, 1fr)) 13%; }
 .gb .row .stat { font-size: clamp(.72rem, 1.05vw, .95rem); }
 .notice a { color: #fff; }
 .res .row a { color: #fff; }
-@media (max-width: 760px) { .rows.gb { min-width: 1000px; } .gb .row { grid-template-columns: 52px 150px 124px repeat(11, 1fr); } }
+@media (max-width: 760px) { .rows.gb { min-width: 1150px; } .gb .row { grid-template-columns: 52px 150px 124px repeat(11, 1fr) 150px; } }
 
 /* Gameboard play-by-play dropdown */
 .play-row { cursor: pointer; }
@@ -353,3 +353,9 @@ footer.site img { width: 150px; opacity: .8; }
 .box-ts .row { grid-template-columns: 1fr 1.2fr 1fr; padding: 8px 14px; text-align: center; font-size: .9rem; }
 .box-ts .gold { color: var(--accent); font-weight: 700; }
 .box-panel .hint { margin-top: 12px; }
+
+/* Gameboard: team logo in the stat line, final score column */
+.gb .name small img.tl { width: 16px; height: 16px; object-fit: contain; vertical-align: -3px; margin-right: 6px; }
+.gb .final { font-size: clamp(.72rem, 1.05vw, .9rem); font-weight: 700; }
+.gb .final.won { color: #3fbf6f; }
+.gb .final.lost { color: #e5484d; }
