@@ -72,13 +72,24 @@
     $("clear").hidden = !filter;
     var head = '<div class="row head"><span></span><span>PLAYER</span><span class="school">OPPONENT</span>' +
       COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + "</div>";
+    loadHighs();
+    $("standouts").innerHTML = standouts(list);
     $("leaderboard").innerHTML = !list.length ? "" : '<div class="rows gb">' + head + list.map(function (x) {
       var key = x.p.slug + "@" + x.game, open = !!expanded[key];
-      return '<div class="row play-row' + (open ? " open" : "") + '" role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' + T.portrait(x.p.face, x.p.name) +
+      var flags = careerFlags(x), byCol = {}; flags.forEach(function (f) { byCol[f.col] = f; });
+      var strong = points(x) >= STANDOUT_PTS;
+      return '<div class="row play-row' + (open ? " open" : "") + (strong ? " strong" : "") + '" role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' + T.portrait(x.p.face, x.p.name) +
         '<span class="name">' + (x.p.hidden ? esc(x.p.name) : '<a href="player.html?id=' + encodeURIComponent(x.p.slug) + '">' + esc(x.p.name) + "</a>") +
-        "<small>" + esc(x.p.team) + " · " + esc(x.status) + "</small></span>" +
+        "<small>" + esc(x.p.team) + " · " + esc(x.status) + "</small>" +
+        (strong || flags.length ? '<span class="row-tags">' + (strong ? '<span class="pill so">' + STANDOUT_PTS + "+</span>" : "") +
+          (flags.length ? '<span class="pill ch">' + (flags.every(function (f) { return f.tie; }) ? "Ties CH" : "Career high") + "</span>" : "") + "</span>" : "") +
+        "</span>" +
         '<span class="school">' + esc(x.opp) + '<span class="chev" aria-hidden="true">' + (open ? "▴" : "▾") + "</span></span>" +
-        COLS.map(function (c) { var k = c[1]; return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + '">' + esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + "</span>"; }).join("") +
+        COLS.map(function (c) {
+          var k = c[1], f = byCol[k];
+          return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + (f ? " ch-cell" : "") + '"' + (f ? ' title="' + (f.tie ? "Ties" : "New") + " career high in " + f.stat + " (previous best " + f.prior + ')"' : "") + ">" +
+            esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + (f ? '<sup class="ch-mark">' + (f.tie ? "=" : "CH") + "</sup>" : "") + "</span>";
+        }).join("") +
         "</div>" + (open ? playLog(x) : "");
     }).join("") + "</div>";
   }
@@ -205,6 +216,51 @@
       return per + '<li class="play ' + k + '"><span class="clk">' + esc(pl.clock) + '</span><span class="tag">' + (k === "score" ? "+" + pl.value : esc(KIND[k] || "")) +
         '</span><span class="txt">' + esc(pl.text) + '</span><span class="sc">' + (us != null && them != null ? esc(us + "-" + them) : "") + "</span></li>";
     }).join("") + "</ol></div>";
+  }
+
+  // ---- Standouts and career highs
+  var STANDOUT_PTS = 12;
+  var CH_KEYS = [["PTS", 1], ["REB", 5], ["AST", 6], ["FG", 2, true], ["3PM", 3, true], ["FT", 4, true], ["STL", 7], ["BLK", 8]];
+  var highsCache = {}, highsPending = {};
+  function statNum(v, made) { if (v == null) return NaN; var s = String(v); if (made) s = s.split("-")[0]; return parseFloat(s); }
+  function careerFlags(x) {
+    var h = x.p.id && highsCache[x.p.id];
+    if (!h || points(x) < 0) return [];
+    var day = $("date").value, out = [];
+    CH_KEYS.forEach(function (k) {
+      var v = statNum(x.stats[k[1]], k[2]);
+      if (isNaN(v) || v <= 0) return;
+      var prior = window.ESPN.priorBest(h, k[0], day);
+      if (prior == null) return;
+      if (v > prior) out.push({ stat: k[0], col: k[1], tie: false, prior: prior });
+      else if (v === prior) out.push({ stat: k[0], col: k[1], tie: true, prior: prior });
+    });
+    return out;
+  }
+  function loadHighs() {
+    if (!window.ESPN) return;
+    var need = lines.filter(function (x) { return x.p.id && points(x) >= 0 && !highsCache[x.p.id] && !highsPending[x.p.id]; });
+    if (!need.length) return;
+    need.forEach(function (x) { highsPending[x.p.id] = 1; });
+    window.ESPN.pool(need, 4, function (x) {
+      return window.ESPN.highs(x.p.id).then(function (h) { highsCache[x.p.id] = h; render(); }, function () {});
+    });
+  }
+  function standouts(list) {
+    var s = list.filter(function (x) { return points(x) >= STANDOUT_PTS; });
+    if (!s.length) return "";
+    return '<div class="bar"><h2>Standout performances</h2><span class="dateline"><span>' + STANDOUT_PTS + "+ points</span></span></div>" +
+      '<div class="rail standouts">' + s.map(function (x) {
+        var f = careerFlags(x);
+        var line = [["PTS", 1], ["REB", 5], ["AST", 6]].map(function (k) { return "<b>" + esc(x.stats[k[1]]) + "</b> " + k[0]; }).join(" · ");
+        var extra = [["3PM", 3], ["STL", 7], ["BLK", 8]].filter(function (k) { return statNum(x.stats[k[1]], k[0] === "3PM") > 0; })
+          .map(function (k) { return esc(statNum(x.stats[k[1]], k[0] === "3PM")) + " " + k[0]; }).join(" · ");
+        return '<div class="tile standout">' + T.portrait(x.p.face, x.p.name, "md") + '<div class="so-body"><span class="so-name">' + esc(x.p.name) + "</span>" +
+          '<span class="so-sub">' + esc(x.p.team) + " vs " + esc(String(x.opp).replace(/^(vs|@) /, "")) + "</span>" +
+          '<span class="so-line">' + line + "</span>" + (extra ? '<span class="so-sub">' + extra + "</span>" : "") +
+          (f.length ? '<span class="pills">' + f.map(function (c) { return '<span class="pill ch' + (c.tie ? " tie" : "") + '">' + (c.tie ? "Ties career high " : "Career high ") + esc(c.stat) + "</span>"; }).join("") + "</span>" : "") +
+          "</div></div>";
+      }).join("") + "</div>";
   }
 
   function apply(results) {
