@@ -67,7 +67,7 @@
     }).join("");
     $("boxscore").innerHTML = filter ? boxScore(games.filter(function (g) { return g.id === filter; })[0]) : "";
     var list = lines.filter(function (x) { return !filter || x.game === filter; })
-      .sort(function (a, b) { return points(b) - points(a) || a.p.name.localeCompare(b.p.name); });
+      .sort(function (a, b) { return String(a.p.team).localeCompare(String(b.p.team)) || a.p.name.localeCompare(b.p.name); });
     var n = filter ? 1 : games.length;
     $("counts").textContent = list.length + " player" + (list.length === 1 ? "" : "s") + " · " + n + " matchup" + (n === 1 ? "" : "s");
     $("clear").hidden = !filter;
@@ -315,7 +315,7 @@
     });
   }
   function standouts(list) {
-    var s = list.filter(function (x) { return points(x) >= STANDOUT_PTS; });
+    var s = list.filter(function (x) { return points(x) >= STANDOUT_PTS; }).sort(function (a, b) { return points(b) - points(a); });
     if (!s.length) return "";
     return '<div class="bar"><h2>Standout performances</h2><span class="dateline"><span>' + STANDOUT_PTS + "+ points</span></span></div>" +
       '<div class="rail standouts">' + s.map(function (x) {
