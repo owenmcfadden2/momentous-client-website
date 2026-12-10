@@ -46,7 +46,8 @@
       return {
         season: (s.season && (s.season.displayName || s.season.year)) || "",
         year: (s.season && s.season.year) || "",
-        team: t.displayName || t.location || t.name || s.teamSlug || "",
+        team: t.displayName || t.location || t.name || "",
+        teamId: s.teamId || "", slug: s.teamSlug || "",
         stats: vals
       };
     });
@@ -127,20 +128,40 @@
   }
   var ALIASES = { "Miami": ["Miami (FL)"], "Saint Mary's": ["Saint Mary's (CA)", "St. Mary's"], "UC San Diego": ["UCSD"], "Charleston": ["College of Charleston"], "UConn": ["Connecticut"], "Mississippi State": ["Mississippi St."], "San José State": ["San Jose State"] };
   var norm = function (s) { return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
-  function teamIdFor(school) {
-    var key = "espn:teamindex", idx = cacheGet(key);
-    var p = idx ? Promise.resolve(idx) : siteJSON("teams?limit=1000").then(function (j) {
-      var out = {};
-      (((j.sports || [])[0] || {}).leagues || [{}])[0].teams.forEach(function (t) {
-        t = t.team || t; [t.location, t.displayName, t.shortDisplayName, t.nickname].forEach(function (n) { if (n) out[norm(n)] = t.id; });
+  // ESPN team list, cached: names -> id and id -> { name, logo }.
+  var teamIndexP = null;
+  function teamIndex() {
+    var key = "espn:teamindex2", idx = cacheGet(key);
+    if (idx) return Promise.resolve(idx);
+    if (!teamIndexP) teamIndexP = siteJSON("teams?limit=1000").then(function (j) {
+      var out = { byName: {}, byId: {} };
+      ((((j.sports || [])[0] || {}).leagues || [{}])[0].teams || []).forEach(function (t) {
+        t = t.team || t;
+        [t.location, t.displayName, t.shortDisplayName, t.nickname].forEach(function (n) { if (n) out.byName[norm(n)] = t.id; });
+        out.byId[t.id] = { name: t.displayName || t.location || "", logo: ((t.logos || [])[0] || {}).href || "" };
       });
       cacheSet(key, out); return out;
     });
-    return p.then(function (m) {
+    return teamIndexP;
+  }
+  function teamIdFor(school) {
+    return teamIndex().then(function (m) {
       var names = [school].concat(ALIASES[school] || []);
-      for (var i = 0; i < names.length; i++) if (m[norm(names[i])]) return m[norm(names[i])];
+      for (var i = 0; i < names.length; i++) if (m.byName[norm(names[i])]) return m.byName[norm(names[i])];
       throw new Error("team not found");
     });
+  }
+  // "lafayette-leopards" -> "Lafayette Leopards" (fallback only)
+  function prettySlug(s) {
+    return String(s || "").split("-").filter(Boolean).map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(" ");
+  }
+  // Display name and logo for a season row's team.
+  function teamOf(row, idx, fallback) {
+    var info = (idx && row.teamId && idx.byId[row.teamId]) || {};
+    return {
+      name: info.name || row.team || prettySlug(row.slug) || fallback || "",
+      logo: info.logo || (row.teamId ? "https://a.espncdn.com/i/teamlogos/ncaa/500/" + row.teamId + ".png" : "")
+    };
   }
   function schedule(teamId) {
     return siteJSON("teams/" + encodeURIComponent(teamId) + "/schedule").then(function (j) {
@@ -237,5 +258,5 @@
     return out;
   }
 
-  window.ESPN = { stats: stats, bio: bio, pool: pool, pick: pick, gamelog: gamelog, totals: totals, highs: highs, priorBest: priorBest, tracked: tracked, careerTotals: careerTotals, TRACKED: TRACKED, teamIdFor: teamIdFor, schedule: schedule };
+  window.ESPN = { stats: stats, bio: bio, pool: pool, pick: pick, gamelog: gamelog, totals: totals, highs: highs, priorBest: priorBest, tracked: tracked, careerTotals: careerTotals, TRACKED: TRACKED, teamIdFor: teamIdFor, teamIndex: teamIndex, teamOf: teamOf, schedule: schedule };
 })();

@@ -45,7 +45,7 @@
     // Season tiles
     if (last) {
       html += section("Season", '<div class="rail">' + TILES.map(function (t) {
-        return '<div class="tile"><small>' + t[0] + "</small><b>" + T.esc(E.pick(last.stats, t[1])) + "</b></div>";
+        return '<div class="tile tile--center"><small>' + t[0] + "</small><b>" + T.esc(E.pick(last.stats, t[1])) + "</b></div>";
       }).join("") + "</div>", '<span class="dateline"><span>' + T.esc(last.season) + "</span><span>Per game</span></span>");
     } else if (!p.espnId || espnFailed) {
       html += section("Season", '<p class="empty">' + (p.espnId ? "ESPN stats are unavailable right now." : ((window.MANUAL_SCHEDULES || {})[p.school] ? p.school + " is " + ((window.MANUAL_SCHEDULES[p.school].division) || "not on ESPN") + ", so ESPN does not carry individual stats." : "No ESPN profile for this player yet.")) + "</p>");
@@ -64,7 +64,7 @@
     if (stats && stats.rows.length) {
       var head = '<div class="row head"><span>SEASON</span><span>SCHOOL</span>' + HIST.map(function (h) { return '<span class="stat">' + h[0] + "</span>"; }).join("") + "</div>";
       var rows = stats.rows.map(function (r, i) {
-        return '<div class="row' + (i === stats.rows.length - 1 ? " focus" : "") + '"><span>' + T.esc(r.season) + '</span><span class="school">' + T.esc(r.team || p.school || "") + "</span>" +
+        return '<div class="row' + (i === stats.rows.length - 1 ? " focus" : "") + '"><span>' + T.esc(r.season) + '</span>' + (function () { var tm = E.teamOf(r, teamIdx, p.school); return '<span class="school team-cell">' + (tm.logo ? '<img src="' + T.esc(tm.logo) + '" width="26" height="26" alt="" onerror="this.remove()">' : "") + "<span>" + T.esc(tm.name) + "</span></span>"; })() +
           HIST.map(function (h, j) { return '<span class="stat' + (h[0] === "PTS" ? " pts" : "") + '">' + T.esc(E.pick(r.stats, h[1])) + "</span>"; }).join("") + "</div>";
       }).reverse().join("");
       html += section("Career history", '<div class="history table-scroll"><div class="rows">' + head + rows + "</div></div>");
@@ -162,8 +162,10 @@
     main.innerHTML = html;
   }
 
+  var teamIdx = null;
   render();
   if (p.espnId) {
+    E.teamIndex().then(function (i) { teamIdx = i; render(); }, function () {});
     E.bio(p.espnId).then(function (b) {
       Object.keys(b).forEach(function (k) { if (!bio[k] && b[k]) bio[k] = b[k]; });
       render();
