@@ -1,0 +1,51 @@
+/*
+ * Schedules for clients whose school ESPN does not cover (for example Division II).
+ * Keyed by school name, exactly as in data/players.js.
+ *
+ * Each game:
+ *   date      local game date, YYYY-MM-DD
+ *   start     tip time in UTC (Central times converted, so the site can show Eastern)
+ *   site      "home", "away" or "neutral"
+ *   opp       opponent;  oppRank: national ranking if any
+ *   result    "W" or "L" once played;  score: Washburn first, e.g. "85-81"
+ *   boxScore, watch, liveStats   optional links
+ * Washburn source: wusports.com 2026-27 schedule, sent by Owen on 12/10.
+ */
+window.MANUAL_SCHEDULES = {
+  "Washburn": {
+    division: "NCAA Division II",
+    scheduleUrl: "https://wusports.com/sports/mens-basketball/schedule/2026-27",
+    games: [
+      {"date": "2026-11-07", "start": "2026-11-08T01:00:00Z", "site": "neutral", "opp": "Point Loma", "oppRank": 11, "venue": "George W. Jenkins Field House, Lakeland, Fla.", "event": "Small College Basketball Hall of Fame Classic", "result": "W", "score": "85-81", "boxScore": "https://wusports.com/sports/mens-basketball/stats/2026-27/point-loma/boxscore/21823"},
+      {"date": "2026-11-08", "start": "2026-11-09T01:00:00Z", "site": "neutral", "opp": "West Liberty University", "oppRank": 4, "venue": "George W. Jenkins Field House, Lakeland, Fla.", "event": "Small College Basketball Hall of Fame Classic", "result": "L", "score": "85-91", "boxScore": "https://wusports.com/sports/mens-basketball/stats/2026-27/west-liberty-university/boxscore/21825"},
+      {"date": "2026-11-13", "start": "2026-11-13T22:00:00Z", "site": "neutral", "opp": "Minnesota State University Moorhead", "venue": "Municipal Auditorium, Kansas City, Mo.", "event": "Central Region Challenge", "result": "W", "score": "96-88", "boxScore": "https://wusports.com/sports/mens-basketball/stats/2026-27/minnesota-state-university-moorhead/boxscore/21826"},
+      {"date": "2026-11-14", "start": "2026-11-14T22:00:00Z", "site": "neutral", "opp": "Minnesota State University, Mankato", "oppRank": 9, "venue": "Municipal Auditorium, Kansas City, Mo.", "event": "Central Region Challenge", "result": "W", "score": "83-67", "boxScore": "https://wusports.com/sports/mens-basketball/stats/2026-27/minnesota-state-university-mankato/boxscore/21827"},
+      {"date": "2026-11-18", "start": "2026-11-19T01:00:00Z", "site": "away", "opp": "Rockhurst University", "venue": "Mason-Halpin Field House, Kansas City, Mo.", "result": "W", "score": "86-69", "boxScore": "https://wusports.com/sports/mens-basketball/stats/2026-27/rockhurst-university/boxscore/21822"},
+      {"date": "2026-11-24", "start": "2026-11-25T00:00:00Z", "site": "home", "opp": "Southwestern College (Kan.)", "venue": "Lee Arena, Topeka, Kan.", "result": "W", "score": "103-61", "boxScore": "https://wusports.com/sports/mens-basketball/stats/2026-27/southwestern-college-kan-/boxscore/21819"},
+      {"date": "2026-11-27", "start": "2026-11-27T20:00:00Z", "site": "home", "opp": "Oklahoma Baptist University", "oppRank": 11, "venue": "Lee Arena, Topeka, Kan.", "result": "W", "score": "88-70", "boxScore": "https://wusports.com/sports/mens-basketball/stats/2026-27/oklahoma-baptist-university/boxscore/21820"},
+      {"date": "2026-12-02", "start": "2026-12-03T01:30:00Z", "site": "away", "opp": "Northwest Missouri State University", "venue": "Bearcat Arena, Maryville, Mo.", "event": "MIAA", "result": "W", "score": "83-64", "boxScore": "https://wusports.com/sports/mens-basketball/stats/2026-27/northwest-missouri-state-university/boxscore/21797"},
+      {"date": "2026-12-05", "start": "2026-12-05T21:30:00Z", "site": "away", "opp": "Missouri Western State University", "oppRank": 16, "venue": "MWSU Fieldhouse at Looney Complex, St. Joseph, Mo.", "event": "MIAA", "result": "W", "score": "76-74", "boxScore": "https://wusports.com/sports/mens-basketball/stats/2026-27/missouri-western-state-university/boxscore/21798"},
+      {"date": "2026-12-08", "start": "2026-12-09T00:00:00Z", "site": "home", "opp": "William Jewell College (Mo.)", "venue": "Lee Arena, Topeka, Kan.", "result": "W", "score": "94-65", "boxScore": "https://wusports.com/sports/mens-basketball/stats/2026-27/william-jewell-college-mo-/boxscore/21821"},
+      {"date": "2026-12-12", "start": "2026-12-12T21:00:00Z", "site": "home", "opp": "University of Central Missouri", "venue": "Lee Arena, Topeka, Kan.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2026-12-17", "start": "2026-12-18T01:30:00Z", "site": "home", "opp": "Northeastern State University", "venue": "Lee Arena, Topeka, Kan.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2026-12-19", "start": "2026-12-19T21:00:00Z", "site": "home", "opp": "University of Arkansas-Fort Smith", "venue": "Lee Arena, Topeka, Kan.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2026-12-31", "start": "2026-12-31T21:30:00Z", "site": "away", "opp": "Newman University", "venue": "Fugate Gymnasium, Wichita, Kan.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-01-02", "start": "2027-01-02T21:30:00Z", "site": "away", "opp": "Emporia State University", "venue": "White Auditorium, Emporia, Kan.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-01-07", "start": "2027-01-08T01:30:00Z", "site": "home", "opp": "Rogers State University (Okla.)", "venue": "Lee Arena, Topeka, Kan.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-01-09", "start": "2027-01-09T21:00:00Z", "site": "home", "opp": "University of Central Oklahoma", "venue": "Lee Arena, Topeka, Kan.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-01-14", "start": "2027-01-15T01:30:00Z", "site": "away", "opp": "Pittsburg State University", "venue": "John Lance Arena/Whetzel Court, Pittsburg, Kan.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-01-16", "start": "2027-01-16T21:30:00Z", "site": "away", "opp": "Missouri Southern", "venue": "Leggett and Platt Athletic Center, Joplin, Mo.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-01-21", "start": "2027-01-22T01:30:00Z", "site": "home", "opp": "University of Nebraska at Kearney", "venue": "Lee Arena, Topeka, Kan.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-01-23", "start": "2027-01-23T21:00:00Z", "site": "home", "opp": "Fort Hays State University", "venue": "Lee Arena, Topeka, Kan.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-01-30", "start": "2027-01-30T21:00:00Z", "site": "away", "opp": "University of Central Missouri", "venue": "Jerry M. Hughes Athletics Center, Warrensburg, Mo.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-02-04", "start": "2027-02-05T01:30:00Z", "site": "away", "opp": "University of Arkansas-Fort Smith", "venue": "Gayle Kaundart Arena at the Stubblefield Center, Fort Smith, Ark.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-02-06", "start": "2027-02-06T21:00:00Z", "site": "away", "opp": "Northeastern State University", "venue": "NSU Event Center, Tahlequah, Okla.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-02-10", "start": "2027-02-11T01:30:00Z", "site": "home", "opp": "Emporia State University", "venue": "Lee Arena, Topeka, Kan.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-02-13", "start": "2027-02-13T21:00:00Z", "site": "home", "opp": "Newman University", "venue": "Lee Arena, Topeka, Kan.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-02-18", "start": "2027-02-19T01:30:00Z", "site": "away", "opp": "University of Central Oklahoma", "venue": "Hamilton Field House, Edmond, Okla.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-02-20", "start": "2027-02-20T21:30:00Z", "site": "away", "opp": "Rogers State University (Okla.)", "venue": "Claremore Expo Center, Claremore, Okla.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-02-25", "start": "2027-02-26T01:30:00Z", "site": "home", "opp": "Missouri Southern", "venue": "Lee Arena, Topeka, Kan.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"},
+      {"date": "2027-02-27", "start": "2027-02-27T21:00:00Z", "site": "home", "opp": "Pittsburg State University", "venue": "Lee Arena, Topeka, Kan.", "event": "MIAA", "watch": "https://www.themiaanetwork.com/washburnichabods/", "liveStats": "http://www.sidearmstats.com/washburn/mbball"}
+    ]
+  }
+};
