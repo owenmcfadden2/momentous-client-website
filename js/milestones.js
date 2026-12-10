@@ -4,7 +4,7 @@
   var withId = all.filter(function (p) { return p.espnId; });
   var KEYS = E.TRACKED.map(function (k) { return k[0]; });
   var state = { view: "totals", sort: "PTS", q: "" };
-  var totals = {}, seasonNow = {}, highs = {}, highsStarted = false, failed = 0, loadedTotals = 0;
+  var totals = {}, seasonNow = {}, paces = {}, games = {}, highs = {}, highsStarted = false, failed = 0, loadedTotals = 0;
   var fmt = function (v) { return v == null || isNaN(v) ? "—" : Number(v).toLocaleString("en-US"); };
   var fmtDate = function (d) { var x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" }); };
 
@@ -57,7 +57,8 @@
       ? '<div class="rows watch">' + reached.slice(0, 12).map(function (r) { return line(r.p, "<strong>" + fmt(r.t) + " " + T.esc(r.stat) + "</strong>", "Career " + T.esc(r.stat) + ": " + fmt(totals[r.p.id][r.stat])); }).join("") + "</div>"
       : '<p class="empty">' + (loading ? "Loading…" : "No milestones reached yet this season.") + "</p>";
     document.getElementById("near").innerHTML = near.length
-      ? '<div class="rows watch">' + near.slice(0, 12).map(function (n) { return line(n.p, "<strong>" + fmt(n.m.remaining) + "</strong> to " + fmt(n.m.next) + " " + T.esc(n.m.stat), "Career: " + fmt(n.m.total)); }).join("") + "</div>"
+      ? '<div class="rows watch">' + near.slice(0, 12).map(function (n) { var pj = games[n.p.id] ? window.MS.project(n.m, paces[n.p.id], games[n.p.id]) : null;
+        return line(n.p, "<strong>" + fmt(n.m.remaining) + "</strong> to " + fmt(n.m.next) + " " + T.esc(n.m.stat) + (pj ? '<small class="proj">Projected: ' + T.esc(window.MS.gameLabel(pj)) + "</small>" : ""), "Career: " + fmt(n.m.total)); }).join("") + "</div>"
       : '<p class="empty">' + (loading ? "Loading…" : "Nobody is close to a milestone right now.") + "</p>";
   }
 
@@ -96,6 +97,8 @@
       loadedTotals++;
       var c = E.careerTotals(t); if (c) totals[p.id] = c;
       if (t && t.rows.length) seasonNow[p.id] = E.tracked(t.rows[t.rows.length - 1].stats);
+      var pc = window.MS.pace(t);
+      if (pc) { paces[p.id] = pc; window.MS.upcoming(pc.teamId).then(function (g) { games[p.id] = g; soon(); }); }
       soon();
     }, function () { loadedTotals++; failed++; });
   }).then(function () {

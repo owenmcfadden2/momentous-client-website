@@ -327,3 +327,11 @@ footer.site img { width: 150px; opacity: .8; }
 /* Team name with logo in season history */
 .team-cell { display: inline-flex; align-items: center; gap: 10px; }
 .team-cell img { width: 26px; height: 26px; object-fit: contain; flex: none; }
+
+/* Milestone projections */
+.ms .row { grid-template-columns: 9% 11% 26% 16% 38%; }
+.ms .proj { font-size: .9rem; }
+.watch small.proj { display: block; margin-top: 3px; color: var(--muted); font-size: .8rem; }
+@media (max-width: 720px) {
+  .ms .row { grid-template-columns: 14% 16% 26% 20% 24%; font-size: .8rem; }
+}

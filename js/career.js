@@ -63,17 +63,26 @@
     if (career) {
       var last = tot.rows[tot.rows.length - 1];
       var ms = window.MS.analyze(career, last ? E.tracked(last.stats) : null);
-      html += section("Milestones", '<div class="rows ms">' + '<div class="row head"><span>STAT</span><span>CAREER</span><span>REACHED</span><span>NEXT</span></div>' +
+      var pc = window.MS.pace(tot);
+      if (pc && !games && !gamesLoading) { gamesLoading = true; window.MS.upcoming(pc.teamId).then(function (g) { games = g; render(); }); }
+      html += section("Milestones", '<div class="rows ms">' + '<div class="row head"><span>STAT</span><span>CAREER</span><span>REACHED</span><span>NEXT</span><span>PROJECTED</span></div>' +
         ms.map(function (m) {
           return '<div class="row"><span class="name">' + T.esc(m.stat) + '</span><span class="pts">' + T.esc(m.total.toLocaleString("en-US")) + "</span><span>" +
             (m.reached.length ? m.reached.map(function (t) { return '<span class="pill' + (m.thisSeason.indexOf(t) !== -1 ? " pill--primary" : "") + '">' + t.toLocaleString("en-US") + "</span>"; }).join(" ") : '<span class="muted">None yet</span>') +
-            "</span><span>" + (m.next ? "<strong>" + m.remaining.toLocaleString("en-US") + "</strong> to " + m.next.toLocaleString("en-US") : "All reached") + "</span></div>";
-        }).join("") + '</div><p class="hint">White pills were reached this season.</p>');
+            "</span><span>" + (m.next ? "<strong>" + m.remaining.toLocaleString("en-US") + "</strong> to " + m.next.toLocaleString("en-US") : "All reached") + "</span>" +
+            '<span class="proj">' + (function () {
+              if (!m.next) return "";
+              if (!pc) return '<span class="muted">No games this season yet</span>';
+              if (!games) return '<span class="muted">Loading…</span>';
+              var pj = window.MS.project(m, pc, games);
+              return pj ? T.esc(window.MS.gameLabel(pj)) : '<span class="muted">No pace yet</span>';
+            })() + "</span></div>";
+        }).join("") + '</div><p class="hint">White pills were reached this season. Projections use this season\'s per-game average and the remaining schedule.</p>');
     }
     main.innerHTML = html;
   }
 
-  var teamIdx = null;
+  var teamIdx = null, games = null, gamesLoading = false;
   render();
   if (p.espnId) {
     E.teamIndex().then(function (i) { teamIdx = i; render(); }, function () {});
