@@ -176,3 +176,18 @@ footer.site img { width: 150px; opacity: .8; }
   .vital:first-child { padding-left: 12px; }
   .split { grid-template-columns: 1fr; }
 }
+
+/* Gameboard scoreboard cards */
+.card {
+  scroll-snap-align: start; flex: 0 0 clamp(250px, 29vw, 380px); background: #000; color: #fff;
+  border: 1px solid var(--card-border); border-radius: 12px; padding: 16px 22px; text-align: left; font-weight: 700;
+}
+.card[aria-pressed="true"] { border-color: #fff; background: #18181c; }
+.card small { display: block; text-align: right; font: 700 .88rem var(--sf); margin-bottom: 6px; }
+.score { display: grid; grid-template-columns: 30px 1fr auto; gap: 14px; align-items: center; min-height: 39px; }
+.score b { font-weight: 400; font-size: 1.06rem; }
+.score b.winner { font-weight: 700; }
+.badge { position: relative; display: grid; place-items: center; font: 700 .75rem var(--sf); color: var(--muted); width: 30px; height: 30px; }
+.badge img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.notice button { background: var(--control); color: #eee; border: 1px solid var(--border); border-radius: 3px; padding: 6px 8px; }
+@media (max-width: 760px) { .card { flex-basis: 242px; } }

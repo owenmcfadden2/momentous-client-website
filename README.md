@@ -3,6 +3,7 @@
 A shareable site for coaches, GMs and other interested parties to browse Momentous clients in the NCAA Transfer Portal. The look, roster, headshots and logo come from the Momentous Gameboard.
 
 - `index.html`: every player in Gameboard-style stat rows, with year filters and search.
+- `gameboard.html`: the Gameboard. Daily scoreboard and stat leaders for every client, live from ESPN, with a date picker and the saved Dec 5 recap (`data/gameboard-archive.js`). Hidden players still show here.
 - `player.html?id=<player-id>`: player page with bio, season tiles, career history, comparison, film, resources and contact.
 
 ## Data
