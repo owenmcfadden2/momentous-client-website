@@ -308,7 +308,7 @@
 
   // ---- Standouts and career highs
   // A line counts as a standout when this all-around score reaches STANDOUT_SCORE.
-  var STANDOUT_SCORE = 11;
+  var STANDOUT_SCORE = 10;
   function pair(v) { var m = String(v == null ? "" : v).match(/^(\d+)-(\d+)$/); return m ? [Number(m[1]), Number(m[2])] : [0, 0]; }
   function score(x) {
     if (points(x) < 0) return -99;
@@ -372,6 +372,7 @@
 
   function loadDate() {
     var date = $("date").value; if (!date) return;
+    $("today").setAttribute("aria-pressed", String(date === pacificDate()));
     // Keep the date in the address so a refresh or shared link opens the same day (today needs no param).
     try {
       var u = new URL(location.href);
@@ -404,6 +405,11 @@
     var b = e.target.closest("button"); if (!b) return;
     if (b.dataset.game !== undefined) { var g = games[Number(b.dataset.game)]; filter = filter === g.id ? "" : g.id; render(); }
     if (b.id === "clear" || b.id === "boxClose") { filter = ""; render(); }
+    if (b.id === "prevDay" || b.id === "nextDay") {
+      var d = new Date(($("date").value || pacificDate()) + "T12:00:00Z");
+      d.setUTCDate(d.getUTCDate() + (b.id === "nextDay" ? 1 : -1));
+      $("date").value = d.toISOString().slice(0, 10); loadDate(); return;
+    }
     if (["archive", "today", "retry"].indexOf(b.id) !== -1) { if (b.id !== "retry") $("date").value = b.id === "today" ? pacificDate() : ARCH.date; loadDate(); }
   });
   $("date").onchange = loadDate;

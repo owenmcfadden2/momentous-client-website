@@ -406,3 +406,11 @@ footer.site img { width: 150px; opacity: .8; }
 .gb .stat.ch-cell { position: relative; white-space: nowrap; }
 .gb .stat.ch-cell .ch-mark { position: absolute; left: 0; top: -15px; margin: 0; vertical-align: baseline; }
 .so-shoot > span { white-space: nowrap; }
+
+/* Gameboard date control: Today + ‹ date › */
+.datebar { gap: 8px; }
+.datestep { display: inline-flex; align-items: stretch; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.controls .datestep button, .controls .datestep input { border: 0; border-radius: 0; margin: 0; }
+.controls .datestep button { width: 40px; padding: 0; font-size: 1.3rem; line-height: 1; }
+.controls .datestep button:hover { background: var(--panel-hover); }
+.controls .datestep input { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
