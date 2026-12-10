@@ -19,6 +19,10 @@
     if (state.view === "highs") loadHighs();
     render();
   });
+  document.getElementById("near").addEventListener("click", function (e) {
+    if (!e.target.closest("#projMore")) return;
+    state.allProj = !state.allProj; renderWatch();
+  });
   document.getElementById("search").addEventListener("input", function (e) { state.q = e.target.value.trim().toLowerCase(); render(); });
   document.getElementById("table").addEventListener("click", function (e) {
     var h = e.target.closest("[data-sort]"); if (!h) return;
@@ -38,28 +42,32 @@
   }
 
   function renderWatch() {
-    var reached = [], near = [];
+    var list = [];
     Object.keys(totals).forEach(function (id) {
-      var p = all.filter(function (x) { return x.id === id; })[0]; if (!p) return;
+      var p = all.filter(function (x) { return x.id === id; })[0]; if (!p || !games[id]) return;
       window.MS.analyze(totals[id], seasonNow[id]).forEach(function (m) {
-        m.thisSeason.forEach(function (t) { reached.push({ p: p, stat: m.stat, t: t }); });
-        if (m.next && m.remaining <= m.next * (window.MILESTONE_WINDOW || 0.15)) near.push({ p: p, m: m });
+        var pj = window.MS.project(m, paces[id], games[id]);
+        if (pj && !pj.beyond) list.push({ p: p, m: m, pj: pj, t: new Date(pj.game.date).getTime() });
       });
     });
-    reached.sort(function (a, b) { return b.t - a.t; });
-    near.sort(function (a, b) { return a.m.remaining / a.m.next - b.m.remaining / b.m.next; });
-    var line = function (p, main, sub) {
-      return '<a class="row" href="career.html?id=' + encodeURIComponent(p.id) + '">' + T.portrait(p.photo, p.name) +
-        '<span class="name">' + T.esc(p.name) + "<small>" + T.esc(p.school || "") + "</small></span><span>" + main + "</span><span class=\"muted\">" + sub + "</span></a>";
-    };
-    var loading = loadedTotals < withId.length;
-    document.getElementById("reached").innerHTML = reached.length
-      ? '<div class="rows watch">' + reached.slice(0, 12).map(function (r) { return line(r.p, "<strong>" + fmt(r.t) + " " + T.esc(r.stat) + "</strong>", "Career " + T.esc(r.stat) + ": " + fmt(totals[r.p.id][r.stat])); }).join("") + "</div>"
-      : '<p class="empty">' + (loading ? "Loading…" : "No milestones reached yet this season.") + "</p>";
-    document.getElementById("near").innerHTML = near.length
-      ? '<div class="rows watch">' + near.slice(0, 12).map(function (n) { var pj = games[n.p.id] ? window.MS.project(n.m, paces[n.p.id], games[n.p.id]) : null;
-        return line(n.p, "<strong>" + fmt(n.m.remaining) + "</strong> to " + fmt(n.m.next) + " " + T.esc(n.m.stat) + (pj ? '<small class="proj">Projected: ' + T.esc(window.MS.gameLabel(pj)) + "</small>" : ""), "Career: " + fmt(n.m.total)); }).join("") + "</div>"
-      : '<p class="empty">' + (loading ? "Loading…" : "Nobody is close to a milestone right now.") + "</p>";
+    list.sort(function (a, b) { return a.t - b.t || a.m.remaining / a.m.next - b.m.remaining / b.m.next; });
+    var q = state.q;
+    if (q) list = list.filter(function (x) { return (x.p.name + " " + (x.p.school || "")).toLowerCase().indexOf(q) !== -1; });
+    var loading = loadedTotals < withId.length, total = list.length;
+    if (!state.allProj) list = list.slice(0, 20);
+    document.getElementById("near").innerHTML = list.length
+      ? '<div class="rows watch proj-list"><div class="row head"><span></span><span>PLAYER</span><span>MILESTONE</span><span>PROJECTED GAME</span><span>CAREER</span></div>' +
+        list.map(function (x) {
+          var g = x.pj.game, d = new Date(g.date);
+          var day = d.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" });
+          return '<a class="row" href="career.html?id=' + encodeURIComponent(x.p.id) + '">' + T.portrait(x.p.photo, x.p.name) +
+            '<span class="name">' + T.esc(x.p.name) + "<small>" + T.esc(x.p.school || "") + "</small></span>" +
+            "<span><strong>" + fmt(x.m.next) + " " + T.esc(x.m.stat) + '</strong><small class="proj">' + fmt(x.m.remaining) + " to go</small></span>" +
+            "<span>" + T.esc(day) + '<small class="proj">' + (g.home || g.neutral ? "vs " : "at ") + T.esc(g.opp) + " · " + (x.pj.n === 1 ? "next game" : x.pj.n + " games out") + "</small></span>" +
+            '<span class="muted">' + fmt(x.m.total) + "</span></a>";
+        }).join("") + "</div>" +
+        (total > 20 ? '<div class="controls" style="margin-top:12px"><button type="button" class="btn" id="projMore">' + (state.allProj ? "Show fewer" : "Show all " + total) + "</button></div>" : "")
+      : '<p class="empty">' + (loading ? "Loading…" : "No milestones projected for the rest of this season.") + "</p>";
   }
 
   function render() {
