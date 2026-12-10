@@ -25,7 +25,7 @@ window.BIRTHDAYS = [
     {"name": "Flory Bidunga", "school": "Louisville", "month": 5, "day": 20, "id": "flory-bidunga"},
     {"name": "Alex Chaikin", "school": "UCSD", "month": 5, "day": 31, "id": "alex-chaikin"},
     {"name": "Jordan Pope", "school": "Texas A&M", "month": 6, "day": 6, "id": "jordan-pope"},
-    {"name": "Ace Meeks", "school": "JMU", "month": 6, "day": 14, "id": "ashton-meeks"},
+    {"name": "Ashton Meeks", "school": "JMU", "month": 6, "day": 14, "id": "ashton-meeks"},
     {"name": "Eric Reibe", "school": "USC", "month": 6, "day": 29},
     {"name": "Malcolm Thomas", "school": "Dayton", "month": 6, "day": 29, "id": "malcolm-thomas"},
     {"name": "Akbar Waheed", "school": "St. Bonaventure", "month": 6, "day": 30, "id": "akbar-waheed"},

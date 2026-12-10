@@ -318,3 +318,12 @@ footer.site img { width: 150px; opacity: .8; }
 .tile.standout .so-line b { display: inline; margin: 0; font-size: 1.25rem; line-height: 1.2; }
 .so-body .pills { display: flex; flex-direction: row; flex-wrap: wrap; }
 .so-body { flex: 1; }
+
+/* Profile season tiles: label centered, number directly below */
+.tile--center { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tile--center small { text-align: center; }
+.tile--center b { margin-top: 4px; }
+
+/* Team name with logo in season history */
+.team-cell { display: inline-flex; align-items: center; gap: 10px; }
+.team-cell img { width: 26px; height: 26px; object-fit: contain; flex: none; }

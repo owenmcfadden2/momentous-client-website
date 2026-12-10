@@ -47,7 +47,7 @@
       var cell = function (v) { return isNaN(v) ? "—" : String(v); };
       var rows = tot.rows.slice().reverse().map(function (r) {
         var t = E.tracked(r.stats); t.GP = parseFloat(r.stats.GP);
-        return '<div class="row"><span>' + T.esc(r.season) + '</span><span class="school">' + T.esc(r.team || p.school || "") + "</span>" +
+        return '<div class="row"><span>' + T.esc(r.season) + '</span>' + (function () { var tm = E.teamOf(r, teamIdx, p.school); return '<span class="school team-cell">' + (tm.logo ? '<img src="' + T.esc(tm.logo) + '" width="26" height="26" alt="" onerror="this.remove()">' : "") + "<span>" + T.esc(tm.name) + "</span></span>"; })() +
           COLS.map(function (c) { return '<span class="stat' + (c === "PTS" ? " pts" : "") + '">' + T.esc(cell(t[c])) + "</span>"; }).join("") + "</div>";
       }).join("");
       var gp = tot.career ? parseFloat(tot.career.GP) : tot.rows.reduce(function (a, r) { return a + (parseFloat(r.stats.GP) || 0); }, 0);
@@ -73,8 +73,10 @@
     main.innerHTML = html;
   }
 
+  var teamIdx = null;
   render();
   if (p.espnId) {
+    E.teamIndex().then(function (i) { teamIdx = i; render(); }, function () {});
     E.totals(p.espnId).then(function (t) { tot = t || { rows: [], labels: [] }; render(); }, function () { totMsg = "Career totals are unavailable from ESPN right now."; render(); });
     E.highs(p.espnId).then(function (h) { hi = h; render(); }, function () { hiMsg = "Career highs are unavailable from ESPN right now."; render(); });
   }
