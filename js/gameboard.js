@@ -10,7 +10,7 @@
   var norm = function (s) { return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
   var pacificDate = function () { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); };
   var ARCH = window.GAMEBOARD_ARCHIVE || { date: "", rows: [] };
-  var labels = ["MIN", "PTS", "FG", "3PT", "FT", "REB", "AST", "STL", "BLK", "TO", "PF"];
+  var labels = ["MIN", "PTS", "FG", "3PT", "FT", "REB", "AST", "STL", "BLK", "TO", "PF", "OREB", "DREB"];
   // Gameday columns: [header, index into labels]
   var COLS = [["MIN", 0], ["PTS", 1], ["FG", 2], ["3PM", 3], ["FT", 4], ["REB", 5], ["AST", 6], ["STL", 7], ["BLK", 8], ["TOV", 9], ["PF", 10]];
   var MANUAL = window.MANUAL_SCHEDULES || {};
@@ -78,11 +78,11 @@
     $("leaderboard").innerHTML = !list.length ? "" : '<div class="rows gb">' + head + list.map(function (x) {
       var key = x.p.slug + "@" + x.game, open = !!expanded[key];
       var flags = careerFlags(x), byCol = {}; flags.forEach(function (f) { byCol[f.col] = f; });
-      var strong = points(x) >= STANDOUT_PTS;
+      var strong = standout(x);
       return '<div class="row play-row' + (open ? " open" : "") + (strong ? " strong" : "") + '" role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' + T.portrait(x.p.face, x.p.name) +
         '<span class="name">' + (x.p.hidden ? esc(x.p.name) : '<a href="player.html?id=' + encodeURIComponent(x.p.slug) + '">' + esc(x.p.name) + "</a>") +
         "<small>" + esc(x.p.team) + " · " + esc(x.status) + "</small>" +
-        (strong || flags.length ? '<span class="row-tags">' + (strong ? '<span class="pill so">' + STANDOUT_PTS + "+</span>" : "") +
+        (strong || flags.length ? '<span class="row-tags">' + (strong ? '<span class="pill so">Standout</span>' : "") +
           (flags.length ? '<span class="pill ch">' + (flags.every(function (f) { return f.tie; }) ? "Ties CH" : "Career high") + "</span>" : "") + "</span>" : "") +
         "</span>" +
         '<span class="school">' + esc(x.opp) + '<span class="chev" aria-hidden="true">' + (open ? "▴" : "▾") + "</span></span>" +
@@ -287,7 +287,17 @@
   }
 
   // ---- Standouts and career highs
-  var STANDOUT_PTS = 12;
+  // A line counts as a standout when this all-around score reaches STANDOUT_SCORE.
+  var STANDOUT_SCORE = 15;
+  function pair(v) { var m = String(v == null ? "" : v).match(/^(\d+)-(\d+)$/); return m ? [Number(m[1]), Number(m[2])] : [0, 0]; }
+  function score(x) {
+    if (points(x) < 0) return -99;
+    var s = x.stats, n = function (i) { var v = parseFloat(s[i]); return isNaN(v) ? 0 : v; };
+    var fg = pair(s[2]), ft = pair(s[4]);
+    var reb = (s[11] != null && s[11] !== "—" && s[12] != null && s[12] !== "—") ? 0.7 * n(11) + 0.3 * n(12) : 0.35 * n(5);
+    return n(1) + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + reb + n(7) + 0.7 * n(6) + 0.7 * n(8) - 0.4 * n(10) - n(9);
+  }
+  function standout(x) { return score(x) >= STANDOUT_SCORE; }
   var CH_KEYS = [["PTS", 1], ["REB", 5], ["AST", 6], ["FG", 2, true], ["3PM", 3, true], ["FT", 4, true], ["STL", 7], ["BLK", 8]];
   var highsCache = {}, highsPending = {};
   function statNum(v, made) { if (v == null) return NaN; var s = String(v); if (made) s = s.split("-")[0]; return parseFloat(s); }
@@ -315,9 +325,9 @@
     });
   }
   function standouts(list) {
-    var s = list.filter(function (x) { return points(x) >= STANDOUT_PTS; }).sort(function (a, b) { return points(b) - points(a); });
+    var s = list.filter(standout).sort(function (a, b) { return score(b) - score(a); });
     if (!s.length) return "";
-    return '<div class="bar"><h2>Standout performances</h2><span class="dateline"><span>' + STANDOUT_PTS + "+ points</span></span></div>" +
+    return '<div class="bar"><h2>Standout performances</h2></div>' +
       '<div class="rail standouts">' + s.map(function (x) {
         var f = careerFlags(x);
         var line = [["PTS", 1], ["REB", 5], ["AST", 6]].map(function (k) { return "<b>" + esc(x.stats[k[1]]) + "</b> " + k[0]; }).join(" · ");
