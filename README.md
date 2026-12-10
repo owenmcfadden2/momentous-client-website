@@ -4,6 +4,7 @@ One site for every Momentous client. The look, roster, headshots and logo come f
 
 - `index.html`: the **Gameboard** (home page). Daily scoreboard and stat leaders for every client, live from ESPN, with a date picker and the saved Dec 5 recap (`data/gameboard-archive.js`).
 - `profiles.html`: **Client Profiles**. Every client in stat rows with season averages, year filters and search.
+- `milestones.html`: **Career Totals and Milestones**. Milestone watch (reached this season, approaching) and a sortable leaderboard of career totals or career highs in PTS, REB, AST, FG, 3PM, FT, STL and BLK. Thresholds live in `js/milestones-config.js`. Each row opens `career.html?id=<player-id>` with that client's highs, season-by-season totals and milestones.
 - `player.html?id=<player-id>`: one client's profile with bio, season tiles, career history, upcoming schedule, game log (pick any season), comparison, film, resources and contact.
 
 ## Data
@@ -12,4 +13,6 @@ Everything is in **`data/players.js`**. Stats, bio, schedule and game logs load 
 
 ## Running it
 
-Static site, no build step. Open `index.html` or host the folder on GitHub Pages. When you change CSS or JS, bump the `?v=` number in the three HTML files so browsers load the new files.
+Static site, no build step. Open `index.html` or host the folder on GitHub Pages. When you change CSS or JS, bump the `?v=` number in the HTML files so browsers load the new files.
+
+All game times show in Eastern time.

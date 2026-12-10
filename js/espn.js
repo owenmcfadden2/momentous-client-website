@@ -33,9 +33,9 @@
   }
 
   // Season averages, one row per season, oldest first.
-  function parseStats(json) {
+  function parseStats(json, catName) {
     var cats = (json && json.categories) || [];
-    var cat = cats.filter(function (c) { return c.name === "averages"; })[0] || cats[0];
+    var cat = cats.filter(function (c) { return c.name === (catName || "averages"); })[0] || (catName ? null : cats[0]);
     if (!cat || !cat.statistics) return null;
     var labels = cat.labels || [];
     var teams = json.teams || {};
@@ -50,7 +50,9 @@
         stats: vals
       };
     });
-    return { labels: labels, rows: rows };
+    var career = null;
+    if (cat.totals && cat.totals.length) { career = {}; labels.forEach(function (l, i) { career[l] = cat.totals[i]; }); }
+    return { labels: labels, rows: rows, career: career };
   }
 
   function parseBio(json) {
@@ -160,5 +162,68 @@
     });
   }
 
-  window.ESPN = { stats: stats, bio: bio, pool: pool, pick: pick, gamelog: gamelog, teamIdFor: teamIdFor, schedule: schedule };
+  // Season-by-season totals plus the career total row.
+  function totals(id) {
+    return getJSON(encodeURIComponent(id) + "/stats").then(function (j) { return parseStats(j, "totals"); });
+  }
+
+  // Career highs from every season's game log.
+  var HIGH_KEYS = [
+    ["PTS", "PTS"], ["REB", "REB"], ["AST", "AST"], ["FG", "FG", true],
+    ["3PM", "3PT", true], ["FT", "FT", true], ["STL", "STL"], ["BLK", "BLK"]
+  ];
+  function num(v, made) {
+    if (v == null) return NaN;
+    var s = String(v); if (made) s = s.split("-")[0];
+    return parseFloat(s);
+  }
+  function highs(id) {
+    return gamelog(id, "").then(function (first) {
+      var seasons = first.seasons.map(function (o) { return o.value; });
+      var rest = seasons.slice(1);
+      var logs = [{ season: (first.seasons[0] || {}).label || "", log: first }];
+      return pool(rest, 3, function (yr) {
+        return gamelog(id, yr).then(function (g) {
+          logs.push({ season: (first.seasons.filter(function (o) { return o.value === yr; })[0] || {}).label || yr, log: g });
+        });
+      }).then(function () {
+        var games = 0;
+        var out = HIGH_KEYS.map(function (k) {
+          var best = null;
+          logs.forEach(function (L) {
+            L.log.games.forEach(function (g) {
+              var v = num(g.stats[k[1]], k[2]);
+              if (isNaN(v)) return;
+              if (!best || v > best.value || (v === best.value && String(g.date) > String(best.date))) {
+                best = { value: v, date: g.date, opp: g.opp, atVs: g.atVs, result: g.result, score: g.score, season: L.season };
+              }
+            });
+          });
+          return { label: k[0], key: k[1], best: best };
+        });
+        logs.forEach(function (L) { games += L.log.games.length; });
+        return { highs: out, games: games, seasons: logs.length };
+      });
+    });
+  }
+
+  // The 8 tracked stats: [display label, ESPN label, made-part of a pair]
+  var TRACKED = [["PTS", "PTS"], ["REB", "REB"], ["AST", "AST"], ["FG", "FG", true], ["3PM", "3PT", true], ["FT", "FT", true], ["STL", "STL"], ["BLK", "BLK"]];
+  function tracked(stats) {
+    var out = {};
+    TRACKED.forEach(function (k) { out[k[0]] = num(stats && stats[k[1]], k[2]); });
+    return out;
+  }
+  // Career totals for the tracked stats: ESPN's career row, else the sum of seasons.
+  function careerTotals(t) {
+    if (!t || !t.rows.length) return null;
+    if (t.career) return tracked(t.career);
+    var out = {};
+    TRACKED.forEach(function (k) {
+      out[k[0]] = t.rows.reduce(function (a, r) { var v = num(r.stats[k[1]], k[2]); return a + (isNaN(v) ? 0 : v); }, 0);
+    });
+    return out;
+  }
+
+  window.ESPN = { stats: stats, bio: bio, pool: pool, pick: pick, gamelog: gamelog, totals: totals, highs: highs, tracked: tracked, careerTotals: careerTotals, TRACKED: TRACKED, teamIdFor: teamIdFor, schedule: schedule };
 })();

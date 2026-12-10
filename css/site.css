@@ -216,3 +216,28 @@ footer.site img { width: 150px; opacity: .8; }
   .sched .rows, .glog .rows { min-width: 640px; }
   .glog .rows { min-width: 820px; }
 }
+
+/* Career page */
+.highs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+.tile.high { display: flex; flex-direction: column; }
+.tile.high .meta { margin-top: 10px; color: var(--muted); font-size: .82rem; line-height: 1.4; }
+.tile.high .meta strong { color: #fff; }
+.profile-actions { margin-top: 16px; }
+.totals .row { grid-template-columns: 12% 20% repeat(var(--cols, 11), minmax(0, 1fr)); }
+@media (max-width: 760px) { .totals { min-width: 820px; } }
+.mt .row { grid-template-columns: 7% 19% 14% repeat(8, minmax(0, 1fr)); }
+.sort-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sort-btn.on, .sort-btn:hover { color: #fff; }
+.watch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.watch-grid h3 { margin: 0 0 10px; font: 700 .8rem var(--mono); color: var(--muted); text-transform: uppercase; }
+.watch .row { grid-template-columns: 56px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, .9fr); padding: 10px 14px; }
+.watch .portrait { width: 40px; }
+.ms .row { grid-template-columns: 14% 16% 44% 26%; }
+.ms .pill { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 10px; }
+.hint { color: var(--muted); font-size: .8rem; margin: 8px 0 0; }
+.muted { color: var(--muted); }
+@media (max-width: 760px) {
+  .watch-grid { grid-template-columns: 1fr; }
+  .mt { min-width: 860px; }
+  .ms .row { grid-template-columns: 18% 20% 36% 26%; font-size: .85rem; }
+}

@@ -8,7 +8,7 @@
   var T = window.TP;
   var esc = T.esc;
   var norm = function (s) { return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
-  var pacificDate = function () { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Vancouver", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); };
+  var pacificDate = function () { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); };
   var ARCH = window.GAMEBOARD_ARCHIVE || { date: "", rows: [] };
   var labels = ["MIN", "PTS", "FG", "3PT", "FT", "REB", "AST", "STL", "BLK", "TO"];
   var roster = ((window.PORTAL && window.PORTAL.players) || []).map(function (p) {
@@ -92,7 +92,7 @@
         var clients = roster.map(function (p) { return { p: p, side: sides.filter(function (t) { return matches(t.team, p.team); })[0] }; }).filter(function (x) { return x.side; });
         if (!clients.length) return null;
         var st = e.status.type, pre = st.state === "pre", final = st.completed;
-        var status = final ? "Final" : pre ? new Date(e.date).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", timeZone: "America/Vancouver" }) + " PT" : st.shortDetail;
+        var status = final ? "Final" : pre ? new Date(e.date).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : st.shortDetail;
         var game = { id: e.id, status: status, teams: sides.map(function (t) { return { name: t.team.location || t.team.displayName, logo: t.team.logo, score: pre ? "—" : t.score }; }) };
         var boxP = pre ? Promise.resolve(null) : get("summary?event=" + encodeURIComponent(e.id)).then(function (s) { return s.boxscore; }, function () { return null; });
         return boxP.then(function (box) {
