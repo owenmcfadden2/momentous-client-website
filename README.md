@@ -11,6 +11,10 @@ One site for every Momentous client. The look, roster, headshots and logo come f
 
 Everything is in **`data/players.js`**. Stats, bio, schedule and game logs load live in the browser from ESPN using each player's `espnId` (the same public feed the Gameboard uses). If a schedule doesn't show, add `espnTeamId` for that player. Type in only what ESPN doesn't have: status, archetypes, scouting notes, film links, resources and comparisons. Set `hidden: true` to leave a player off Client Profiles; they still show on the Gameboard.
 
+## Schools ESPN doesn't cover
+
+`data/manual-schedules.js` holds full schedules for schools that aren't on ESPN (Washburn, Division II). Those games show on the Gameboard on their dates, with a note and box score link on those days only, and on the client's profile as upcoming games and results. Add a result and box score link after each game.
+
 ## Running it
 
 Static site, no build step. Open `index.html` or host the folder on GitHub Pages. When you change CSS or JS, bump the `?v=` number in the HTML files so browsers load the new files.

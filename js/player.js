@@ -48,7 +48,7 @@
         return '<div class="tile"><small>' + t[0] + "</small><b>" + T.esc(E.pick(last.stats, t[1])) + "</b></div>";
       }).join("") + "</div>", '<span class="dateline"><span>' + T.esc(last.season) + "</span><span>Per game</span></span>");
     } else if (!p.espnId || espnFailed) {
-      html += section("Season", '<p class="empty">' + (p.espnId ? "ESPN stats are unavailable right now." : "No ESPN profile for this player yet.") + "</p>");
+      html += section("Season", '<p class="empty">' + (p.espnId ? "ESPN stats are unavailable right now." : ((window.MANUAL_SCHEDULES || {})[p.school] ? p.school + " is " + ((window.MANUAL_SCHEDULES[p.school].division) || "not on ESPN") + ", so ESPN does not carry individual stats." : "No ESPN profile for this player yet.")) + "</p>");
     } else {
       html += section("Season", '<p class="empty">Loading stats from ESPN…</p>');
     }
@@ -82,6 +82,21 @@
           }).join("") + "</div></div>"
         : '<p class="empty">' + T.esc(up ? "No upcoming games on the schedule." : schedMsg) + "</p>";
       html += section("Upcoming schedule", body);
+    }
+
+    // Results for schools ESPN does not cover (team results only, no individual stats)
+    var manualInfo = (window.MANUAL_SCHEDULES || {})[p.school];
+    if (!p.espnId && manualInfo && sched) {
+      var played = sched.filter(function (g) { return g.completed; }).reverse();
+      var w = played.filter(function (g) { return g.result === "W"; }).length;
+      html += section("Results", played.length
+        ? '<div class="table-scroll"><div class="rows sched res"><div class="row head"><span>DATE</span><span>OPPONENT</span><span class="school">RESULT</span><span>BOX SCORE</span></div>' +
+          played.map(function (g) {
+            return '<div class="row"><span>' + T.esc(fmtDate(g.date)) + '</span><span class="opp"><span>' + (g.home ? "vs " : g.neutral ? "vs " : "@ ") + T.esc(g.opp) + "</span></span>" +
+              '<span class="school"><b class="' + (g.result === "W" ? "w" : "l") + '">' + T.esc(g.result) + "</b> " + T.esc(g.score) + "</span>" +
+              "<span>" + (g.box ? '<a href="' + T.esc(g.box) + '" target="_blank" rel="noopener">Box score ↗</a>' : "") + "</span></div>";
+          }).join("") + '</div></div><p class="hint">' + T.esc(manualInfo.division || "") + " school, so individual stats are not on ESPN. Team results from the school's schedule.</p>"
+        : '<p class="empty">No games played yet.</p>', '<span class="dateline"><span>' + w + "-" + (played.length - w) + "</span></span>");
     }
 
     // Game log, any season
@@ -171,6 +186,15 @@
 
   // Upcoming schedule: team id from the data file, else ESPN bio, else ESPN team list by school name
   (function () {
+    var manual = (window.MANUAL_SCHEDULES || {})[p.school];
+    if (manual && !p.espnTeamId) {
+      sched = manual.games.map(function (m) {
+        return { id: m.date, date: m.start, completed: !!m.result, state: m.result ? "post" : "pre", home: m.site === "home", neutral: m.site === "neutral",
+          opp: (m.oppRank ? "#" + m.oppRank + " " : "") + m.opp, oppLogo: "", tv: m.watch ? "MIAA Network" : "", result: m.result, score: m.score, box: m.boxScore, event: m.event, venue: m.venue };
+      });
+      render();
+      return;
+    }
     var start = p.espnTeamId ? Promise.resolve(p.espnTeamId)
       : (p.espnId ? E.bio(p.espnId).then(function (b) { if (b.teamId) return b.teamId; throw 0; }) : Promise.reject(0))
         .catch(function () { return E.teamIdFor(p.school); });

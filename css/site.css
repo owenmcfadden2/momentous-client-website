@@ -241,3 +241,8 @@ footer.site img { width: 150px; opacity: .8; }
   .mt { min-width: 860px; }
   .ms .row { grid-template-columns: 18% 20% 36% 26%; font-size: .85rem; }
 }
+.gb .row { grid-template-columns: 6% 16% 14% repeat(11, minmax(0, 1fr)); }
+.gb .row .stat { font-size: clamp(.72rem, 1.05vw, .95rem); }
+.notice a { color: #fff; }
+.res .row a { color: #fff; }
+@media (max-width: 760px) { .rows.gb { min-width: 1000px; } .gb .row { grid-template-columns: 52px 150px 124px repeat(11, 1fr); } }

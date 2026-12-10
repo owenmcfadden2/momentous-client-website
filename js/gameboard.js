@@ -10,7 +10,11 @@
   var norm = function (s) { return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
   var pacificDate = function () { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); };
   var ARCH = window.GAMEBOARD_ARCHIVE || { date: "", rows: [] };
-  var labels = ["MIN", "PTS", "FG", "3PT", "FT", "REB", "AST", "STL", "BLK", "TO"];
+  var labels = ["MIN", "PTS", "FG", "3PT", "FT", "REB", "AST", "STL", "BLK", "TO", "PF"];
+  // Gameday columns: [header, index into labels]
+  var COLS = [["MIN", 0], ["PTS", 1], ["FG", 2], ["3PM", 3], ["FT", 4], ["REB", 5], ["AST", 6], ["STL", 7], ["BLK", 8], ["TOV", 9], ["PF", 10]];
+  var MANUAL = window.MANUAL_SCHEDULES || {};
+  var etTime = function (iso) { return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET"; };
   var roster = ((window.PORTAL && window.PORTAL.players) || []).map(function (p) {
     return { slug: p.id, name: p.name, team: p.school, year: p.year, id: p.espnId || "", face: p.photo || "", hidden: !!p.hidden };
   });
@@ -64,16 +68,16 @@
     var list = lines.filter(function (x) { return !filter || x.game === filter; })
       .sort(function (a, b) { return points(b) - points(a) || a.p.name.localeCompare(b.p.name); });
     var n = filter ? 1 : games.length;
-    $("counts").textContent = list.length + " players · " + n + " matchup" + (n === 1 ? "" : "s");
+    $("counts").textContent = list.length + " player" + (list.length === 1 ? "" : "s") + " · " + n + " matchup" + (n === 1 ? "" : "s");
     $("clear").hidden = !filter;
     var head = '<div class="row head"><span></span><span>PLAYER</span><span class="school">OPPONENT</span>' +
-      ["PTS", "REB", "AST", "STL", "BLK", "FG", "3PT"].map(function (v) { return '<span class="stat">' + v + "</span>"; }).join("") + "</div>";
-    $("leaderboard").innerHTML = !list.length ? "" : '<div class="rows">' + head + list.map(function (x) {
+      COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + "</div>";
+    $("leaderboard").innerHTML = !list.length ? "" : '<div class="rows gb">' + head + list.map(function (x) {
       var tag = x.p.hidden ? "div" : "a";
       return "<" + tag + ' class="row"' + (x.p.hidden ? "" : ' href="player.html?id=' + encodeURIComponent(x.p.slug) + '"') + ">" + T.portrait(x.p.face, x.p.name) +
         '<span class="name">' + esc(x.p.name) + "<small>" + esc(x.p.team) + " · " + esc(x.status) + "</small></span>" +
         '<span class="school">' + esc(x.opp) + "</span>" +
-        [1, 5, 6, 7, 8, 2, 3].map(function (k, j) { return '<span class="stat' + (j ? "" : " pts") + '">' + esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + "</span>"; }).join("") +
+        COLS.map(function (c) { var k = c[1]; return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + '">' + esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + "</span>"; }).join("") +
         "</" + tag + ">";
     }).join("") + "</div>";
   }
@@ -117,6 +121,35 @@
     });
   }
 
+  // Games for schools ESPN does not cover, from data/manual-schedules.js.
+  // Adds a tile and a stat-less line for each client at that school, unless the date already has their line.
+  function addManual(date) {
+    var notes = [];
+    Object.keys(MANUAL).forEach(function (school) {
+      var info = MANUAL[school];
+      (info.games || []).filter(function (m) { return m.date === date; }).forEach(function (m) {
+        var players = roster.filter(function (p) { return p.team === school && !lines.some(function (x) { return x.p === p; }); });
+        if (!players.length) return;
+        var sc = (m.score || "").split("-");
+        var played = !!m.result;
+        var us = { name: school, score: played ? sc[0] : "—" }, them = { name: (m.oppRank ? "#" + m.oppRank + " " : "") + m.opp, score: played ? sc[1] : "—" };
+        var id = "manual|" + school + "|" + date;
+        games.push({ id: id, status: played ? "Final" : etTime(m.start), teams: m.site === "home" ? [them, us] : [us, them] });
+        players.forEach(function (p) {
+          lines.push({ p: p, game: id, status: played ? "Final, stats not on ESPN" : "Tips " + etTime(m.start), stats: [], opp: (m.site === "away" ? "@ " : "vs ") + m.opp });
+        });
+        notes.push({ school: school, division: info.division || "", names: players.map(function (p) { return p.name; }), box: m.boxScore || m.liveStats || "" });
+      });
+    });
+    return notes;
+  }
+  function manualNotice(notes) {
+    return notes.map(function (n) {
+      return esc(n.school) + (n.division ? " (" + esc(n.division) + ")" : "") + " is not on ESPN, so " + esc(n.names.join(" and ")) + "'s stats don't show here." +
+        (n.box ? ' <a href="' + esc(n.box) + '" target="_blank" rel="noopener">Box score</a>' : "");
+    }).join(" ");
+  }
+
   function apply(results) {
     games = results.map(function (x) { return x.game; });
     lines = [].concat.apply([], results.map(function (x) { return x.lines; }));
@@ -127,14 +160,16 @@
     var v = ++version; loading = true; filter = ""; games = []; lines = []; render();
     $("dateLabel").textContent = new Date(date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
     $("mode").textContent = date === ARCH.date ? "Report archive" : "ESPN scoreboard";
-    if (date === ARCH.date) { fromReport(); $("notice").textContent = ""; loading = false; render(); return; }
+    if (date === ARCH.date) { fromReport(); $("notice").innerHTML = manualNotice(addManual(date)); loading = false; render(); return; }
     $("notice").textContent = "Checking the schedule…";
     live(date).then(function (results) {
       if (v !== version) return; apply(results);
-      $("notice").textContent = (games.length ? (results.some(function (x) { return x.failed; }) ? "Some box scores are pending. " : "") : "No matching Division I games returned. ") + "Division II coverage for Washburn is pending.";
+      var espnGames = games.length, notes = addManual(date);
+      $("notice").innerHTML = (espnGames ? (results.some(function (x) { return x.failed; }) ? "Some box scores are pending. " : "") : (notes.length ? "" : "No client games on this date. ")) + manualNotice(notes);
     }, function () {
       if (v !== version) return;
-      $("notice").innerHTML = 'The ESPN feed is unavailable. <button id="retry">Retry</button>' + (ARCH.date ? ' <button id="archive">Open ' + esc(ARCH.date) + " recap</button>" : "");
+      var notes = addManual(date);
+      $("notice").innerHTML = 'The ESPN feed is unavailable. <button id="retry">Retry</button>' + (ARCH.date ? ' <button id="archive">Open ' + esc(ARCH.date) + " recap</button>" : "") + " " + manualNotice(notes);
     }).then(function () { if (v === version) { loading = false; render(); } });
   }
 
@@ -154,7 +189,8 @@
     var v = version;
     live($("date").value).then(function (r) {
       if (v !== version) return; apply(r);
-      $("notice").textContent = (r.some(function (x) { return x.failed; }) ? "Some box scores are pending. " : "") + "Division II coverage for Washburn is pending.";
+      var notes = addManual($("date").value);
+      $("notice").innerHTML = (r.some(function (x) { return x.failed; }) ? "Some box scores are pending. " : "") + manualNotice(notes);
       render();
     }, function () { if (v === version) $("notice").textContent = "Refresh unavailable. Showing the last received update."; });
   }, 60000);
