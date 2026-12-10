@@ -359,3 +359,30 @@ footer.site img { width: 150px; opacity: .8; }
 .gb .final { font-size: clamp(.72rem, 1.05vw, .9rem); font-weight: 700; }
 .gb .final.won { color: #3fbf6f; }
 .gb .final.lost { color: #e5484d; }
+
+/* Standout cards v2: header, three big numbers, shooting line */
+.tile.standout { flex: 0 0 320px; display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 16px 18px; }
+.so-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.so-head .portrait--md { width: 52px; flex: none; }
+.so-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.so-id .so-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.so-id .so-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.so-sub .final { margin-left: 4px; }
+.so-sub .final.won { color: #3fbf6f; } .so-sub .final.lost { color: #e5484d; }
+.so-bigs { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); padding: 10px 0; }
+.so-big { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tile.standout .so-big b { display: block; margin: 0; font-size: 1.6rem; line-height: 1.1; }
+.so-big small { font: 700 .72rem var(--mono); color: var(--muted); }
+.so-shoot { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-size: .85rem; color: var(--muted); }
+.so-shoot.so-extra { margin-top: -8px; }
+.tile.standout .so-shoot b { display: inline; margin: 0; font-size: .95rem; color: var(--text); }
+.tile.standout .pills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+
+/* Stat leaders: inline team logo, site tag, W/L final */
+.gb .name small img.tl { display: inline-block; }
+.gb .school .site { color: var(--muted); font-size: .8em; font-weight: 400; white-space: nowrap; }
+.gb .final { white-space: nowrap; }
+.gb .final b { display: inline-block; width: 1.3em; }
+.tile.standout .so-sub b { display: inline; margin: 0; font-size: inherit; line-height: inherit; color: inherit; }
+.so-shoot.so-extra { display: flex; justify-content: center; gap: 18px; }
+.gb .final b { color: inherit; }

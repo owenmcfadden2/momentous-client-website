@@ -27,11 +27,12 @@
     try { var m = JSON.parse(localStorage.getItem("espn:learnedIds") || "{}"); m[p.slug] = p.id; localStorage.setItem("espn:learnedIds", JSON.stringify(m)); } catch (e) {}
   }
   function teamLogo(name, logo) { return logo || schoolLogos[name] || (logoIds[name] ? "https://a.espncdn.com/i/teamlogos/ncaa/500/" + logoIds[name] + ".png" : ""); }
-  // "63-62 UMass Lowell": winner's score first, then the winner.
-  function finalText(us, them, usName, themName) {
+  // Client's team score first: { won, text: "126-65" }, shown as "W 126-65" / "L 67-88".
+  function finalText(us, them) {
     var a = Number(us), b = Number(them); if (!isFinite(a) || !isFinite(b)) return null;
-    return { text: Math.max(a, b) + "-" + Math.min(a, b) + " " + (a >= b ? usName : themName), won: a > b };
+    return { text: a + "-" + b, won: a > b };
   }
+  var SITE = { home: "H", away: "A", neutral: "N" };
   var aliases = { "Miami": ["Miami (FL)"], "Saint Mary's": ["Saint Mary's (CA)", "St. Mary's"], "UC San Diego": ["UCSD"], "Charleston": ["College of Charleston"], "UConn": ["Connecticut"], "Mississippi State": ["Mississippi St."] };
   var logoIds = { "Providence": 2507, "Rhode Island": 227, "UCLA": 26, "Gonzaga": 2250, "Louisville": 97, "Michigan": 130, "Belmont": 2057, "Boise State": 68, "USC": 30, "Oregon": 2483, "Wake Forest": 154, "Dayton": 2168, "Colorado": 38, "Troy": 2653, "Western Michigan": 2711, "North Carolina": 153, "Miami (FL)": 2390, "Boston College": 103, "Bowling Green": 189, "Colorado State": 36, "Delaware": 48, "Denver": 2172, "Detroit Mercy": 2174, "Drexel": 2182, "Florida Atlantic": 2226, "Florida State": 52, "George Washington": 45, "Grand Canyon": 2253, "Houston Christian": 2277, "La Salle": 2325, "Long Island": 112358, "McNeese": 2377, "Middle Tennessee": 2393, "Northern Kentucky": 94, "Oklahoma State": 197, "SIU Edwardsville": 2565, "San Jose State": 23, "Santa Clara": 2541, "Seattle": 2547, "St. Bonaventure": 179, "St. Mary's": 2608, "Stetson": 56, "UAB": 5, "UC Irvine": 300, "UCSD": 28, "UMass Lowell": 2349, "Wichita State": 2724, "Yale": 43 };
   var schoolLogos = { "Washburn": "https://wusports.com/images/logos/site/site.png", "Missouri Western State": "https://gogriffons.com/images/logos/site/site.png" };
@@ -53,7 +54,8 @@
       var key = [team, other].sort().join("|");
       if (!map[key]) map[key] = { id: key, status: "Final", teams: [{ name: team, score: result[won ? 1 : 2] }, { name: other, score: result[won ? 2 : 1] }] };
       lines.push({ p: p, game: key, status: rest[0] === "DNP" ? "DNP" : "Final", stats: rest.slice(0, 10), opp: other,
-        logo: teamLogo(team), final: { text: rest[10], won: won } });
+        logo: teamLogo(team), final: finalText(result[won ? 1 : 2], result[won ? 2 : 1]),
+        site: /^@ /.test(opp) ? "A" : / \(N\)$/.test(opp) ? "N" : "H" });
     });
     games = Object.keys(map).map(function (k) { return map[k]; });
     var best = function (g) { return Math.max.apply(null, lines.filter(function (x) { return x.game === g.id; }).map(points).concat(-1)); };
@@ -98,13 +100,13 @@
         (strong || flags.length ? '<span class="row-tags">' + (strong ? '<span class="pill so">Standout</span>' : "") +
           (flags.length ? '<span class="pill ch">' + (flags.every(function (f) { return f.tie; }) ? "Ties CH" : "Career high") + "</span>" : "") + "</span>" : "") +
         "</span>" +
-        '<span class="school">' + esc(x.opp) + '<span class="chev" aria-hidden="true">' + (open ? "▴" : "▾") + "</span></span>" +
+        '<span class="school">' + esc(oppName(x)) + (x.site ? ' <span class="site">(' + x.site + ")</span>" : "") + '<span class="chev" aria-hidden="true">' + (open ? "▴" : "▾") + "</span></span>" +
         COLS.map(function (c) {
           var k = c[1], f = byCol[k];
           return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + (f ? " ch-cell" : "") + '"' + (f ? ' title="' + (f.tie ? "Ties" : "New") + " career high in " + f.stat + " (previous best " + f.prior + ')"' : "") + ">" +
             esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + (f ? '<sup class="ch-mark">' + (f.tie ? "=" : "CH") + "</sup>" : "") + "</span>";
         }).join("") +
-        '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : "") + '">' + (x.final ? esc(x.final.text) : "") + "</span>" +
+        '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : "") + '">' + (x.final ? '<b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text) : "") + "</span>" +
         "</div>" + (open ? playLog(x) : "");
     }).join("") + "</div>";
   }
@@ -213,7 +215,8 @@
             var opp = sides.filter(function (t) { return t !== side; })[0];
             return { p: p, game: e.id, status: statusText, stats: stats, opp: opp ? opp.team.location : "",
               logo: side.team.logo || teamLogo(p.team),
-              final: final && opp ? finalText(side.score, opp.score, side.team.location || side.team.displayName, opp.team.location || opp.team.displayName) : null,
+              final: final && opp ? finalText(side.score, opp.score) : null,
+              site: c.neutralSite ? "N" : side.homeAway === "home" ? "H" : "A",
               plays: playsFor(plays, p, side, pre), ourHome: side.homeAway === "home" };
           }) };
         });
@@ -236,8 +239,8 @@
         var id = "manual|" + school + "|" + date;
         games.push({ id: id, status: played ? "Final" : etTime(m.start), teams: m.site === "home" ? [them, us] : [us, them], manual: school, boxLink: m.boxScore || m.liveStats || "" });
         players.forEach(function (p) {
-          lines.push({ p: p, game: id, status: played ? "Final, stats not on ESPN" : "Tips " + etTime(m.start), stats: [], opp: (m.site === "away" ? "@ " : "vs ") + m.opp,
-            logo: teamLogo(school), final: played ? finalText(sc[0], sc[1], school, m.opp) : null });
+          lines.push({ p: p, game: id, status: played ? "Final, stats not on ESPN" : "Tips " + etTime(m.start), stats: [], opp: m.opp,
+            logo: teamLogo(school), final: played ? finalText(sc[0], sc[1]) : null, site: SITE[m.site] || "" });
         });
         notes.push({ school: school, division: info.division || "", names: players.map(function (p) { return p.name; }), box: m.boxScore || m.liveStats || "" });
       });
@@ -306,7 +309,7 @@
 
   // ---- Standouts and career highs
   // A line counts as a standout when this all-around score reaches STANDOUT_SCORE.
-  var STANDOUT_SCORE = 13;
+  var STANDOUT_SCORE = 12;
   function pair(v) { var m = String(v == null ? "" : v).match(/^(\d+)-(\d+)$/); return m ? [Number(m[1]), Number(m[2])] : [0, 0]; }
   function score(x) {
     if (points(x) < 0) return -99;
@@ -342,22 +345,27 @@
       return window.ESPN.highs(x.p.id).then(function (h) { highsCache[x.p.id] = h; render(); }, function () {});
     });
   }
+  function oppName(x) { return String(x.opp || "").replace(/^(vs|@) /, "").replace(/ \((N|DII)\)$/, ""); }
   function standouts(list) {
     var s = list.filter(standout).sort(function (a, b) { return score(b) - score(a); });
     if (!s.length) return "";
     return '<div class="bar"><h2>Standout performances</h2></div>' +
       '<div class="rail standouts">' + s.map(function (x) {
         var f = careerFlags(x);
-        var line = [["PTS", 1], ["REB", 5], ["AST", 6]].map(function (k) { return "<b>" + esc(x.stats[k[1]]) + "</b> " + k[0]; }).join(" · ");
-        var extra = [["3PM", 3], ["STL", 7], ["BLK", 8]].filter(function (k) { return statNum(x.stats[k[1]], k[0] === "3PM") > 0; })
-          .map(function (k) { return esc(statNum(x.stats[k[1]], k[0] === "3PM")) + " " + k[0]; }).join(" · ");
-        return '<div class="tile standout">' + T.portrait(x.p.face, x.p.name, "md") + '<div class="so-body"><span class="so-name">' + esc(x.p.name) + "</span>" +
-          '<span class="so-sub">' + esc(x.p.team) + " vs " + esc(String(x.opp).replace(/^(vs|@) /, "")) + "</span>" +
-          '<span class="so-line">' + line + "</span>" + (extra ? '<span class="so-sub">' + extra + "</span>" : "") +
-          (f.length ? '<span class="pills">' + f.map(function (c) { return '<span class="pill ch' + (c.tie ? " tie" : "") + '">' + (c.tie ? "Ties career high " : "Career high ") + esc(c.stat) + "</span>"; }).join("") + "</span>" : "") +
-          "</div></div>";
+        var big = [["PTS", 1], ["REB", 5], ["AST", 6]].map(function (k) { return '<span class="so-big"><b>' + esc(x.stats[k[1]]) + "</b><small>" + k[0] + "</small></span>"; }).join("");
+        var shoot = [["FG", 2], ["3PM", 3], ["FT", 4]].map(function (k) { return '<span><b>' + esc(x.stats[k[1]] || "—") + "</b> " + k[0] + "</span>"; }).join("");
+        var extra = [["STL", 7], ["BLK", 8]].filter(function (k) { return statNum(x.stats[k[1]]) > 0; })
+          .map(function (k) { return "<span><b>" + esc(statNum(x.stats[k[1]])) + "</b> " + k[0] + "</span>"; }).join("");
+        var res = x.final ? ' <span class="final ' + (x.final.won ? "won" : "lost") + '"><b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text) + "</span>" : "";
+        return '<div class="tile standout"><div class="so-head">' + T.portrait(x.p.face, x.p.name, "md") + '<div class="so-id"><span class="so-name">' + esc(x.p.name) + "</span>" +
+          '<span class="so-sub">' + (x.site === "A" ? "at " : "vs ") + esc(oppName(x)) + res + "</span></div></div>" +
+          '<div class="so-bigs">' + big + "</div>" +
+          '<div class="so-shoot">' + shoot + "</div>" + (extra ? '<div class="so-shoot so-extra">' + extra + "</div>" : "") +
+          (f.length ? '<div class="pills">' + f.map(function (c) { return '<span class="pill ch' + (c.tie ? " tie" : "") + '">' + (c.tie ? "Ties career high " : "Career high ") + esc(c.stat) + "</span>"; }).join("") + "</div>" : "") +
+          "</div>";
       }).join("") + "</div>";
   }
+
 
   function apply(results) {
     games = results.map(function (x) { return x.game; });
