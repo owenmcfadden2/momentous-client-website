@@ -6,14 +6,19 @@
   T.footer();
 
   if (!p) {
-    main.innerHTML = '<a class="back" href="index.html">← ALL PLAYERS</a><p class="empty">Player not found.</p>';
+    main.innerHTML = '<a class="back" href="profiles.html">← ALL CLIENTS</a><p class="empty">Player not found.</p>';
     return;
   }
-  document.title = p.name + " · Momentous Transfer Portal";
+  document.title = p.name + " · Momentous Sports Partners";
 
   var bio = { position: p.position, height: p.height, weight: p.weight, hometown: p.hometown };
   var stats = null;
   var espnFailed = false;
+  var sched = null, schedMsg = "Loading schedule…";
+  var glog = null, glSeason = "", glMsg = "Loading game log…";
+  var fmtDate = function (d, opts) { var x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-US", opts || { weekday: "short", month: "short", day: "numeric" }); };
+  var fmtTime = function (d) { var x = new Date(d); return isNaN(x) ? "" : x.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" }); };
+  var GL = [["MIN", ["MIN"]], ["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["STL", ["STL"]], ["BLK", ["BLK"]], ["FG", ["FG"]], ["3PT", ["3PT"]]];
 
   var TILES = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["FG%", ["FG%"]], ["3P%", ["3P%"]], ["MIN", ["MIN"]]];
   var HIST = [["GP", ["GP"]], ["MIN", ["MIN"]], ["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["STL", ["STL"]], ["FG%", ["FG%"]], ["3P%", ["3P%"]]];
@@ -29,7 +34,7 @@
       .map(function (v) { return '<div class="vital"><small>' + v[0] + "</small>" + T.esc(v[1]) + "</div>"; }).join("");
     var arch = (p.archetypes || []).map(function (a, i) { return '<span class="pill' + (i ? "" : " pill--primary") + '">' + T.esc(a) + "</span>"; }).join("");
 
-    var html = '<a class="back" href="index.html">← ALL PLAYERS</a>' +
+    var html = '<a class="back" href="profiles.html">← ALL CLIENTS</a>' +
       '<div class="profile">' + T.portrait(p.photo, p.name, "lg") + "<div>" +
         "<h1>" + T.esc(p.name) + "</h1>" +
         '<p class="team">' + T.esc(p.school || "") + (p.status ? " <span>· " + T.esc(p.status) + "</span>" : "") + "</p>" +
@@ -63,6 +68,42 @@
           HIST.map(function (h, j) { return '<span class="stat' + (h[0] === "PTS" ? " pts" : "") + '">' + T.esc(E.pick(r.stats, h[1])) + "</span>"; }).join("") + "</div>";
       }).reverse().join("");
       html += section("Career history", '<div class="history table-scroll"><div class="rows">' + head + rows + "</div></div>");
+    }
+
+    // Upcoming schedule
+    if (p.espnId || p.school) {
+      var up = sched ? sched.filter(function (g) { return !g.completed && g.state !== "post"; }) : null;
+      var body = up && up.length
+        ? '<div class="table-scroll"><div class="rows sched">' + '<div class="row head"><span>DATE</span><span>OPPONENT</span><span class="school">TIME</span><span>TV</span></div>' +
+          up.map(function (g) {
+            return '<div class="row"><span>' + T.esc(fmtDate(g.date)) + '</span><span class="opp">' + (g.oppLogo ? '<img src="' + T.esc(g.oppLogo) + '" width="24" height="24" alt="">' : "") +
+              "<span>" + (g.home ? "vs " : g.neutral ? "vs " : "@ ") + T.esc(g.opp) + "</span></span>" +
+              '<span class="school">' + T.esc(g.state === "in" ? g.detail : fmtTime(g.date)) + "</span><span>" + T.esc(g.tv || "") + "</span></div>";
+          }).join("") + "</div></div>"
+        : '<p class="empty">' + T.esc(up ? "No upcoming games on the schedule." : schedMsg) + "</p>";
+      html += section("Upcoming schedule", body);
+    }
+
+    // Game log, any season
+    if (p.espnId) {
+      var opts = (glog && glog.seasons.length ? glog.seasons : (stats ? stats.rows.map(function (r) { return { value: String(r.year), label: r.season }; }).filter(function (o) { return o.value; }).reverse() : []));
+      var picker = opts.length ? '<div class="controls"><select id="glSeason" aria-label="Season">' + opts.map(function (o) {
+        return '<option value="' + T.esc(o.value) + '"' + (String(o.value) === String(glSeason) ? " selected" : "") + ">" + T.esc(o.label) + "</option>";
+      }).join("") + "</select></div>" : "";
+      var gbody;
+      if (glog && glog.games.length) {
+        gbody = '<div class="table-scroll"><div class="rows glog"><div class="row head"><span>DATE</span><span>OPPONENT</span><span class="school">RESULT</span>' +
+          GL.map(function (h) { return '<span class="stat">' + h[0] + "</span>"; }).join("") + "</div>" +
+          glog.games.map(function (g) {
+            return '<div class="row"><span>' + T.esc(fmtDate(g.date, { month: "short", day: "numeric" })) + '</span><span class="opp">' +
+              (g.oppLogo ? '<img src="' + T.esc(g.oppLogo) + '" width="24" height="24" alt="">' : "") + "<span>" + T.esc((g.atVs ? g.atVs + " " : "") + g.opp) + "</span></span>" +
+              '<span class="school"><b class="' + (g.result === "W" ? "w" : "l") + '">' + T.esc(g.result) + "</b> " + T.esc(g.score) + "</span>" +
+              GL.map(function (h, j) { return '<span class="stat' + (h[0] === "PTS" ? " pts" : "") + '">' + T.esc(E.pick(g.stats, h[1])) + "</span>"; }).join("") + "</div>";
+          }).join("") + "</div></div>";
+      } else {
+        gbody = '<p class="empty">' + T.esc(glog ? "No games logged for this season yet." : glMsg) + "</p>";
+      }
+      html += section("Game log", gbody, picker);
     }
 
     // Comparison ledger: gold on the better number, ties plain
@@ -100,8 +141,8 @@
     // Contact
     var ct = (D && D.contact) || {};
     html += section("Contact", '<div class="contact"><p>Reach Momentous Sports Partners for full film, references and next steps on <strong>' + T.esc(p.name) + "</strong>.</p>" +
-      '<div class="controls">' + (ct.email ? '<a class="btn btn--primary" href="mailto:' + T.esc(ct.email) + "?subject=" + encodeURIComponent(p.name + " (Transfer Portal)") + '">Email us</a>' : "") +
-      '<a class="btn" href="index.html">All players</a></div></div>');
+      '<div class="controls">' + (ct.email ? '<a class="btn btn--primary" href="mailto:' + T.esc(ct.email) + "?subject=" + encodeURIComponent(p.name + "") + '">Email us</a>' : "") +
+      '<a class="btn" href="profiles.html">All clients</a></div></div>');
 
     main.innerHTML = html;
   }
@@ -113,5 +154,29 @@
       render();
     }, function () {});
     E.stats(p.espnId).then(function (s) { stats = s; render(); }, function () { espnFailed = true; render(); });
+    loadLog("");
   }
+
+  function loadLog(season) {
+    glSeason = season; glog = null; glMsg = "Loading game log…"; render();
+    E.gamelog(p.espnId, season).then(function (g) {
+      if (glSeason !== season) return;
+      glog = g;
+      if (!season && g.seasons.length) glSeason = g.seasons[0].value;
+      render();
+    }, function () { if (glSeason === season) { glMsg = "The game log is unavailable from ESPN right now."; render(); } });
+  }
+
+  main.addEventListener("change", function (e) { if (e.target.id === "glSeason") loadLog(e.target.value); });
+
+  // Upcoming schedule: team id from the data file, else ESPN bio, else ESPN team list by school name
+  (function () {
+    var start = p.espnTeamId ? Promise.resolve(p.espnTeamId)
+      : (p.espnId ? E.bio(p.espnId).then(function (b) { if (b.teamId) return b.teamId; throw 0; }) : Promise.reject(0))
+        .catch(function () { return E.teamIdFor(p.school); });
+    start.then(E.schedule).then(function (s) { sched = s; render(); }, function () {
+      schedMsg = p.espnId ? "The schedule is unavailable from ESPN right now." : "ESPN does not carry this school's schedule.";
+      render();
+    });
+  })();
 })();

@@ -202,3 +202,17 @@ footer.site img { width: 150px; opacity: .8; }
 .logo-slot img { position: absolute; inset: 0; width: 28px; height: 28px; object-fit: contain; background: #000; }
 .notice button { background: var(--control); color: #eee; border: 1px solid var(--border); border-radius: 3px; padding: 6px 8px; }
 @media (max-width: 760px) { .tile-game { flex-basis: 250px; width: 250px; } }
+
+/* Profile schedule and game log */
+.sched .row { grid-template-columns: 16% 44% 24% 16%; }
+.glog .row { grid-template-columns: 9% 25% 16% repeat(8, minmax(0, 1fr)); }
+.row .opp { display: flex; align-items: center; gap: 10px; font-weight: 700; min-width: 0; }
+.row .opp span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .opp img { width: 24px; height: 24px; object-fit: contain; flex: none; }
+.row b.w { color: #fff; }
+.row b.l { color: var(--muted); }
+.controls select { background: var(--control); color: #eee; border: 1px solid var(--border); border-radius: 3px; padding: 8px 10px; font: inherit; font-size: .84rem; }
+@media (max-width: 760px) {
+  .sched .rows, .glog .rows { min-width: 640px; }
+  .glog .rows { min-width: 820px; }
+}

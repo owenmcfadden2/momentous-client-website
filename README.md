@@ -1,19 +1,15 @@
-# Momentous Sports Partners · Transfer Portal
+# Momentous Sports Partners · Gameboard and Client Profiles
 
-A shareable site for coaches, GMs and other interested parties to browse Momentous clients in the NCAA Transfer Portal. The look, roster, headshots and logo come from the Momentous Gameboard.
+One site for every Momentous client. The look, roster, headshots and logo come from the Momentous Gameboard.
 
-- `index.html`: every player in Gameboard-style stat rows, with year filters and search.
-- `gameboard.html`: the Gameboard. Daily scoreboard and stat leaders for every client, live from ESPN, with a date picker and the saved Dec 5 recap (`data/gameboard-archive.js`). Hidden players still show here.
-- `player.html?id=<player-id>`: player page with bio, season tiles, career history, comparison, film, resources and contact.
+- `index.html`: the **Gameboard** (home page). Daily scoreboard and stat leaders for every client, live from ESPN, with a date picker and the saved Dec 5 recap (`data/gameboard-archive.js`).
+- `profiles.html`: **Client Profiles**. Every client in stat rows with season averages, year filters and search.
+- `player.html?id=<player-id>`: one client's profile with bio, season tiles, career history, upcoming schedule, game log (pick any season), comparison, film, resources and contact.
 
 ## Data
 
-Everything is in **`data/players.js`**. Stats, position, height, weight, hometown and career history load live in the browser from ESPN using each player's `espnId` (the same public feed the Gameboard uses). Type in only what ESPN does not have: portal status, archetypes, scouting blurb, highlights, film links, resources and comparisons. The comments at the top of the file explain each field. Set `hidden: true` to leave a player off the site.
+Everything is in **`data/players.js`**. Stats, bio, schedule and game logs load live in the browser from ESPN using each player's `espnId` (the same public feed the Gameboard uses). If a schedule doesn't show, add `espnTeamId` for that player. Type in only what ESPN doesn't have: status, archetypes, scouting notes, film links, resources and comparisons. Set `hidden: true` to leave a player off Client Profiles; they still show on the Gameboard.
 
 ## Running it
 
-Static site, no build step. Open `index.html` or host the folder on GitHub Pages, Netlify or Vercel.
-
-## Style rules
-
-Gameboard look: black background, `#16161e` rows, circle headshots, Mozilla Headline section titles. Gold `#a8961c` only marks the better number in a comparison. No em dashes in copy, players in the third person.
+Static site, no build step. Open `index.html` or host the folder on GitHub Pages. When you change CSS or JS, bump the `?v=` number in the three HTML files so browsers load the new files.

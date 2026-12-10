@@ -45,6 +45,7 @@
       var t = teams[s.teamId] || {};
       return {
         season: (s.season && (s.season.displayName || s.season.year)) || "",
+        year: (s.season && s.season.year) || "",
         team: t.displayName || t.location || t.name || s.teamSlug || "",
         stats: vals
       };
@@ -61,7 +62,8 @@
       weight: a.displayWeight || "",
       hometown: bp,
       jersey: a.jersey || "",
-      experience: (a.displayExperience) || (a.experience && a.experience.displayValue) || ""
+      experience: (a.displayExperience) || (a.experience && a.experience.displayValue) || "",
+      teamId: (a.team && a.team.id) || ""
     };
   }
 
@@ -79,5 +81,84 @@
   // Pick a stat by any of several label spellings.
   function pick(vals, keys) { for (var i = 0; i < keys.length; i++) if (vals[keys[i]] != null && vals[keys[i]] !== "") return vals[keys[i]]; return "—"; }
 
-  window.ESPN = { stats: stats, bio: bio, pool: pool, pick: pick };
+  // ---- Game log for one season (season = ESPN year, e.g. 2027 for 2026-27)
+  function parseGamelog(json) {
+    if (!json) return null;
+    var labels = json.labels || [];
+    var evMeta = json.events || {};
+    var games = [];
+    (json.seasonTypes || []).forEach(function (st) {
+      (st.categories || []).forEach(function (c) {
+        (c.events || []).forEach(function (e) {
+          var m = evMeta[e.eventId] || {};
+          var opp = m.opponent || {};
+          var vals = {};
+          labels.forEach(function (l, i) { vals[l] = (e.stats || [])[i]; });
+          games.push({
+            id: e.eventId, date: m.gameDate || "", type: st.displayName || "",
+            opp: opp.displayName || opp.abbreviation || "", oppLogo: opp.logo || "",
+            atVs: m.atVs || "", result: m.gameResult || "", score: m.score || "", stats: vals
+          });
+        });
+      });
+    });
+    games.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    var seen = {}; games = games.filter(function (g) { if (seen[g.id]) return false; seen[g.id] = 1; return true; });
+    var seasons = [];
+    (json.filters || []).forEach(function (f) {
+      if (f.name === "season") (f.options || []).forEach(function (o) { seasons.push({ value: String(o.value), label: o.displayValue || String(o.value) }); });
+    });
+    return { labels: labels, games: games, seasons: seasons };
+  }
+  function gamelog(id, season) {
+    if (!id) return Promise.reject(new Error("no id"));
+    return getJSON(encodeURIComponent(id) + "/gamelog" + (season ? "?season=" + encodeURIComponent(season) : "")).then(parseGamelog);
+  }
+
+  // ---- Team schedule (site API, same host the Gameboard uses)
+  var SITE = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/";
+  function siteJSON(path) {
+    var key = "espnsite:" + path, hit = cacheGet(key);
+    if (hit) return Promise.resolve(hit);
+    return fetch(SITE + path).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (d) { if (path.indexOf("teams?") !== 0) cacheSet(key, d); return d; });
+  }
+  var ALIASES = { "Miami": ["Miami (FL)"], "Saint Mary's": ["Saint Mary's (CA)", "St. Mary's"], "UC San Diego": ["UCSD"], "Charleston": ["College of Charleston"], "UConn": ["Connecticut"], "Mississippi State": ["Mississippi St."], "San José State": ["San Jose State"] };
+  var norm = function (s) { return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
+  function teamIdFor(school) {
+    var key = "espn:teamindex", idx = cacheGet(key);
+    var p = idx ? Promise.resolve(idx) : siteJSON("teams?limit=1000").then(function (j) {
+      var out = {};
+      (((j.sports || [])[0] || {}).leagues || [{}])[0].teams.forEach(function (t) {
+        t = t.team || t; [t.location, t.displayName, t.shortDisplayName, t.nickname].forEach(function (n) { if (n) out[norm(n)] = t.id; });
+      });
+      cacheSet(key, out); return out;
+    });
+    return p.then(function (m) {
+      var names = [school].concat(ALIASES[school] || []);
+      for (var i = 0; i < names.length; i++) if (m[norm(names[i])]) return m[norm(names[i])];
+      throw new Error("team not found");
+    });
+  }
+  function schedule(teamId) {
+    return siteJSON("teams/" + encodeURIComponent(teamId) + "/schedule").then(function (j) {
+      return (j.events || []).map(function (e) {
+        var c = (e.competitions || [])[0] || {};
+        var sides = c.competitors || [];
+        var us = sides.filter(function (s) { return String((s.team || {}).id) === String(teamId); })[0] || sides[0] || {};
+        var them = sides.filter(function (s) { return s !== us; })[0] || {};
+        var st = ((c.status || e.status || {}).type) || {};
+        var tv = ((c.broadcasts || [])[0] || {}).media;
+        return {
+          id: e.id, date: e.date, completed: !!st.completed, state: st.state || "", detail: st.shortDetail || "",
+          home: us.homeAway === "home", neutral: !!c.neutralSite,
+          opp: (them.team || {}).displayName || (them.team || {}).location || "",
+          oppLogo: ((them.team || {}).logos || [{}])[0].href || (them.team || {}).logo || "",
+          tv: tv ? tv.shortName || "" : ""
+        };
+      });
+    });
+  }
+
+  window.ESPN = { stats: stats, bio: bio, pool: pool, pick: pick, gamelog: gamelog, teamIdFor: teamIdFor, schedule: schedule };
 })();
