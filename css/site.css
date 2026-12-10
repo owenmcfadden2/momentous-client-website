@@ -268,3 +268,31 @@ footer.site img { width: 150px; opacity: .8; }
 .play.score .tag { color: #fff; }
 .play.in .tag, .play.out .tag { color: #fff; }
 @media (max-width: 760px) { .plays { min-width: 1000px; } }
+
+/* Birthdays */
+.bday-rail { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; }
+.tile.bday { flex: 0 0 200px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+.tile.bday small { align-self: stretch; }
+.tile.bday .nm { font-weight: 700; margin-top: 4px; }
+.tile.bday .nm a, .bdays .name a { text-decoration: none; }
+.tile.bday .nm a:hover, .bdays .name a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.tile.bday .sub { color: var(--muted); font-size: .85rem; }
+.tile.bday b { font-size: 1.6rem; margin-top: 4px; }
+.tile.bday.today { border-color: #fff; background: #18181c; }
+.tile.bday.today small { color: #fff; }
+.bdays .row { grid-template-columns: 90px 72px minmax(0, 1fr) minmax(0, 1fr) 140px; padding: 10px 2%; }
+.bdays .date { font-weight: 700; font-variant-numeric: tabular-nums; }
+.bdays .portrait { width: 44px; }
+.bdays .until { text-align: right; color: var(--muted); font-size: .9rem; }
+.bdays .row.focus .until { color: #fff; font-weight: 700; }
+@media (max-width: 760px) {
+  .bdays .row { grid-template-columns: 58px 50px minmax(0, 1fr) 84px; }
+  .bdays .school { display: none; }
+  header.site nav { overflow-x: auto; }
+}
+@media (max-width: 760px) {
+  header.site { flex-wrap: wrap; padding-top: 10px; gap: 4px; }
+  header.site nav { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  header.site nav a { white-space: nowrap; padding: 10px 12px 10px 0; margin-right: 6px; min-height: 40px; }
+  .rows.bdays { min-width: 0; }
+}
