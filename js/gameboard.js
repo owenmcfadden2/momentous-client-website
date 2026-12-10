@@ -372,6 +372,12 @@
 
   function loadDate() {
     var date = $("date").value; if (!date) return;
+    // Keep the date in the address so a refresh or shared link opens the same day (today needs no param).
+    try {
+      var u = new URL(location.href);
+      if (date === pacificDate()) u.searchParams.delete("date"); else u.searchParams.set("date", date);
+      if (u.href !== location.href) history.replaceState(null, "", u.href);
+    } catch (e) {}
     var v = ++version; loading = true; filter = ""; games = []; lines = []; render();
     $("dateLabel").textContent = new Date(date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
     $("mode").textContent = date === ARCH.date ? "Report archive" : "ESPN scoreboard";

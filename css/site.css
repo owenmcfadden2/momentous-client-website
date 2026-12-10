@@ -401,3 +401,8 @@ footer.site img { width: 150px; opacity: .8; }
 /* Career-high mark on numbers (standout cards too) */
 .tile.standout .ch-mark { display: inline-block; vertical-align: super; font-size: .55rem; line-height: 1; margin-left: 3px; }
 .so-shoot .ch-mark { vertical-align: 2px; }
+
+/* CH chip never breaks a value like 8-19 onto two lines */
+.gb .stat.ch-cell { position: relative; white-space: nowrap; }
+.gb .stat.ch-cell .ch-mark { position: absolute; left: 0; top: -15px; margin: 0; vertical-align: baseline; }
+.so-shoot > span { white-space: nowrap; }
