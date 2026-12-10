@@ -332,3 +332,24 @@ footer.site img { width: 150px; opacity: .8; }
 .watch small.proj { display: block; margin-top: 3px; color: var(--muted); font-size: .8rem; }
 .proj-list .row { grid-template-columns: 56px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, .5fr); }
 .proj-list .row.head { padding-top: 12px; padding-bottom: 12px; }
+
+/* Gameboard box score panel */
+.box-panel { margin: 18px 0 8px; padding: 18px 20px; border: 1px solid var(--card-border); border-radius: 12px; }
+.box-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.box-head h3 { margin: 0; font: 700 .8rem var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.box-team { margin-top: 14px; }
+.box-team-name { display: flex; align-items: center; gap: 10px; font-weight: 700; margin-bottom: 8px; }
+.box-team-name b { margin-left: auto; font-size: 1.3rem; }
+.rows.box { min-width: 720px; }
+.box .row { grid-template-columns: minmax(0, 2.2fr) repeat(11, minmax(0, 1fr)); padding: 8px 14px; font-size: .9rem; }
+.box .row.head { padding: 8px 14px; }
+.box .row .name a { color: inherit; }
+.box .row .name small { display: inline; margin-left: 6px; color: var(--muted); font-size: .75rem; }
+.box .row.client { box-shadow: inset 3px 0 0 #fff; background: var(--panel-hover); font-weight: 700; }
+.box .row.total { font-weight: 700; }
+.box .row.dnp { color: var(--muted); }
+.box .dnp-note { grid-column: 2 / -1; }
+.rows.box-ts { max-width: 520px; }
+.box-ts .row { grid-template-columns: 1fr 1.2fr 1fr; padding: 8px 14px; text-align: center; font-size: .9rem; }
+.box-ts .gold { color: var(--accent); font-weight: 700; }
+.box-panel .hint { margin-top: 12px; }
