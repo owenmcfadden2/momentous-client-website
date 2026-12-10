@@ -1,133 +1,117 @@
 (function () {
-  var D = window.PORTAL, T = window.TP;
+  var T = window.TP, E = window.ESPN, D = window.PORTAL;
   var id = new URLSearchParams(location.search).get("id");
-  var p = (D.players || []).filter(function (x) { return x.id === id; })[0];
+  var p = T.players().filter(function (x) { return x.id === id; })[0];
   var main = document.getElementById("main");
+  T.footer();
 
   if (!p) {
-    main.innerHTML = '<div class="wrap"><a class="back" href="index.html">&larr; All players</a>' +
-      '<p class="empty">Player not found.</p></div>';
-    document.getElementById("footer").outerHTML = T.footer(D);
+    main.innerHTML = '<a class="back" href="index.html">← ALL PLAYERS</a><p class="empty">Player not found.</p>';
     return;
   }
-  document.title = p.name + " · Momentous Transfer Portal " + (D.season || "");
+  document.title = p.name + " · Momentous Transfer Portal";
 
-  var from = p.from || {};
-  var sections = [];
-  var nav = [];
+  var bio = { position: p.position, height: p.height, weight: p.weight, hometown: p.hometown };
+  var stats = null;
+  var espnFailed = false;
 
-  // ---- Overview: hero numbers + summary + highlights
-  var ov = "";
-  if (p.heroStats && p.heroStats.length) {
-    ov += '<div class="hero-nums">' + p.heroStats.map(function (s) {
-      return '<div class="hero-num"><span class="num">' + T.esc(s.value) + '</span><span class="label">' + T.esc(s.label) + "</span>" +
-        (s.rank ? '<span class="rank">' + T.rich(s.rank) + "</span>" : "") + "</div>";
-    }).join("") + "</div>";
-  }
-  if (p.summary || (p.highlights && p.highlights.length)) {
-    ov += '<div class="summary">' +
-      '<div><p class="label" style="margin:0 0 14px">Scouting Summary</p><p class="lead" style="margin:0">' + T.rich(p.summary || "") + "</p></div>" +
-      '<div><p class="label" style="margin:0 0 6px">Key Points</p><ul class="bullets">' +
-        (p.highlights || []).map(function (h) { return "<li>" + T.rich(h) + "</li>"; }).join("") +
-      "</ul></div></div>";
-  }
-  if (ov) { sections.push(section("overview", "Overview", ov)); nav.push(["overview", "Overview"]); }
+  var TILES = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["FG%", ["FG%"]], ["3P%", ["3P%"]], ["MIN", ["MIN"]]];
+  var HIST = [["GP", ["GP"]], ["MIN", ["MIN"]], ["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["STL", ["STL"]], ["FG%", ["FG%"]], ["3P%", ["3P%"]]];
 
-  // ---- History table
-  if (p.history && p.history.rows && p.history.rows.length) {
-    var h = p.history;
-    // Keep one decimal across a column if any value in it has one (so 3.0 does not show as 3).
-    var dec = h.columns.map(function (_, i) {
-      return h.rows.some(function (r) { var v = (r.values || [])[i]; v = v && typeof v === "object" ? v.value : v; return typeof v === "number" && v % 1 !== 0; });
-    });
-    var tbl = '<div class="table-wrap"><table class="stats"><thead><tr><th>Season</th><th class="l">School</th>' +
-      h.columns.map(function (c) { return "<th>" + T.esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
-      h.rows.map(function (r) {
-        return '<tr' + (r.focus ? ' class="focus"' : "") + "><td>" + T.esc(r.season) + '</td><td class="l">' + T.esc(r.school) + "</td>" +
-          (r.values || []).map(function (v, i) {
-            var val = v, rk = "";
-            if (v && typeof v === "object") { val = v.value; rk = v.rank ? '<span class="rk">' + T.esc(v.rank) + "</span>" : ""; }
-            if (typeof val === "number" && dec[i]) val = val.toFixed(1);
-            return "<td>" + T.esc(val) + rk + "</td>";
-          }).join("") + "</tr>";
-      }).join("") + "</tbody></table></div>";
-    sections.push(section("history", "Career History", tbl)); nav.push(["history", "History"]);
+  function section(title, body, extra) {
+    return '<section class="section"><div class="bar"><h2>' + T.esc(title) + "</h2>" + (extra || "") + "</div>" + body + "</section>";
   }
 
-  // ---- Comp ledger (gold = better number, ties plain)
-  if (p.comp && p.comp.rows && p.comp.rows.length) {
-    var c = p.comp;
-    var head = '<div class="comp-head">' +
-      '<div class="who">' + T.headshot(p.photo, p.name, "md") + '<span class="nm">' + T.esc(p.name) + '</span><span class="sub">' + T.esc(from.school || "") + (from.conference ? " · " + T.esc(from.conference) : "") + "</span></div>" +
-      '<div class="who">' + T.headshot(c.photo, c.name, "md") + '<span class="nm">' + T.esc(c.name) + '</span><span class="sub">' + T.esc(c.sub || "") + "</span></div></div>";
-    var rows = c.rows.map(function (r) {
-      var a = parseFloat(r.player), b = parseFloat(r.comp), wa = false, wb = false;
-      if (!isNaN(a) && !isNaN(b) && a !== b) {
-        var aBetter = r.lowerIsBetter ? a < b : a > b;
-        wa = aBetter; wb = !aBetter;
-      }
-      return "<tr><td" + (wa ? ' class="stat-win"' : "") + ">" + T.esc(r.player) + '</td><td class="stat-label">' + T.esc(r.label) +
-        "</td><td" + (wb ? ' class="stat-win"' : "") + ">" + T.esc(r.comp) + "</td></tr>";
-    }).join("");
-    sections.push(section("comp", "Player Comparison", head + '<table class="ledger"><tbody>' + rows + "</tbody></table>"));
-    nav.push(["comp", "Comparison"]);
-  }
+  function render() {
+    var last = stats && stats.rows.length ? stats.rows[stats.rows.length - 1] : null;
+    var vitals = [["Position", bio.position], ["Height", bio.height], ["Weight", bio.weight], ["Hometown", bio.hometown], ["Year", p.year ? "Year " + p.year : ""]]
+      .filter(function (v) { return v[1]; })
+      .map(function (v) { return '<div class="vital"><small>' + v[0] + "</small>" + T.esc(v[1]) + "</div>"; }).join("");
+    var arch = (p.archetypes || []).map(function (a, i) { return '<span class="pill' + (i ? "" : " pill--primary") + '">' + T.esc(a) + "</span>"; }).join("");
 
-  // ---- Film
-  if (p.film && p.film.length) {
-    var film = '<div class="film-grid">' + p.film.map(function (f) {
-      var vid = T.youtubeId(f.youtube);
-      var frame = vid
-        ? '<iframe src="https://www.youtube-nocookie.com/embed/' + vid + '" title="' + T.esc(f.title) + '" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>'
-        : '<div class="film__placeholder"><div><div class="film__play">&#9654;</div><span class="label">Film coming soon</span></div></div>';
-      return '<div><div class="film__frame">' + frame + '</div><p class="film__title">' + T.esc(f.title) + '</p><p class="film__note">' + T.esc(f.note || "") + "</p></div>";
-    }).join("") + "</div>";
-    sections.push(section("film", "Film", film)); nav.push(["film", "Film"]);
-  }
-
-  // ---- Resources
-  if (p.resources && p.resources.length) {
-    var res = '<ul class="resources">' + p.resources.map(function (r) {
-      return '<li><a href="' + T.esc(r.url || "#") + '" target="_blank" rel="noopener"><div><div class="res-label">' + T.esc(r.label) +
-        '</div><div class="res-note">' + T.esc(r.note || "") + '</div></div><span class="arrow" aria-hidden="true">&nearr;</span></a></li>';
-    }).join("") + "</ul>";
-    sections.push(section("resources", "Resources", res)); nav.push(["resources", "Resources"]);
-  }
-
-  // ---- Contact
-  var ct = D.contact || {};
-  sections.push(section("contact", "Interested?",
-    '<div class="contact"><p class="lead">Contact Momentous Sports Partners for full film access, references and next steps on <strong>' + T.esc(p.name) + "</strong>.</p>" +
-    '<div class="contact__actions">' +
-      (ct.email ? '<a class="btn" href="mailto:' + T.esc(ct.email) + "?subject=" + encodeURIComponent(p.name + " (Transfer Portal)") + '">Email Us</a>' : "") +
-      '<a class="btn btn--ghost" href="index.html">All Players</a></div></div>'));
-  nav.push(["contact", "Contact"]);
-
-  function section(id, title, body) {
-    return '<section class="section" id="' + id + '"><div class="wrap"><h2 class="section-title">' + T.esc(title) + "</h2>" + body + "</div></section>";
-  }
-
-  var arch = (p.archetypes || []).map(function (a, i) {
-    return '<span class="pill' + (i === 0 ? " pill--primary" : "") + '">' + T.esc(a) + "</span>";
-  }).join("");
-  var vitals = [["Position", p.position], ["Height", p.height], ["Weight", p.weight], ["Class", p.class], ["Eligibility", p.eligibility], ["Hometown", p.hometown]]
-    .filter(function (v) { return v[1]; })
-    .map(function (v) { return '<div class="vital"><span class="label">' + v[0] + '</span><span class="v">' + T.esc(v[1]) + "</span></div>"; }).join("");
-
-  main.innerHTML =
-    '<div class="wrap"><a class="back" href="index.html">&larr; All players</a>' +
-    '<div class="p-hero">' + T.headshot(p.photo, p.name, "lg") +
-      "<div>" +
-        (p.status ? '<span class="label">' + T.esc(p.status) + "</span>" : "") +
-        '<h1 class="display">' + T.esc(p.name) + "</h1>" +
-        '<p class="p-hero__move"><strong>' + T.esc(from.school || "") + "</strong>" + (from.conference ? " · " + T.esc(from.conference) : "") + " &rarr; Transfer Portal</p>" +
-        '<div class="pills">' + arch + "</div>" +
+    var html = '<a class="back" href="index.html">← ALL PLAYERS</a>' +
+      '<div class="profile">' + T.portrait(p.photo, p.name, "lg") + "<div>" +
+        "<h1>" + T.esc(p.name) + "</h1>" +
+        '<p class="team">' + T.esc(p.school || "") + (p.status ? " <span>· " + T.esc(p.status) + "</span>" : "") + "</p>" +
+        (arch ? '<div class="pills">' + arch + "</div>" : "") +
         '<div class="vitals">' + vitals + "</div>" +
-      "</div></div></div>" +
-    '<nav class="p-nav" aria-label="Sections"><div class="wrap">' + nav.map(function (n) {
-      return '<a href="#' + n[0] + '">' + n[1] + "</a>";
-    }).join("") + "</div></nav>" +
-    sections.join("");
+      "</div></div>";
 
-  document.getElementById("footer").outerHTML = T.footer(D);
+    // Season tiles
+    if (last) {
+      html += section("Season", '<div class="rail">' + TILES.map(function (t) {
+        return '<div class="tile"><small>' + t[0] + "</small><b>" + T.esc(E.pick(last.stats, t[1])) + "</b></div>";
+      }).join("") + "</div>", '<span class="dateline"><span>' + T.esc(last.season) + "</span><span>Per game</span></span>");
+    } else if (!p.espnId || espnFailed) {
+      html += section("Season", '<p class="empty">' + (p.espnId ? "ESPN stats are unavailable right now." : "No ESPN profile for this player yet.") + "</p>");
+    } else {
+      html += section("Season", '<p class="empty">Loading stats from ESPN…</p>');
+    }
+
+    // Scouting summary
+    if (p.blurb || (p.highlights && p.highlights.length)) {
+      html += section("Scouting report", '<div class="split">' +
+        '<div class="panel"><h3>Summary</h3><p>' + T.rich(p.blurb || "") + "</p></div>" +
+        '<div class="panel"><h3>Key points</h3><ul>' + (p.highlights || []).map(function (h) { return "<li>" + T.rich(h) + "</li>"; }).join("") + "</ul></div></div>");
+    }
+
+    // Career history
+    if (stats && stats.rows.length) {
+      var head = '<div class="row head"><span>SEASON</span><span>SCHOOL</span>' + HIST.map(function (h) { return '<span class="stat">' + h[0] + "</span>"; }).join("") + "</div>";
+      var rows = stats.rows.map(function (r, i) {
+        return '<div class="row' + (i === stats.rows.length - 1 ? " focus" : "") + '"><span>' + T.esc(r.season) + '</span><span class="school">' + T.esc(r.team || p.school || "") + "</span>" +
+          HIST.map(function (h, j) { return '<span class="stat' + (h[0] === "PTS" ? " pts" : "") + '">' + T.esc(E.pick(r.stats, h[1])) + "</span>"; }).join("") + "</div>";
+      }).reverse().join("");
+      html += section("Career history", '<div class="history table-scroll"><div class="rows">' + head + rows + "</div></div>");
+    }
+
+    // Comparison ledger: gold on the better number, ties plain
+    if (p.comp && p.comp.rows && p.comp.rows.length) {
+      var c = p.comp;
+      var lr = c.rows.map(function (r) {
+        var a = parseFloat(r.player), b = parseFloat(r.comp), wa = false, wb = false;
+        if (!isNaN(a) && !isNaN(b) && a !== b) { wa = r.lowerIsBetter ? a < b : a > b; wb = !wa; }
+        return '<div class="row"><span' + (wa ? ' class="stat-win"' : "") + ">" + T.esc(r.player) + '</span><span class="lbl">' + T.esc(r.label) +
+          "</span><span" + (wb ? ' class="stat-win"' : "") + ">" + T.esc(r.comp) + "</span></div>";
+      }).join("");
+      html += section("Comparison", '<div class="ledger"><div class="row">' +
+        '<span class="who">' + T.portrait(p.photo, p.name, "md") + T.esc(p.name) + "<small>" + T.esc(p.school || "") + "</small></span><span></span>" +
+        '<span class="who">' + T.portrait(c.photo, c.name, "md") + T.esc(c.name) + "<small>" + T.esc(c.sub || "") + "</small></span></div>" + lr + "</div>");
+    }
+
+    // Film
+    var film = p.film && p.film.length ? p.film : [{ title: "Highlights", note: "Film coming soon", youtube: "" }];
+    html += section("Film", '<div class="film">' + film.map(function (f) {
+      var vid = T.youtubeId(f.youtube);
+      return "<div><div class=\"frame\">" + (vid
+        ? '<iframe src="https://www.youtube-nocookie.com/embed/' + vid + '" title="' + T.esc(f.title) + '" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'
+        : '<div class="ph">▶<br>FILM COMING SOON</div>') + "</div><p>" + T.esc(f.title) + "<small>" + T.esc(f.note || "") + "</small></p></div>";
+    }).join("") + "</div>");
+
+    // Resources
+    var res = (p.resources || []).slice();
+    if (p.espnId) res.push({ label: "ESPN player page", note: "Full game logs and splits", url: "https://www.espn.com/mens-college-basketball/player/_/id/" + p.espnId });
+    if (res.length) {
+      html += section("Resources", '<div class="links">' + res.map(function (r) {
+        return '<a href="' + T.esc(r.url || "#") + '" target="_blank" rel="noopener"><span>' + T.esc(r.label) + "<small>" + T.esc(r.note || "") + "</small></span><span>↗</span></a>";
+      }).join("") + "</div>");
+    }
+
+    // Contact
+    var ct = (D && D.contact) || {};
+    html += section("Contact", '<div class="contact"><p>Reach Momentous Sports Partners for full film, references and next steps on <strong>' + T.esc(p.name) + "</strong>.</p>" +
+      '<div class="controls">' + (ct.email ? '<a class="btn btn--primary" href="mailto:' + T.esc(ct.email) + "?subject=" + encodeURIComponent(p.name + " (Transfer Portal)") + '">Email us</a>' : "") +
+      '<a class="btn" href="index.html">All players</a></div></div>');
+
+    main.innerHTML = html;
+  }
+
+  render();
+  if (p.espnId) {
+    E.bio(p.espnId).then(function (b) {
+      Object.keys(b).forEach(function (k) { if (!bio[k] && b[k]) bio[k] = b[k]; });
+      render();
+    }, function () {});
+    E.stats(p.espnId).then(function (s) { stats = s; render(); }, function () { espnFailed = true; render(); });
+  }
 })();

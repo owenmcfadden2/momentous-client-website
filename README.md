@@ -1,23 +1,18 @@
-# Momentous Sports Partners · Transfer Portal 2027
+# Momentous Sports Partners · Transfer Portal
 
-A shareable site for coaches, GMs and other interested parties to browse Momentous clients in the NCAA Transfer Portal.
+A shareable site for coaches, GMs and other interested parties to browse Momentous clients in the NCAA Transfer Portal. The look, roster, headshots and logo come from the Momentous Gameboard.
 
-- `index.html`: roster of every player, with position filters and search.
-- `player.html?id=<player-id>`: player page with overview, career history, comparison ledger, film, resources and contact.
+- `index.html`: every player in Gameboard-style stat rows, with year filters and search.
+- `player.html?id=<player-id>`: player page with bio, season tiles, career history, comparison, film, resources and contact.
 
-## Adding or editing players
+## Data
 
-Everything is driven by **`data/players.js`**. Copy a player block, change the fields, and save. The comments at the top of that file explain every field. The current players are sample data that show the format.
-
-- Headshots: put an image in the repo (for example `img/marcus-hale.jpg`) and set `photo` to its path. With no photo, the player's initials show in the circle.
-- Film: set `youtube` to a YouTube link or video id. Empty shows a placeholder frame.
-- Comparison ledger: the better number in each row turns gold automatically. Set `lowerIsBetter: true` for stats like turnovers. Ties stay plain.
-- Text fields accept `**bold**` for bold white emphasis.
+Everything is in **`data/players.js`**. Stats, position, height, weight, hometown and career history load live in the browser from ESPN using each player's `espnId` (the same public feed the Gameboard uses). Type in only what ESPN does not have: portal status, archetypes, scouting blurb, highlights, film links, resources and comparisons. The comments at the top of the file explain each field. Set `hidden: true` to leave a player off the site.
 
 ## Running it
 
-It is a static site with no build step. Open `index.html` in a browser, or host the folder on GitHub Pages, Netlify or Vercel.
+Static site, no build step. Open `index.html` or host the folder on GitHub Pages, Netlify or Vercel.
 
-## Brand rules (keep these)
+## Style rules
 
-Near-black and grayscale only. Gold `#a8961c` is reserved for the winning stat cell in comparisons. Orbitron for titles and big numbers, IBM Plex Mono for everything else. No cards or boxes (use 1px `#353535` rules), no italics in body text, no em dashes in copy, players in the third person.
+Gameboard look: black background, `#16161e` rows, circle headshots, Mozilla Headline section titles. Gold `#a8961c` only marks the better number in a comparison. No em dashes in copy, players in the third person.

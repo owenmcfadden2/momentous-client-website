@@ -2,48 +2,35 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000000">
   <title>Transfer Portal · Momentous Sports Partners</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap">
-      <a class="brand" href="index.html"><span class="brand__main">Momentous</span><span class="brand__sub">Sports Partners</span></a>
-      <span class="label">Transfer Portal <span id="season"></span></span>
-    </div>
+  <header class="site">
+    <a class="logo" href="index.html"><img src="assets/logo.png" alt="Momentous Sports Partners"></a>
+    <nav aria-label="Main"><a href="index.html" aria-current="page">Transfer Portal</a></nav>
   </header>
-
   <main>
-    <section class="hero">
-      <div class="wrap">
-        <p class="label" style="margin:0 0 16px">Momentous Sports Partners presents</p>
-        <h1>Transfer Portal Prospects</h1>
-        <p class="lead">Every Momentous client currently in the NCAA Transfer Portal. Select a player for career history, film and contact details.</p>
-        <div class="hero__stats">
-          <div class="hero__stat"><span class="num" id="count">0</span><span class="label">Players</span></div>
-          <div class="hero__stat"><span class="num" id="count-portal">0</span><span class="label">Available now</span></div>
-          <div class="hero__stat"><span class="num" id="count-conf">0</span><span class="label">Conferences</span></div>
-        </div>
+    <div class="bar" style="margin-top:6px">
+      <div>
+        <h1>Transfer Portal</h1>
+        <div class="dateline"><span id="count"></span><span id="season">Season averages</span></div>
       </div>
-    </section>
-
-    <div class="wrap">
-      <div class="toolbar">
-        <div class="pills" id="filters" role="group" aria-label="Filter by position"></div>
-        <input class="search" id="search" type="search" placeholder="Search name, school, archetype" aria-label="Search players">
-      </div>
-      <ul class="roster" id="roster"></ul>
+      <div class="controls"><input id="search" type="search" placeholder="Find a player or school" aria-label="Find a player or school"></div>
     </div>
+    <div class="controls" id="years" role="group" aria-label="Filter by year" style="margin-bottom:14px"></div>
+    <div class="notice" id="notice" role="status"></div>
+    <div class="table-scroll" id="list"></div>
   </main>
-
   <div id="footer"></div>
-
   <script src="data/players.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/espn.js"></script>
   <script src="js/roster.js"></script>
 </body>
 </html>

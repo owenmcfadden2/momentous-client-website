@@ -1,35 +1,33 @@
 (function () {
-  var esc = function (s) {
-    return String(s == null ? "" : s)
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  var esc = function (v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
   };
-  // Escape, then turn **text** into bold white.
-  var rich = function (s) {
-    return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  var rich = function (s) { return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"); };
+  var initials = function (n) {
+    return String(n || "").split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase();
   };
-  var initials = function (name) {
-    return String(name || "").split(/\s+/).filter(Boolean).slice(0, 2)
-      .map(function (w) { return w[0]; }).join("").toUpperCase();
-  };
-  var headshot = function (photo, name, size) {
-    var cls = "headshot headshot--" + (size || "md");
-    if (photo) return '<div class="' + cls + '"><img src="' + esc(photo) + '" alt="' + esc(name) + '" loading="lazy"></div>';
-    return '<div class="' + cls + '" aria-hidden="true">' + esc(initials(name)) + "</div>";
+  var portrait = function (photo, name, size) {
+    var cls = "portrait" + (size ? " portrait--" + size : "");
+    return photo
+      ? '<img class="' + cls + '" src="' + esc(photo) + '" alt="' + esc(name) + '">'
+      : '<span class="' + cls + ' initial" aria-hidden="true">' + esc(initials(name)) + "</span>";
   };
   var youtubeId = function (v) {
     if (!v) return "";
     var m = String(v).match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
     return m ? m[1] : (/^[\w-]{11}$/.test(v) ? v : "");
   };
-  var footer = function (data) {
-    var c = (data && data.contact) || {};
-    return '<footer class="site-footer"><div class="wrap">' +
-      '<p class="note">Stats updated as of ' + esc(data.updated || "") + ".</p>" +
-      '<a class="lockup" href="' + esc(c.site || "#") + '" target="_blank" rel="noopener" style="text-decoration:none">' +
-      '<span class="lockup__main">Momentous</span><span class="lockup__sub">Sports Partners</span></a>' +
-      '<p class="muted" style="margin:0;font-size:14px">' + (c.email ? '<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>" : "") + "</p>" +
-      "</div></footer>";
+  var players = function () {
+    return ((window.PORTAL && window.PORTAL.players) || []).filter(function (p) { return !p.hidden; });
   };
-  window.TP = { esc: esc, rich: rich, initials: initials, headshot: headshot, youtubeId: youtubeId, footer: footer };
+  var footer = function () {
+    var c = (window.PORTAL && window.PORTAL.contact) || {};
+    var el = document.getElementById("footer");
+    if (!el) return;
+    el.outerHTML = '<footer class="site"><img src="assets/logo.png" alt="Momentous Sports Partners">' +
+      "<span>Stats from ESPN, updated live." + (c.email ? ' Contact <a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>" : "") + "</span></footer>";
+  };
+  window.TP = { esc: esc, rich: rich, initials: initials, portrait: portrait, youtubeId: youtubeId, players: players, footer: footer };
 })();
