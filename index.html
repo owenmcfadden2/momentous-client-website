@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000000">
+  <title>Transfer Portal · Momentous Sports Partners</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="site">
+    <a class="logo" href="index.html"><img src="assets/logo.png" alt="Momentous Sports Partners"></a>
+    <nav aria-label="Main"><a href="index.html" aria-current="page">Transfer Portal</a></nav>
+  </header>
+  <main>
+    <div class="bar" style="margin-top:6px">
+      <div>
+        <h1>Transfer Portal</h1>
+        <div class="dateline"><span id="count"></span><span id="season">Season averages</span></div>
+      </div>
+      <div class="controls"><input id="search" type="search" placeholder="Find a player or school" aria-label="Find a player or school"></div>
+    </div>
+    <div class="controls" id="years" role="group" aria-label="Filter by year" style="margin-bottom:14px"></div>
+    <div class="notice" id="notice" role="status"></div>
+    <div class="table-scroll" id="list"></div>
+  </main>
+  <div id="footer"></div>
+  <script src="data/players.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/espn.js"></script>
+  <script src="js/roster.js"></script>
+</body>
+</html>
