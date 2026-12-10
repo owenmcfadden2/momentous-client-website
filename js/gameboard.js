@@ -370,6 +370,42 @@
     lines = [].concat.apply([], results.map(function (x) { return x.lines; }));
   }
 
+  // Printable report of every client line for the day (all games), standouts highlighted.
+  // Opens a clean page and the print dialog, where "Save as PDF" downloads it.
+  function exportPDF() {
+    var list = lines.slice().sort(function (a, b) { return String(a.p.team).localeCompare(String(b.p.team)) || a.p.name.localeCompare(b.p.name); });
+    if (!list.length) { $("notice").textContent = "No client performances to export for this date."; return; }
+    var day = $("dateLabel").textContent;
+    var heads = ["Player", "Team", "Opponent"].concat(COLS.map(function (c) { return c[0]; })).concat(["Final"]);
+    var rows = list.map(function (x) {
+      var so = standout(x), ch = {}; careerFlags(x).forEach(function (f) { ch[f.col] = 1; });
+      var played = points(x) >= 0;
+      return "<tr" + (so ? ' class="so"' : "") + "><td class=\"pl\">" + esc(x.p.name) + (so ? ' <span class="tag">Standout</span>' : "") + "</td><td>" + esc(x.p.team) + "</td><td>" +
+        esc(oppName(x)) + (x.site ? " (" + x.site + ")" : "") + "</td>" +
+        COLS.map(function (c) { var v = played ? (x.stats[c[1]] == null ? "—" : x.stats[c[1]]) : "—"; return "<td class=\"n\">" + esc(v) + (ch[c[1]] ? '<sup>CH</sup>' : "") + "</td>"; }).join("") +
+        "<td class=\"n " + (x.final ? (x.final.won ? "w" : "l") : "") + "\">" + (x.final ? (x.final.won ? "W " : "L ") + esc(x.final.text) : esc(played ? "" : x.status)) + "</td></tr>";
+    }).join("");
+    var n = list.filter(standout).length;
+    var logo = new URL("assets/logo.png", location.href).href;
+    var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Momentous Gameboard ' + esc($("date").value) + "</title><style>" +
+      "@page{size:letter landscape;margin:12mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}" +
+      "body{font:11px -apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;color:#111;margin:0}" +
+      "header{background:#000;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-radius:6px}" +
+      "header img{height:28px}header div{text-align:right}header b{display:block;font-size:15px;letter-spacing:.15em;text-transform:uppercase}header span{color:#bbb}" +
+      "table{width:100%;border-collapse:collapse;margin-top:12px}th{font:700 9px ui-monospace,Menlo,monospace;text-transform:uppercase;color:#555;text-align:left;border-bottom:2px solid #111;padding:6px 5px}" +
+      "td{padding:6px 5px;border-bottom:1px solid #ddd;white-space:nowrap}td.n,th.n{text-align:center}td.pl{font-weight:700}" +
+      "tr.so td{background:#f3eed6}tr.so td.pl{box-shadow:inset 3px 0 0 #a8961c}.tag{font:700 8px ui-monospace,Menlo,monospace;text-transform:uppercase;border:1px solid #a8961c;color:#6b5f10;border-radius:9px;padding:1px 6px;margin-left:4px}" +
+      "sup{font:700 7px ui-monospace,Menlo,monospace;background:#111;color:#fff;border-radius:2px;padding:0 3px;margin-left:2px}td.w{color:#1e8a4a;font-weight:700}td.l{color:#c4282d;font-weight:700}" +
+      "footer{margin-top:10px;color:#666;font-size:9px}tr{page-break-inside:avoid}</style></head><body>" +
+      '<header><img src="' + esc(logo) + '" alt="Momentous Sports Partners"><div><b>Gameboard</b><span>' + esc(day) + " · " + list.length + " client lines · " + n + " standout" + (n === 1 ? "" : "s") + "</span></div></header>" +
+      "<table><thead><tr>" + heads.map(function (t, i) { return "<th" + (i > 2 ? ' class="n"' : "") + ">" + esc(t) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table>" +
+      "<footer>Highlighted rows are standout performances. CH marks a new career high. (H) home, (A) away, (N) neutral. Final shows the client's team score first.</footer>" +
+      "<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>";
+    var w = window.open("", "_blank");
+    if (!w) { $("notice").textContent = "Allow pop-ups for this site to download the PDF."; return; }
+    w.document.open(); w.document.write(html); w.document.close();
+  }
+
   function loadDate() {
     var date = $("date").value; if (!date) return;
     $("today").setAttribute("aria-pressed", String(date === pacificDate()));
@@ -405,6 +441,7 @@
     var b = e.target.closest("button"); if (!b) return;
     if (b.dataset.game !== undefined) { var g = games[Number(b.dataset.game)]; filter = filter === g.id ? "" : g.id; render(); }
     if (b.id === "clear" || b.id === "boxClose") { filter = ""; render(); }
+    if (b.id === "pdf") { exportPDF(); return; }
     if (b.id === "prevDay" || b.id === "nextDay") {
       var d = new Date(($("date").value || pacificDate()) + "T12:00:00Z");
       d.setUTCDate(d.getUTCDate() + (b.id === "nextDay" ? 1 : -1));
