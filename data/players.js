@@ -84,7 +84,7 @@ window.PORTAL = {
     {"id": "jordan-sigmon", "name": "Jordan Sigmon", "school": "Western Michigan", "year": 1, "espnId": "5331043", "photo": "assets/headshots/jordan-sigmon.webp"},
     {"id": "jasiah-cannady", "name": "Jasiah Cannady", "school": "UMass Lowell", "year": 1, "espnId": "", "photo": "assets/headshots/jasiah-cannady.webp"},
     {"id": "amir-jones", "name": "Amir Jones", "school": "Colorado", "year": 1, "espnId": "5310624", "photo": "assets/headshots/amir-jones.webp"},
-    {"id": "ashton-meeks", "name": "Ashton Meeks", "aka": ["Ace Meeks"], "school": "James Madison", "year": 1, "espnId": "", "photo": "assets/headshots/ashton-meeks.webp"},
+    {"id": "ashton-meeks", "name": "Ashton Meeks", "aka": ["Ace Meeks"], "school": "James Madison", "year": 1, "espnId": "5460913", "photo": "assets/headshots/ashton-meeks.webp"},
     {"id": "shane-pendergrass", "name": "Shane Pendergrass", "school": "George Mason", "year": 1, "espnId": "5308445", "photo": "assets/headshots/shane-pendergrass.webp"},
     {"id": "tristan-reed", "name": "Tristan Reed", "school": "Mississippi State", "year": 1, "espnId": "5210911", "photo": "assets/headshots/tristan-reed.webp"}
   ]
