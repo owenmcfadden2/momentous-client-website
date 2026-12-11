@@ -120,3 +120,10 @@
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
 }
+
+// Height of the sticky top bar, so sticky table headers can sit right under it
+(function () {
+  function set() { var h = document.querySelector("header.site"); if (h) document.documentElement.style.setProperty("--hdr", h.offsetHeight + "px"); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", set); else set();
+  window.addEventListener("resize", set);
+})();

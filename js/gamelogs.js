@@ -168,12 +168,11 @@
       "</div></div>" +
       '<div class="gl-tiles">' + tiles.map(function (t) { return "<div><small>" + t[0] + "</small><b>" + esc(t[1]) + "</b></div>"; }).join("") + "</div></section>";
 
-    // Game log, grouped by month
+    // Game log, one continuous list
     var head = '<div class="row head"><span>DATE</span><span>OPPONENT</span><span>HEAD COACH</span>' + COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + '<span class="res">RESULT</span></div>';
     var lastMonth = null, body = "";
     rows.forEach(function (r) {
       var on = played(r), s = on && standout(r), up = !on && isDate(r[0]) && r[0] >= today, o = opp(r[1]), mo = monthOf(r[0]);
-      if (mo && mo !== lastMonth) { body += '<div class="month">' + esc(mo) + "</div>"; lastMonth = mo; }
       if (o.event) { body += '<div class="row event"><span class="muted">' + esc(fmtDate(r[0])) + '</span><span class="ev">' + esc(o.name) + "</span></div>"; return; }
       body += '<div class="row' + (s ? " strong" : "") + (up ? " upcoming" : "") + '">' +
         '<span class="date">' + esc(fmtDate(r[0])) + "</span>" +

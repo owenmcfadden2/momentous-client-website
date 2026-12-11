@@ -670,3 +670,15 @@ a.row:hover::after { opacity: .8; transform: translate(0, -50%); }
   .qs input { height: 34px; }
   header.site nav a { min-height: 40px; }
 }
+
+/* Game logs: the stat header stays visible under the top bar while scrolling.
+   Wide screens drop the horizontal scroller so the header can stick to the page. */
+@media (min-width: 1240px) {
+  .table-scroll:has(> .rows.gl) { overflow: visible; }
+  .gl .row.head { top: var(--hdr, 73px); z-index: 5; background: #0b0b0f; box-shadow: 0 1px 0 var(--line-2), 0 -10px 0 #000; }
+}
+/* Gameboard: same pinned stat header (its table fits without sideways scrolling above 760px) */
+@media (min-width: 761px) {
+  #leaderboard.table-scroll { overflow: visible; }
+  .gb .row.head { position: sticky; top: var(--hdr, 73px); z-index: 5; background: #0b0b0f; box-shadow: 0 1px 0 var(--line-2), 0 -10px 0 #000; }
+}

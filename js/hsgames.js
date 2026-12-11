@@ -62,7 +62,6 @@
     var body = "", lastMonth = null;
     games.forEach(function (g) {
       var o = opp(g), on = g.played, up = !on && !g.result && g.date >= today, mo = monthOf(g.date);
-      if (mo !== lastMonth) { body += '<div class="month">' + esc(mo) + "</div>"; lastMonth = mo; }
       body += '<div class="row' + (up ? " upcoming" : "") + '"><span class="date">' + esc(fmtDate(g.date)) + "</span>" +
         '<span class="opp"><span class="on"><span class="nm">' + esc(o.name) + ' <span class="hs-site">(' + SITE[o.site].charAt(0) + ")</span></span></span></span>" +
         COLS.map(function (k) { return '<span class="stat' + (k === "PTS" ? " pts" : "") + '">' + (on ? esc(g.stats[k] === "" ? "—" : g.stats[k]) : "") + "</span>"; }).join("") +
