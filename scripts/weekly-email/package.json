@@ -1,0 +1,8 @@
+{
+  "name": "momentous-weekly-email",
+  "private": true,
+  "type": "module",
+  "description": "Monday email: this week's client birthdays and milestones in reach.",
+  "scripts": { "start": "node weekly-email.mjs" },
+  "dependencies": { "nodemailer": "^6.9.16" }
+}

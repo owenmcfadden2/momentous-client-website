@@ -1,0 +1,44 @@
+name: Weekly birthdays and milestones email
+
+on:
+  schedule:
+    # Every Monday at 6:00 AM Pacific. The timezone field follows PST/PDT automatically.
+    - cron: "0 6 * * 1"
+      timezone: "America/Los_Angeles"
+  workflow_dispatch:
+    inputs:
+      week_of:
+        description: "Any date in the week to report (YYYY-MM-DD). Blank = this week."
+        required: false
+      dry_run:
+        description: "Build the email without sending it"
+        type: boolean
+        default: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: scripts/weekly-email
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node weekly-email.mjs
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          WEEK_OF: ${{ inputs.week_of }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          SITE_URL: ${{ vars.SITE_URL }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weekly-email
+          path: scripts/weekly-email/weekly-email.html
+          if-no-files-found: ignore
