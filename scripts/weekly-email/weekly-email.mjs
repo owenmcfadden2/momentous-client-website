@@ -258,7 +258,9 @@ export function buildEmail({ week, birthdays, ms }) {
 
 async function send({ subject, html, text }) {
   const { default: nodemailer } = await import("nodemailer");
-  const user = process.env.GMAIL_USER, pass = process.env.GMAIL_APP_PASSWORD, to = process.env.EMAIL_TO || user;
+  // App passwords are shown as "abcd efgh ijkl mnop"; Gmail wants the 16 letters only.
+  const user = (process.env.GMAIL_USER || "").trim(), pass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, ""), to = (process.env.EMAIL_TO || "").trim() || user;
+  if (pass && pass.length !== 16) console.log("Note: GMAIL_APP_PASSWORD is " + pass.length + " characters; Google app passwords are 16.");
   if (!user || !pass) throw new Error("GMAIL_USER and GMAIL_APP_PASSWORD are required to send (or set DRY_RUN=1).");
   const t = nodemailer.createTransport({ service: "gmail", auth: { user, pass } });
   const info = await t.sendMail({ from: '"Momentous Weekly" <' + user + ">", to, subject, html, text });
