@@ -86,7 +86,8 @@ window.PORTAL = {
     {"id": "amir-jones", "name": "Amir Jones", "school": "Colorado", "year": 1, "espnId": "5310624", "photo": "assets/headshots/amir-jones.webp"},
     {"id": "ashton-meeks", "name": "Ashton Meeks", "aka": ["Ace Meeks"], "school": "James Madison", "year": 1, "espnId": "5460913", "photo": "assets/headshots/ashton-meeks.webp"},
     {"id": "shane-pendergrass", "name": "Shane Pendergrass", "school": "George Mason", "year": 1, "espnId": "5308445", "photo": "assets/headshots/shane-pendergrass.webp"},
-    {"id": "tristan-reed", "name": "Tristan Reed", "school": "Mississippi State", "year": 1, "espnId": "5210911", "photo": "assets/headshots/tristan-reed.webp"}
+    {"id": "tristan-reed", "name": "Tristan Reed", "school": "Mississippi State", "year": 1, "espnId": "5210911", "photo": "assets/headshots/tristan-reed.webp"},
+    {"id": "lefteris-liotopoulos", "name": "Lefteris Liotopoulos", "school": "St. John's", "year": 3, "espnId": "5145712", "photo": "assets/headshots/lefteris-liotopoulos.webp"}
   ]
 };
 // ESPN ids the Gameboard learned from box scores (for clients with no espnId above).
