@@ -154,7 +154,7 @@
       '<select id="glPlayer" aria-label="Client">' + LOGS.map(function (x, i) { return "<option value=\"" + i + "\"" + (i === idx ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select>" +
       '<button type="button" id="glNext" aria-label="Next client">›</button></div></div>';
 
-    var html = '<div class="bar page-head"><div><h1>Client Game Logs</h1><div class="dateline"><span>Every game on each client\'s schedule</span><span>' + LOGS.length + ' clients</span></div></div>' + picker + "</div>";
+    var html = '<div class="bar page-head"><div><h1>Client Game Logs</h1><div class="dateline"><span>Every game on each client\'s schedule</span></div></div>' + picker + "</div>";
 
     // Hero: photo, name, school and conference, then the season at a glance
     var tiles = [["GP", done.length], ["Record", w + lo ? w + "-" + lo : "—"], ["PPG", avg(done, 4)], ["RPG", avg(done, 8)], ["APG", avg(done, 9)], ["Standouts", so.length]];
