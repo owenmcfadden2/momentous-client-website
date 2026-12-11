@@ -1,0 +1,47 @@
+/*
+ * Service worker for the installable app.
+ * - Pages, scripts and styles: network first, so updates show right away; the saved copy is
+ *   only used when offline.
+ * - Stats (ESPN, Google Sheets) are never cached here: they always come fresh from the network.
+ * - Headshots and logos: served from the cache and refreshed in the background.
+ * Bump VERSION to clear old caches.
+ */
+var VERSION = "momentous-v1";
+var SHELL = ["./", "index.html", "profiles.html", "gamelogs.html", "hsgames.html", "milestones.html", "player.html", "career.html",
+  "css/site.css", "js/common.js", "js/espn.js", "js/sheet.js", "assets/logo.png", "assets/icon.png", "assets/app/icon-192.png"];
+
+self.addEventListener("install", function (e) {
+  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener("activate", function (e) {
+  e.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (k) { return k !== VERSION; }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+
+var IMAGE_HOSTS = ["a.espncdn.com"];
+self.addEventListener("fetch", function (e) {
+  var req = e.request;
+  if (req.method !== "GET") return;
+  var url = new URL(req.url), same = url.origin === location.origin;
+  var isImage = req.destination === "image" && (same || IMAGE_HOSTS.indexOf(url.hostname) !== -1);
+  if (isImage) {
+    // Cache first, refresh in the background
+    e.respondWith(caches.open(VERSION).then(function (c) {
+      return c.match(req).then(function (hit) {
+        var net = fetch(req).then(function (r) { if (r && (r.ok || r.type === "opaque")) c.put(req, r.clone()); return r; }).catch(function () { return hit; });
+        return hit || net;
+      });
+    }));
+    return;
+  }
+  if (!same) return; // ESPN, Google Sheets, fonts: straight to the network, never cached here
+  // Site files: network first, saved copy when offline
+  e.respondWith(fetch(req).then(function (r) {
+    if (r && r.ok) { var copy = r.clone(); caches.open(VERSION).then(function (c) { c.put(req, copy); }); }
+    return r;
+  }).catch(function () {
+    return caches.match(req).then(function (hit) { return hit || caches.match(req, { ignoreSearch: true }); })
+      .then(function (hit) { return hit || (req.mode === "navigate" ? caches.match("index.html") : undefined); });
+  }));
+});

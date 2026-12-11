@@ -115,3 +115,8 @@
   }
   window.TP = { esc: esc, rich: rich, initials: initials, portrait: portrait, youtubeId: youtubeId, players: players, footer: footer, confOf: confOf, teamOf: teamOf, crumbs: crumbs, sheetAvg: sheetAvg };
 })();
+
+// Installable app: register the service worker (see sw.js)
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+}
