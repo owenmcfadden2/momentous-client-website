@@ -229,9 +229,8 @@ export function buildEmail({ week, birthdays, ms }) {
       "</table>"
     : '<p style="font-family:' + MONO + ';font-size:14px;color:#9a9a9a;">No milestones in reach this week.</p>';
 
+  // Players ESPN can't project are left out quietly (Owen's call); they still show in the run log.
   const notes = [];
-  if (ms.skipped.length) notes.push("No projection for: " + ms.skipped.join(", ") + ".");
-  if (ms.noEspn.length) notes.push("Not on ESPN, check by hand: " + ms.noEspn.join(", ") + ".");
 
   const html = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">' +
     '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Orbitron:ital,wght@0,500;0,900&display=swap" rel="stylesheet"></head>' +
