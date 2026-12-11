@@ -27,7 +27,7 @@
     var el = document.getElementById("footer");
     if (!el) return;
     el.outerHTML = '<footer class="site"><img src="assets/logo.png" alt="Momentous Sports Partners">' +
-      "<span>Stats from ESPN." + (c.email ? ' Contact <a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>" : "") + "</span></footer>";
+      "<span>Stats from ESPN.</span></footer>";
   };
   window.TP = { esc: esc, rich: rich, initials: initials, portrait: portrait, youtubeId: youtubeId, players: players, footer: footer };
 })();

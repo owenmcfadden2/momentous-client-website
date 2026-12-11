@@ -4,22 +4,10 @@
   var all = T.players().slice().sort(function (a, b) {
     return (a.school || "~").localeCompare(b.school || "~") || a.name.localeCompare(b.name);
   });
-  var state = { year: "All", q: "" };
+  var state = { q: "" };
   var latest = {}; // player id -> latest season stats
   var COLS = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["STL", ["STL"]], ["BLK", ["BLK"]], ["FG%", ["FG%"]], ["3P%", ["3P%"]]];
 
-  var years = all.map(function (p) { return p.year; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort().reverse();
-
-  var yearsEl = document.getElementById("years");
-  function renderYears() {
-    yearsEl.innerHTML = ["All"].concat(years).map(function (y) {
-      return '<button type="button" data-year="' + y + '" aria-pressed="' + (String(state.year) === String(y)) + '">' + (y === "All" ? "All" : "Year " + y) + "</button>";
-    }).join("");
-  }
-  yearsEl.addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-year]"); if (!b) return;
-    state.year = b.getAttribute("data-year"); renderYears(); render();
-  });
   document.getElementById("search").addEventListener("input", function (e) { state.q = e.target.value.trim().toLowerCase(); render(); });
 
   function row(p) {
@@ -35,7 +23,6 @@
 
   function render() {
     var list = all.filter(function (p) {
-      if (state.year !== "All" && String(p.year) !== String(state.year)) return false;
       return !state.q || (p.name + " " + (p.school || "") + " " + (p.status || "")).toLowerCase().indexOf(state.q) !== -1;
     });
     var head = '<div class="row head"><span></span><span>PLAYER</span><span class="school">SCHOOL</span>' +
@@ -45,7 +32,7 @@
       : '<p class="empty">No matching players.</p>';
   }
 
-  renderYears(); render(); T.footer();
+  render(); T.footer();
 
   var notice = document.getElementById("notice");
   var failed = 0, pending = null;
