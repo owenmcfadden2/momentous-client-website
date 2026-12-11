@@ -87,7 +87,9 @@ window.PORTAL = {
     {"id": "ashton-meeks", "name": "Ashton Meeks", "aka": ["Ace Meeks"], "school": "James Madison", "year": 1, "espnId": "5460913", "photo": "assets/headshots/ashton-meeks.webp"},
     {"id": "shane-pendergrass", "name": "Shane Pendergrass", "school": "George Mason", "year": 1, "espnId": "5308445", "photo": "assets/headshots/shane-pendergrass.webp"},
     {"id": "tristan-reed", "name": "Tristan Reed", "school": "Mississippi State", "year": 1, "espnId": "5210911", "photo": "assets/headshots/tristan-reed.webp"},
-    {"id": "lefteris-liotopoulos", "name": "Lefteris Liotopoulos", "school": "St. John's", "year": 3, "espnId": "5145712", "photo": "assets/headshots/lefteris-liotopoulos.webp"}
+    {"id": "lefteris-liotopoulos", "name": "Lefteris Liotopoulos", "school": "St. John's", "year": 3, "espnId": "5145712", "photo": "assets/headshots/lefteris-liotopoulos.webp"},
+    {"id": "eric-reibe", "name": "Eric Reibe", "school": "USC", "year": 2, "espnId": "5152763", "photo": "assets/headshots/eric-reibe.webp"},
+    {"id": "xaivian-lee", "name": "Xaivian Lee", "school": "Gonzaga", "year": 5, "espnId": "5107169", "photo": "assets/headshots/xaivian-lee.webp"}
   ]
 };
 // ESPN ids the Gameboard learned from box scores (for clients with no espnId above).

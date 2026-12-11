@@ -1,6 +1,6 @@
 /*
  * Client Game Logs: one client at a time, every game on the 2026-27 schedule with the
- * opponent's head coach, the stat line, result and notes. Standout games are highlighted
+ * opponent's head coach, the stat line and result. Standout games are highlighted
  * so the staff can see which coaches watched each client's best nights.
  * Data: data/game-logs.js (Owen's workbook), with newer games filled in from ESPN.
  */
@@ -83,15 +83,8 @@
       '<div class="gl-sum"><span><b>' + done.length + "</b> GP</span>" + (w + lo ? "<span><b>" + w + "-" + lo + "</b> record</span>" : "") + "<span><b>" + so.length + "</b> standout game" + (so.length === 1 ? "" : "s") + "</span></div>" +
       (p.id && !p.hidden ? '<div class="controls profile-actions"><a class="btn" href="player.html?id=' + encodeURIComponent(p.id) + '">Client profile</a></div>' : "") + "</div></div>";
 
-    // Standout games, with the coach on the other bench
-    html += '<section class="section"><div class="bar"><h2>Standout games</h2></div>' + (so.length
-      ? '<div class="rows gl-so">' + so.map(function (r) {
-          return '<div class="row"><span class="muted">' + esc(fmtDate(r[0])) + '</span><span class="name">' + esc(r[1]) + "<small>HC " + esc(r[2] || "—") + "</small></span><span>" + line(r) + "</span><span>" + result(r) + "</span></div>";
-        }).join("") + "</div>"
-      : '<p class="empty">No standout games yet this season.</p>') + "</section>";
-
     // Full schedule and game log
-    var head = '<div class="row head"><span>DATE</span><span>OPPONENT</span><span>HEAD COACH</span>' + COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + "<span>RESULT</span><span>NOTES</span></div>";
+    var head = '<div class="row head"><span>DATE</span><span>OPPONENT</span><span>HEAD COACH</span>' + COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + "<span>RESULT</span></div>";
     var body = rows.map(function (r) {
       var on = played(r), s = on && standout(r), up = !on && isDate(r[0]) && r[0] >= today;
       return '<div class="row' + (s ? " strong" : "") + (up ? " upcoming" : "") + '">' +
@@ -99,11 +92,17 @@
         '<span class="opp">' + (r[16] ? '<i class="dot" style="background:' + esc(r[16]) + '"></i>' : "") + "<span>" + esc(r[1]) + "</span></span>" +
         '<span class="coach' + (s ? " hl" : "") + '">' + esc(r[2]) + "</span>" +
         COLS.map(function (c) { return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + '">' + (on ? esc(r[c[1]] === "" ? "—" : r[c[1]]) : "") + "</span>"; }).join("") +
-        "<span>" + (on ? result(r) : up ? '<span class="muted">Upcoming</span>' : "") + "</span>" +
-        '<span class="notes">' + (s ? '<span class="pill so">Standout</span> ' : "") + esc(r[14] || "") + "</span></div>";
+        "<span>" + (on ? result(r) : up ? '<span class="muted">Upcoming</span>' : "") + "</span>" + "</div>";
     }).join("");
     html += '<section class="section"><div class="bar"><h2>Game log</h2><span class="dateline"><span>Highlighted rows and coaches are standout games</span></span></div>' +
       '<div class="table-scroll"><div class="rows gl">' + head + body + "</div></div></section>";
+
+    // Standout games, with the coach on the other bench
+    html += '<section class="section"><div class="bar"><h2>Standout games</h2></div>' + (so.length
+      ? '<div class="rows gl-so">' + so.map(function (r) {
+          return '<div class="row"><span class="muted">' + esc(fmtDate(r[0])) + '</span><span class="name">' + esc(r[1]) + "<small>HC " + esc(r[2] || "—") + "</small></span><span>" + line(r) + "</span><span>" + result(r) + "</span></div>";
+        }).join("") + "</div>"
+      : '<p class="empty">No standout games yet this season.</p>') + "</section>";
 
     main.innerHTML = html;
     document.title = l.name + " game log · Momentous Sports Partners";
