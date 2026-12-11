@@ -131,18 +131,36 @@
   // ESPN team list, cached: names -> id and id -> { name, logo }.
   var teamIndexP = null;
   function teamIndex() {
-    var key = "espn:teamindex2", idx = cacheGet(key);
+    var key = "espn:teamindex3", idx = cacheGet(key);
     if (idx) return Promise.resolve(idx);
     if (!teamIndexP) teamIndexP = siteJSON("teams?limit=1000").then(function (j) {
       var out = { byName: {}, byId: {} };
       ((((j.sports || [])[0] || {}).leagues || [{}])[0].teams || []).forEach(function (t) {
         t = t.team || t;
         [t.location, t.displayName, t.shortDisplayName, t.nickname].forEach(function (n) { if (n) out.byName[norm(n)] = t.id; });
-        out.byId[t.id] = { name: t.displayName || t.location || "", logo: ((t.logos || [])[0] || {}).href || "" };
+        out.byId[t.id] = { name: t.displayName || t.location || "", short: t.location || t.shortDisplayName || "", logo: ((t.logos || [])[0] || {}).href || "", color: t.color || "" };
       });
       cacheSet(key, out); return out;
     });
     return teamIndexP;
+  }
+  // ESPN team id -> conference name, from the conference list (groups). Best effort.
+  var confP = null;
+  function conferences() {
+    var key = "espn:conf1", hit = cacheGet(key);
+    if (hit) return Promise.resolve(hit);
+    if (!confP) confP = fetch(SITE + "groups").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (j) {
+      var out = {};
+      (function walk(node, conf) {
+        if (!node || typeof node !== "object") return;
+        if (Array.isArray(node)) { node.forEach(function (x) { walk(x, conf); }); return; }
+        var here = node.teams && node.name ? (node.name || node.shortName || node.abbreviation) : conf;
+        (node.teams || []).forEach(function (t) { t = t.team || t; if (t && t.id && here) out[t.id] = here; });
+        walk(node.children, here); walk(node.groups, here);
+      })(j.groups || j, null);
+      cacheSet(key, out); return out;
+    });
+    return confP;
   }
   function teamIdFor(school) {
     return teamIndex().then(function (m) {
@@ -258,5 +276,5 @@
     return out;
   }
 
-  window.ESPN = { etDay: etDay, stats: stats, bio: bio, pool: pool, pick: pick, gamelog: gamelog, totals: totals, highs: highs, priorBest: priorBest, tracked: tracked, careerTotals: careerTotals, TRACKED: TRACKED, teamIdFor: teamIdFor, teamIndex: teamIndex, teamOf: teamOf, schedule: schedule };
+  window.ESPN = { etDay: etDay, stats: stats, bio: bio, pool: pool, pick: pick, gamelog: gamelog, totals: totals, highs: highs, priorBest: priorBest, tracked: tracked, careerTotals: careerTotals, TRACKED: TRACKED, teamIdFor: teamIdFor, teamIndex: teamIndex, conferences: conferences, teamOf: teamOf, schedule: schedule };
 })();
