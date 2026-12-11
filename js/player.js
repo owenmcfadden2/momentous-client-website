@@ -47,9 +47,7 @@
       html += section("Season", '<div class="rail">' + TILES.map(function (t) {
         return '<div class="tile tile--center"><small>' + t[0] + "</small><b>" + T.esc(E.pick(last.stats, t[1])) + "</b></div>";
       }).join("") + "</div>", '<span class="dateline"><span>' + T.esc(last.season) + "</span><span>Per game</span></span>");
-    } else if (!p.espnId || espnFailed) {
-      html += section("Season", '<p class="empty">' + (p.espnId ? "ESPN stats are unavailable right now." : ((window.MANUAL_SCHEDULES || {})[p.school] ? p.school + " is " + ((window.MANUAL_SCHEDULES[p.school].division) || "not on ESPN") + ", so ESPN does not carry individual stats." : "No ESPN profile for this player yet.")) + "</p>");
-    } else {
+    } else if (p.espnId && !espnFailed) {
       html += section("Season", '<p class="empty">Loading stats from ESPN…</p>');
     }
 
@@ -95,7 +93,7 @@
             return '<div class="row"><span>' + T.esc(fmtDate(g.date)) + '</span><span class="opp"><span>' + (g.home ? "vs " : g.neutral ? "vs " : "@ ") + T.esc(g.opp) + "</span></span>" +
               '<span class="school"><b class="' + (g.result === "W" ? "w" : "l") + '">' + T.esc(g.result) + "</b> " + T.esc(g.score) + "</span>" +
               "<span>" + (g.box ? '<a href="' + T.esc(g.box) + '" target="_blank" rel="noopener">Box score ↗</a>' : "") + "</span></div>";
-          }).join("") + '</div></div><p class="hint">' + T.esc(manualInfo.division || "") + " school, so individual stats are not on ESPN. Team results from the school's schedule.</p>"
+          }).join("") + "</div></div>"
         : '<p class="empty">No games played yet.</p>', '<span class="dateline"><span>' + w + "-" + (played.length - w) + "</span></span>");
     }
 
@@ -135,15 +133,6 @@
         '<span class="who">' + T.portrait(c.photo, c.name, "md") + T.esc(c.name) + "<small>" + T.esc(c.sub || "") + "</small></span></div>" + lr + "</div>");
     }
 
-    // Film
-    var film = p.film && p.film.length ? p.film : [{ title: "Highlights", note: "Film coming soon", youtube: "" }];
-    html += section("Film", '<div class="film">' + film.map(function (f) {
-      var vid = T.youtubeId(f.youtube);
-      return "<div><div class=\"frame\">" + (vid
-        ? '<iframe src="https://www.youtube-nocookie.com/embed/' + vid + '" title="' + T.esc(f.title) + '" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'
-        : '<div class="ph">▶<br>FILM COMING SOON</div>') + "</div><p>" + T.esc(f.title) + "<small>" + T.esc(f.note || "") + "</small></p></div>";
-    }).join("") + "</div>");
-
     // Resources
     var res = (p.resources || []).slice();
     if (p.espnId) res.push({ label: "ESPN player page", note: "Full game logs and splits", url: "https://www.espn.com/mens-college-basketball/player/_/id/" + p.espnId });
@@ -152,12 +141,6 @@
         return '<a href="' + T.esc(r.url || "#") + '" target="_blank" rel="noopener"><span>' + T.esc(r.label) + "<small>" + T.esc(r.note || "") + "</small></span><span>↗</span></a>";
       }).join("") + "</div>");
     }
-
-    // Contact
-    var ct = (D && D.contact) || {};
-    html += section("Contact", '<div class="contact"><p>Reach Momentous Sports Partners for full film, references and next steps on <strong>' + T.esc(p.name) + "</strong>.</p>" +
-      '<div class="controls">' + (ct.email ? '<a class="btn btn--primary" href="mailto:' + T.esc(ct.email) + "?subject=" + encodeURIComponent(p.name + "") + '">Email us</a>' : "") +
-      '<a class="btn" href="profiles.html">All clients</a></div></div>');
 
     main.innerHTML = html;
   }
