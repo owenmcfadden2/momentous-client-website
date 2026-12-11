@@ -65,33 +65,38 @@
         return '<div class="row' + (i === stats.rows.length - 1 ? " focus" : "") + '"><span>' + T.esc(r.season) + '</span>' + (function () { var tm = E.teamOf(r, teamIdx, p.school); return '<span class="school team-cell">' + (tm.logo ? '<img src="' + T.esc(tm.logo) + '" width="26" height="26" alt="" onerror="this.remove()">' : "") + "<span>" + T.esc(tm.name) + "</span></span>"; })() +
           HIST.map(function (h, j) { return '<span class="stat' + (h[0] === "PTS" ? " pts" : "") + '">' + T.esc(E.pick(r.stats, h[1])) + "</span>"; }).join("") + "</div>";
       }).reverse().join("");
-      html += section("Career history", '<div class="history table-scroll"><div class="rows">' + head + rows + "</div></div>");
+      html += section("Career history", '<div class="history table-scroll"><div class="rows stack">' + head + rows + "</div></div>");
     }
 
     // Upcoming schedule
     if (p.espnId || p.school) {
       var up = sched ? sched.filter(function (g) { return !g.completed && g.state !== "post"; }) : null;
       var body = up && up.length
-        ? '<div class="table-scroll"><div class="rows sched">' + '<div class="row head"><span>DATE</span><span>OPPONENT</span><span class="school">TIME</span><span>TV</span></div>' +
+        ? '<div class="table-scroll"><div class="rows sched stack">' + '<div class="row head"><span>DATE</span><span>OPPONENT</span><span class="school">TIME</span><span>TV</span></div>' +
           up.map(function (g) {
             return '<div class="row"><span>' + T.esc(fmtDate(g.date)) + '</span><span class="opp">' + (g.oppLogo ? '<img src="' + T.esc(g.oppLogo) + '" width="24" height="24" alt="">' : "") +
               "<span>" + (g.home ? "vs " : g.neutral ? "vs " : "@ ") + T.esc(g.opp) + "</span></span>" +
               '<span class="school">' + T.esc(g.state === "in" ? g.detail : fmtTime(g.date)) + "</span><span>" + T.esc(g.tv || "") + "</span></div>";
           }).join("") + "</div></div>"
+        : schedMsg === "hs" ? '<p class="empty">Full schedule and stats are on <a href="hsgames.html?player=' + encodeURIComponent(p.id) + '">HS Games</a>.</p>'
         : '<p class="empty">' + T.esc(up ? "No upcoming games on the schedule." : schedMsg) + "</p>";
       html += section("Upcoming schedule", body);
     }
 
     // Results for schools ESPN does not cover (team results only, no individual stats)
     var manualInfo = (window.MANUAL_SCHEDULES || {})[p.school];
+    var sheetLines = p.statsSheet && window.SHEET && window.SHEET.lines[p.school], LINE = ["MIN", "PTS", "FG", "3PT", "FT", "REB", "AST", "STL", "BLK", "TO"];
     if (!p.espnId && manualInfo && sched) {
       var played = sched.filter(function (g) { return g.completed; }).reverse();
       var w = played.filter(function (g) { return g.result === "W"; }).length;
       html += section("Results", played.length
-        ? '<div class="table-scroll"><div class="rows sched res"><div class="row head"><span>DATE</span><span>OPPONENT</span><span class="school">RESULT</span><span>BOX SCORE</span></div>' +
+        ? '<div class="table-scroll"><div class="rows sched res stack' + (sheetLines ? " has-line" : "") + '"><div class="row head"><span>DATE</span><span>OPPONENT</span><span class="school">RESULT</span>' +
+            (sheetLines ? LINE.map(function (k) { return '<span class="stat">' + k + "</span>"; }).join("") : "") + "<span>BOX SCORE</span></div>" +
           played.map(function (g) {
+            var ln = sheetLines && sheetLines[g.day];
             return '<div class="row"><span>' + T.esc(fmtDate(g.date)) + '</span><span class="opp"><span>' + (g.home ? "vs " : g.neutral ? "vs " : "@ ") + T.esc(g.opp) + "</span></span>" +
               '<span class="school"><b class="' + (g.result === "W" ? "w" : "l") + '">' + T.esc(g.result) + "</b> " + T.esc(g.score) + "</span>" +
+              (sheetLines ? LINE.map(function (k) { return '<span class="stat' + (k === "PTS" ? " pts" : "") + '">' + T.esc(ln && ln[k] !== "" ? ln[k] : "—") + "</span>"; }).join("") : "") +
               "<span>" + (g.box ? '<a href="' + T.esc(g.box) + '" target="_blank" rel="noopener">Box score ↗</a>' : "") + "</span></div>";
           }).join("") + "</div></div>"
         : '<p class="empty">No games played yet.</p>', '<span class="dateline"><span>' + w + "-" + (played.length - w) + "</span></span>");
@@ -105,7 +110,7 @@
       }).join("") + "</select></div>" : "";
       var gbody;
       if (glog && glog.games.length) {
-        gbody = '<div class="table-scroll"><div class="rows glog"><div class="row head"><span>DATE</span><span>OPPONENT</span><span class="school">RESULT</span>' +
+        gbody = '<div class="table-scroll"><div class="rows glog stack"><div class="row head"><span>DATE</span><span>OPPONENT</span><span class="school">RESULT</span>' +
           GL.map(function (h) { return '<span class="stat">' + h[0] + "</span>"; }).join("") + "</div>" +
           glog.games.map(function (g) {
             return '<div class="row"><span>' + T.esc(fmtDate(g.date, { month: "short", day: "numeric" })) + '</span><span class="opp">' +
@@ -173,13 +178,14 @@
   (function () {
     var manual = (window.MANUAL_SCHEDULES || {})[p.school];
     if (manual && !p.espnTeamId) {
-      sched = manual.games.map(function (m) {
+      (window.SHEET ? window.SHEET.ready : Promise.resolve()).then(function () { sched = manual.games.map(function (m) {
         return { id: m.date, date: m.start, completed: !!m.result, state: m.result ? "post" : "pre", home: m.site === "home", neutral: m.site === "neutral",
-          opp: (m.oppRank ? "#" + m.oppRank + " " : "") + m.opp, oppLogo: "", tv: m.watch ? "MIAA Network" : "", result: m.result, score: m.score, box: m.boxScore, event: m.event, venue: m.venue };
-      });
-      render();
+          opp: (m.oppRank ? "#" + m.oppRank + " " : "") + m.opp, oppLogo: "", tv: m.watch ? "MIAA Network" : "", result: m.result, score: m.score, box: m.boxScore, event: m.event, venue: m.venue, day: m.date };
+      }); render(); });
       return;
     }
+    // High school clients: their schedule lives on the HS Games tab
+    if (p.level === "High School") { sched = []; schedMsg = "hs"; render(); return; }
     var start = p.espnTeamId ? Promise.resolve(p.espnTeamId)
       : (p.espnId ? E.bio(p.espnId).then(function (b) { if (b.teamId) return b.teamId; throw 0; }) : Promise.reject(0))
         .catch(function () { return E.teamIdFor(p.school); });

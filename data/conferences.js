@@ -25,7 +25,7 @@ window.CONFERENCES = {
     "cusa":       { label: "CUSA",           match: ["conference usa", "c-usa"], logo: "assets/conferences/cusa.png" },
     "caa":        { label: "CAA",            match: ["coastal athletic", "colonial"], logo: "assets/conferences/caa.png" },
     "sun-belt":   { label: "Sun Belt",       match: ["sun belt"], logo: "assets/conferences/sun-belt.png" },
-    "mac":        { label: "MAC",            match: ["mid-american", "mid american"], logo: "assets/conferences/mac.png" },
+    "mac":        { label: "MAC",            match: ["mid-american conference", "mid-american", "mid american"], logo: "assets/conferences/mac.png" },
     "big-west":   { label: "Big West",       match: ["big west"], logo: "assets/conferences/big-west.png" },
     "wac":        { label: "WAC",            match: ["western athletic"], logo: "assets/conferences/wac.png" },
     "uac":        { label: "UAC",            match: ["united athletic"], logo: "assets/conferences/uac.png" },

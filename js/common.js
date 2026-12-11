@@ -29,5 +29,20 @@
     el.outerHTML = '<footer class="site"><img src="assets/logo.png" alt="Momentous Sports Partners">' +
       "<span>Stats from ESPN.</span></footer>";
   };
+  // Label each cell with its column heading, so tables can stack into cards on phones
+  function labelRows(root) {
+    [].forEach.call((root || document).querySelectorAll(".rows.stack"), function (rows) {
+      var head = rows.querySelector(".row.head"); if (!head) return;
+      var labels = [].map.call(head.children, function (c) { return c.textContent.replace(/[↑↓]/g, "").trim(); });
+      [].forEach.call(rows.querySelectorAll(".row:not(.head)"), function (row) {
+        [].forEach.call(row.children, function (c, i) { if (labels[i] && !c.hasAttribute("data-l")) c.setAttribute("data-l", labels[i]); });
+      });
+    });
+  }
+  if (window.MutationObserver) {
+    var pend = null;
+    new MutationObserver(function () { if (!pend) pend = requestAnimationFrame(function () { pend = null; labelRows(); }); })
+      .observe(document.documentElement, { childList: true, subtree: true });
+  }
   window.TP = { esc: esc, rich: rich, initials: initials, portrait: portrait, youtubeId: youtubeId, players: players, footer: footer };
 })();

@@ -8,18 +8,18 @@
   <title>Career Totals and Milestones · Momentous Sports Partners</title>
   <link rel="icon" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
-  <link rel="stylesheet" href="css/site.css?v=40">
+  <link rel="stylesheet" href="css/site.css?v=65">
 </head>
 <body>
   <header class="site">
     <a class="logo" href="index.html"><img src="assets/logo.png" alt="Momentous Sports Partners"></a>
-    <nav aria-label="Main"><a href="index.html">Gameboard</a><a href="profiles.html">Client Profiles</a><a href="gamelogs.html">Client Game Logs</a><a href="milestones.html" aria-current="page">Career Totals and Milestones</a></nav>
+    <nav aria-label="Main"><a href="index.html">Gameboard</a><a href="profiles.html">Client Profiles</a><a href="gamelogs.html">Client Game Logs</a><a href="hsgames.html">HS Games</a><a href="milestones.html" aria-current="page">Career Totals and Milestones</a></nav>
   </header>
   <main>
-    <div class="bar" style="margin-top:6px">
+    <div class="bar page-head">
       <div>
         <h1>Career Totals and Milestones</h1>
-        <div class="dateline"><span>PTS · REB · AST · FG · 3PM · FT · STL · BLK</span></div>
+        <div class="dateline"><span>Projected milestones</span><span>Recently passed</span><span>Career leaderboard</span></div>
       </div>
       <div class="controls"><input id="search" type="search" placeholder="Find a player or school" aria-label="Find a player or school"></div>
     </div>
@@ -30,24 +30,27 @@
       <div id="near" class="table-scroll"></div>
     </section>
 
-    <section class="section">
-      <div class="bar">
-        <div><h2>Leaderboard</h2><div class="dateline"><span id="viewNote"></span></div></div>
-        <div class="controls" id="view" role="group" aria-label="View">
-          <button type="button" data-view="totals" aria-pressed="true">Career totals</button>
-          <button type="button" data-view="highs" aria-pressed="false">Career highs</button>
-        </div>
+    <details class="section fold" id="recentFold" open>
+      <summary class="bar"><div><h2>Recently passed milestones</h2><div class="dateline"><span>Career milestones reached this season, newest first</span></div></div><span class="fold-icon" aria-hidden="true"></span></summary>
+      <div id="recent" class="table-scroll"></div>
+    </details>
+
+    <details class="section fold" id="boardFold" open>
+      <summary class="bar"><div><h2>Leaderboard</h2><div class="dateline"><span id="viewNote"></span></div></div><span class="fold-icon" aria-hidden="true"></span></summary>
+      <div class="controls fold-controls" id="view" role="group" aria-label="View">
+        <button type="button" data-view="totals" aria-pressed="true">Career totals</button>
+        <button type="button" data-view="highs" aria-pressed="false">Career highs</button>
       </div>
       <div class="table-scroll" id="table"></div>
-    </section>
+    </details>
   </main>
   <div id="footer"></div>
-  <script src="data/players.js?v=40"></script>
-  <script src="js/common.js?v=40"></script>
-  <script src="data/teams.js?v=40"></script>
-  <script src="js/espn.js?v=40"></script>
-  <script src="js/milestones-config.js?v=40"></script>
-  <script src="js/milestones-lib.js?v=40"></script>
-  <script src="js/milestones.js?v=40"></script>
+  <script src="data/players.js?v=65"></script>
+  <script src="js/common.js?v=65"></script>
+  <script src="data/teams.js?v=65"></script>
+  <script src="js/espn.js?v=65"></script>
+  <script src="js/milestones-config.js?v=65"></script>
+  <script src="js/milestones-lib.js?v=65"></script>
+  <script src="js/milestones.js?v=65"></script>
 </body>
 </html>

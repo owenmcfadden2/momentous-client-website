@@ -90,7 +90,7 @@
       COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + '<span class="final">FINAL</span></div>';
     loadHighs();
     $("standouts").innerHTML = standouts(list);
-    $("leaderboard").innerHTML = !list.length ? "" : '<div class="rows gb">' + head + list.map(function (x) {
+    $("leaderboard").innerHTML = !list.length ? "" : '<div class="rows gb stack">' + head + list.map(function (x) {
       var key = x.p.slug + "@" + x.game, open = !!expanded[key];
       var flags = careerFlags(x), byCol = {}; flags.forEach(function (f) { byCol[f.col] = f; });
       var strong = standout(x);
@@ -99,7 +99,9 @@
         "<small>" + (x.logo ? '<img class="tl" src="' + esc(x.logo) + '" width="16" height="16" alt="" onerror="this.remove()">' : "") + esc(x.p.team) + " · " + esc(x.status) + "</small>" +
         (strong ? '<span class="row-tags"><span class="pill so">Standout</span></span>' : "") +
         "</span>" +
-        '<span class="school opp-cell"><span class="opp-nm" title="' + esc(oppName(x)) + '">' + esc(oppName(x)) + "</span>" + "<small>" + (x.site ? '<span class="site">(' + x.site + ")</span>" : "") + '<span class="chev" aria-hidden="true">' + (open ? "▴" : "▾") + "</span></small></span>" +
+        (function () { var oi = oppInfo(oppName(x)); return '<span class="school opp-cell"><span class="opp-nm" title="' + esc(oppName(x)) + '">' + (oi && oi.logo ? '<img class="ol" src="' + esc(oi.logo) + '" alt="" loading="lazy">' : "") + esc(oppName(x)) + "</span>" + "<small>" +
+          (oi && oi.conf ? (oi.conf.logo ? '<img class="cl" src="' + esc(oi.conf.logo) + '" alt="" title="' + esc(oi.conf.label) + '">' : "") + '<span class="cn">' + esc(oi.conf.label) + "</span>" : "") +
+          (x.site ? '<span class="site">(' + x.site + ")</span>" : ""); })() + '<span class="chev" aria-hidden="true">' + (open ? "▴" : "▾") + "</span></small></span>" +
         COLS.map(function (c) {
           var k = c[1], f = byCol[k];
           return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + (f ? " ch-cell" : "") + '"' + (f ? ' title="' + (f.tie ? "Ties" : "New") + " career high in " + f.stat + " (previous best " + f.prior + ')"' : "") + ">" +
@@ -238,7 +240,9 @@
         var id = "manual|" + school + "|" + date;
         games.push({ id: id, status: played ? "Final" : etTime(m.start), teams: m.site === "home" ? [them, us] : [us, them], manual: school, boxLink: m.boxScore || m.liveStats || "" });
         players.forEach(function (p) {
-          lines.push({ p: p, game: id, status: played ? "Final, stats not on ESPN" : "Tips " + etTime(m.start), stats: [], opp: m.opp,
+          var sl = window.SHEET && window.SHEET.lines[school] && window.SHEET.lines[school][date];
+          var st = sl ? [sl.MIN, sl.PTS, sl.FG, sl["3PT"], sl.FT, sl.REB, sl.AST, sl.STL, sl.BLK, sl.TO, null] : [];
+          lines.push({ p: p, game: id, status: sl ? "Final" : played ? "Final, stats not on ESPN" : "Tips " + etTime(m.start), stats: st, opp: m.opp,
             logo: teamLogo(school), final: played ? finalText(sc[0], sc[1]) : null, site: SITE[m.site] || "" });
         });
         notes.push({ school: school, division: info.division || "", names: players.map(function (p) { return p.name; }), box: m.boxScore || m.liveStats || "" });
@@ -342,6 +346,18 @@
     window.ESPN.pool(need, 4, function (x) {
       return window.ESPN.highs(x.p.id).then(function (h) { highsCache[x.p.id] = h; render(); }, function () {});
     });
+  }
+  // Opponent team and conference logos, from the saved ESPN team list
+  var oppIdx = null, CONF = window.CONFERENCES || { list: {} };
+  function nrm(v) { return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  function oppInfo(name) {
+    var TT = window.ESPN_TEAMS; if (!TT || !name) return null;
+    if (!oppIdx) { oppIdx = {}; Object.keys(TT).forEach(function (id) { TT[id].names.forEach(function (n) { oppIdx[nrm(n)] = TT[id]; }); }); }
+    var t = oppIdx[nrm(name)] || oppIdx[nrm(name.replace(/ St\.$/, " State"))] || oppIdx[nrm(name.replace(/^St\. /, "Saint "))];
+    if (!t) return null;
+    var c = String(t.conf || "").toLowerCase(), best = null, len = 0;
+    Object.keys(CONF.list || {}).forEach(function (k) { CONF.list[k].match.forEach(function (m) { if (c.indexOf(m) !== -1 && m.length > len) { best = CONF.list[k]; len = m.length; } }); });
+    return { logo: t.logo, conf: best };
   }
   function oppName(x) { return String(x.opp || "").replace(/^(vs|@) /, "").replace(/ \((N|DII)\)$/, ""); }
   function standouts(list) {
@@ -452,7 +468,8 @@
   $("date").onchange = loadDate;
   $("date").value = new URLSearchParams(location.search).get("date") || pacificDate();
   T.footer();
-  loadDate();
+  // Sheet-fed clients (Washburn) load first so their lines are ready
+  (window.SHEET ? window.SHEET.ready : Promise.resolve()).then(loadDate);
 
   setInterval(function () {
     if (document.hidden || loading || $("date").value !== pacificDate()) return;

@@ -20,6 +20,10 @@
  *   position, height, weight, hometown
  *                optional overrides. Use these when ESPN is missing or wrong.
  *   teamLogo     path to a school logo, for schools ESPN doesn't carry.
+ *   level        "High School" for high school clients (shown on Client Profiles only)
+ *   committed    college a high school client has committed to
+ *   statsSheet   "Publish to web" CSV link of a Google Sheet with the player's games and
+ *                box score lines (see js/sheet.js). Used when ESPN has no stats.
  *   archetypes   ["Primary", "Other", ...] first one is the white pill
  *   blurb        one or two sentences (third person, no em dashes).
  *                Wrap words in **double stars** for bold.
@@ -54,7 +58,10 @@ window.PORTAL = {
     {"id": "jacoi-hutchinson", "name": "Jacoi Hutchinson", "school": "Troy", "year": 4, "espnId": "4845378", "photo": "assets/headshots/jacoi-hutchinson.webp"},
     {"id": "jaden-winston", "name": "Jaden Winston", "school": "Pacific", "year": 4, "espnId": "5177116", "photo": "assets/headshots/jaden-winston.webp"},
     {"id": "esyah-pippa-white", "name": "Esyah Pippa-White", "school": "Houston Christian", "year": 4, "espnId": "5241668", "photo": "assets/headshots/esyah-pippa-white.webp"},
-    {"id": "jack-bachelor", "name": "Jack Bachelor", "school": "Washburn", "year": 4, "espnId": "", "photo": "assets/headshots/jack-bachelor.webp", "position": "Guard", "height": "6' 3\"", "weight": "180 lbs", "teamLogo": "assets/teams/washburn.png"},
+    {"id": "jack-bachelor", "name": "Jack Bachelor", "school": "Washburn", "year": 4, "espnId": "", "photo": "assets/headshots/jack-bachelor.webp", "position": "Guard", "height": "6' 3\"", "weight": "180 lbs", "teamLogo": "assets/teams/washburn.png", "statsSheet": "https://docs.google.com/spreadsheets/d/e/2PACX-1vR3Xyk_9zgvDbWfA4QJ_lzVaOzQTDsfh1IQ7OPTInu7QRig8Op3D10akG4Dh5IvaIdBf-wT8Ynfv2YB/pub?gid=0&single=true&output=csv"},
+    {"id": "zain-majeed", "name": "Zain Majeed", "school": "Mater Dei", "level": "High School", "committed": "Princeton", "espnId": "", "photo": "assets/headshots/zain-majeed.webp", "position": "Forward", "height": "6' 8\"", "statsSheet": "https://docs.google.com/spreadsheets/d/e/2PACX-1vR3Xyk_9zgvDbWfA4QJ_lzVaOzQTDsfh1IQ7OPTInu7QRig8Op3D10akG4Dh5IvaIdBf-wT8Ynfv2YB/pub?gid=1750764933&single=true&output=csv", "teamLogo": "assets/teams/mater-dei.png"},
+    {"id": "richie-ramirez", "name": "Richie Ramirez", "school": "Mater Dei", "level": "High School", "committed": "Utah Tech", "espnId": "", "photo": "assets/headshots/richie-ramirez.webp", "position": "Guard", "height": "6' 3\"", "statsSheet": "https://docs.google.com/spreadsheets/d/e/2PACX-1vR3Xyk_9zgvDbWfA4QJ_lzVaOzQTDsfh1IQ7OPTInu7QRig8Op3D10akG4Dh5IvaIdBf-wT8Ynfv2YB/pub?gid=2527181&single=true&output=csv", "teamLogo": "assets/teams/mater-dei.png"},
+    {"id": "trevor-dickson", "name": "Trevor Dickson", "school": "Modesto Christian", "level": "High School", "committed": "Saint Louis", "espnId": "", "photo": "assets/headshots/trevor-dickson.webp", "position": "Guard", "height": "6' 4\"", "statsSheet": "https://docs.google.com/spreadsheets/d/e/2PACX-1vR3Xyk_9zgvDbWfA4QJ_lzVaOzQTDsfh1IQ7OPTInu7QRig8Op3D10akG4Dh5IvaIdBf-wT8Ynfv2YB/pub?gid=2114722340&single=true&output=csv", "teamLogo": "assets/teams/modesto-christian.png"},
     {"id": "pasha-goodarzi", "name": "Pasha Goodarzi", "school": "San José State", "year": 4, "espnId": "5176252", "photo": "assets/headshots/pasha-goodarzi.webp"},
     {"id": "trent-perry", "name": "Trent Perry", "school": "UCLA", "year": 3, "espnId": "5060706", "photo": "assets/headshots/trent-perry.webp"},
     {"id": "flory-bidunga", "name": "Flory Bidunga", "school": "Louisville", "year": 3, "espnId": "5044426", "photo": "assets/headshots/flory-bidunga.webp"},

@@ -52,16 +52,29 @@
   }
 
   // Rows for the current client, with ESPN results merged into games the workbook hasn't filled yet.
+  function sitePrefix(site) { return site === "neutral" ? "vs. " : site === "away" ? "at " : ""; }
   function rowsFor(l) {
-    var extra = espnRows[l.slug] || {};
-    return l.rows.map(function (r) {
-      if (played(r) || !isDate(r[0]) || !extra[r[0]]) return r;
+    var extra = espnRows[l.slug] || {}, sheet = !!(l.p && l.p.statsSheet), seen = {};
+    var out = l.rows.map(function (r) {
+      seen[r[0]] = 1;
+      // A stats sheet is the source of truth, so it also corrects games already filled in
+      if ((played(r) && !sheet) || !isDate(r[0]) || !extra[r[0]]) return r;
       var e = extra[r[0]], c = r.slice();
+      if (sheet && e.opp) c[1] = sitePrefix(e.site) + e.opp;
       [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].forEach(function (i) { if (e[i] != null) c[i] = e[i]; });
       if (e.res) { c[13] = e.res; c[17] = e.won; }
       c.fromEspn = true;
       return c;
     });
+    // Games on the sheet that the workbook doesn't have yet
+    if (sheet) Object.keys(extra).forEach(function (d) {
+      if (seen[d] || !extra[d].opp) return;
+      var e = extra[d], c = [d, sitePrefix(e.site) + e.opp, "", "", "", "", "", "", "", "", "", "", "", "", "", 0, "", null];
+      [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].forEach(function (i) { if (e[i] != null) c[i] = e[i]; });
+      if (e.res) { c[13] = e.res; c[17] = e.won; }
+      out.push(c);
+    });
+    return sheet ? out.sort(function (a, b) { return String(a[0]).localeCompare(String(b[0])); }) : out;
   }
 
   // Team logos and conferences (ESPN), loaded once.
@@ -70,7 +83,13 @@
     "uconn": "UConn", "ucsd": "UC San Diego", "fiu": "FIU", "fau": "Florida Atlantic", "smu": "SMU", "tcu": "TCU", "byu": "BYU", "vcu": "VCU",
     "ucf": "UCF", "lsu": "LSU", "usc": "USC", "ucla": "UCLA", "unlv": "UNLV", "utep": "UTEP", "utsa": "UTSA", "ole miss": "Ole Miss",
     "miami": "Miami", "miami (fl)": "Miami", "saint mary's": "Saint Mary's", "st. mary's": "Saint Mary's", "san jose state": "San José State",
-    "college of charleston": "Charleston", "arkansas pine-bluff": "Arkansas-Pine Bluff", "texas a&m-corpus christi": "Texas A&M-Corpus Christi" };
+    "college of charleston": "Charleston", "arkansas pine-bluff": "Arkansas-Pine Bluff", "texas a&m-corpus christi": "Texas A&M-Corpus Christi",
+    "usc upstate": "South Carolina Upstate", "ulm": "UL Monroe", "louisiana-monroe": "UL Monroe", "appalachian state": "App State",
+    "albany": "UAlbany", "canisus": "Canisius", "st. joes": "Saint Joseph's", "st. joe's": "Saint Joseph's", "csun": "Cal State Northridge",
+    "uncw": "UNC Wilmington", "niu": "Northern Illinois", "central connecticut state": "Central Connecticut", "southeastern louisiana": "SE Louisiana",
+    "southeasten louisiana": "SE Louisiana", "umes": "Maryland Eastern Shore", "wku": "Western Kentucky", "southern mississippi": "Southern Miss",
+    "valpraiso": "Valparaiso", "liu": "Long Island University", "seattle": "Seattle U", "utrgv": "UT Rio Grande Valley",
+    "cal baptist": "California Baptist", "sam houston state": "Sam Houston", "loyola (md)": "Loyola Maryland", "usf": "South Florida", "miami (ohio)": "Miami (OH)" };
   var EVENT = /tournament|tourney|championship|madness|tbd|classic|invitational|showcase|bye|festival/i;
   var SITE_TAG = { H: "Home", A: "Away", N: "Neutral" };
 
@@ -101,11 +120,14 @@
     if (/^vs\.?\s+/i.test(t)) { site = "N"; t = t.replace(/^vs\.?\s+/i, ""); }
     else if (/^(at|@)\s+/i.test(t)) { site = "A"; t = t.replace(/^(at|@)\s+/i, ""); }
     var tag = "", m = t.match(/\s*\(([^)]*)\)\s*$/);
-    if (m && !/^(fl|oh|ca|pa|ny)$/i.test(m[1])) { tag = m[1]; t = t.slice(0, m.index).trim(); }
+    if (m && !/^(fl|oh|ohio|ca|pa|ny|md)$/i.test(m[1])) { tag = m[1]; t = t.slice(0, m.index).trim(); }
     if (EVENT.test(t) || !t) return { name: String(raw || "").trim(), event: true };
     var id = lookup(t), info = id && teamIdx.byId[id] || {};
     var ck = confKey(id && confMap[id]);
-    return { name: t, tag: tag, site: site, logo: info.logo || "", conf: id && confMap[id] ? confBadge(ck, confMap[id]) : "" };
+    // Not in ESPN's Division I list: mark it Non DI (only once the list has loaded)
+    var nonD1 = !!teamIdx && !id;
+    return { name: t, tag: tag, site: site, logo: info.logo || "", nonD1: nonD1,
+      conf: nonD1 ? '<span class="conf-tag nond1">Non DI</span>' : id && confMap[id] ? confBadge(ck, confMap[id]) : "" };
   }
   function logoImg(o, cls, color) {
     return o.logo ? '<img class="' + cls + '" src="' + esc(o.logo) + '" alt="" loading="lazy">'
@@ -132,7 +154,7 @@
       '<select id="glPlayer" aria-label="Client">' + LOGS.map(function (x, i) { return "<option value=\"" + i + "\"" + (i === idx ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select>" +
       '<button type="button" id="glNext" aria-label="Next client">›</button></div></div>';
 
-    var html = '<div class="bar" style="margin-top:6px"><div><h1>Client Game Logs</h1><div class="dateline"><span>2026-27 · A to Z</span></div></div>' + picker + "</div>";
+    var html = '<div class="bar page-head"><div><h1>Client Game Logs</h1><div class="dateline"><span>Every game on each client\'s schedule</span><span>' + LOGS.length + ' clients</span></div></div>' + picker + "</div>";
 
     // Hero: photo, name, school and conference, then the season at a glance
     var tiles = [["GP", done.length], ["Record", w + lo ? w + "-" + lo : "—"], ["PPG", avg(done, 4)], ["RPG", avg(done, 8)], ["APG", avg(done, 9)], ["Standouts", so.length]];
@@ -162,7 +184,7 @@
         '<span class="res">' + (on ? result(r) : up ? '<span class="muted">Upcoming</span>' : "") + "</span></div>";
     });
     html += '<section class="section"><div class="bar"><h2>Game log</h2><span class="dateline gl-key"><span><i class="key-strong"></i>Standout game</span><span><u>Coach</u> saw a standout</span></span></div>' +
-      '<div class="table-scroll"><div class="rows gl">' + head + body + "</div></div></section>";
+      '<div class="table-scroll"><div class="rows gl stack">' + head + body + "</div></div></section>";
 
     // Standout games, with the coach on the other bench
     html += '<section class="section"><div class="bar"><h2>Standout games</h2><span class="dateline"><span>' + so.length + " this season</span></span></div>" + (so.length
@@ -187,6 +209,22 @@
 
   // Fill games played since the import from the client's ESPN game log.
   function loadEspn(l) {
+    if (l.p && l.p.statsSheet && window.SHEET) {
+      if (espnRows[l.slug]) return;
+      espnRows[l.slug] = {};
+      window.SHEET.ready.then(function () {
+        var map = {};
+        (window.SHEET.games[l.p.id] || []).forEach(function (g) {
+          var s = g.stats, num = function (v) { return v === "" ? "" : isNaN(+v) ? v : +v; };
+          var sc = String(g.score || "").match(/(\d+)-(\d+)/);
+          map[g.date] = { opp: g.opp, site: g.site, 3: num(s.MIN), 4: num(s.PTS), 5: s.FG, 6: s["3PT"], 7: s.FT, 8: num(s.REB), 9: num(s.AST), 10: num(s.STL), 11: num(s.BLK), 12: num(s.TO),
+            res: sc ? sc[1] + "-" + sc[2] : "", won: g.result === "W" ? 1 : g.result === "L" ? 0 : null };
+        });
+        espnRows[l.slug] = map;
+        if (LOGS[idx] === l) render();
+      });
+      return;
+    }
     if (!E || !l.p || !l.p.espnId || espnRows[l.slug]) return;
     espnRows[l.slug] = {};
     E.gamelog(l.p.espnId, "").then(function (g) {

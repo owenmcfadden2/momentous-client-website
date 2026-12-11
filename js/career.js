@@ -53,7 +53,7 @@
       var gp = tot.career ? parseFloat(tot.career.GP) : tot.rows.reduce(function (a, r) { return a + (parseFloat(r.stats.GP) || 0); }, 0);
       var crow = '<div class="row focus"><span>Career</span><span class="school"></span>' +
         COLS.map(function (c) { return '<span class="stat">' + T.esc(cell(c === "GP" ? gp : career[c])) + "</span>"; }).join("") + "</div>";
-      tb = '<div class="table-scroll"><div class="rows totals" style="--cols:' + COLS.length + '">' + head + rows + crow + "</div></div>";
+      tb = '<div class="table-scroll"><div class="rows totals stack" style="--cols:' + COLS.length + '">' + head + rows + crow + "</div></div>";
     } else {
       tb = '<p class="empty">' + T.esc(tot ? "No season totals yet." : totMsg) + "</p>";
     }

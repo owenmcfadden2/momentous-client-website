@@ -1,0 +1,100 @@
+/*
+ * HS Games: schedules and stat lines for the high school clients, one at a time.
+ * Data: each player's "statsSheet" in data/players.js (a published Google Sheet CSV,
+ * same columns as Jack Bachelor's). Until a sheet is linked the page says so.
+ */
+(function () {
+  var T = window.TP, E = window.ESPN, esc = T.esc;
+  var main = document.getElementById("main");
+  var PLAYERS = T.players().filter(function (p) { return p.level === "High School"; })
+    .sort(function (a, b) { return a.name.localeCompare(b.name); });
+  var COLS = ["MIN", "PTS", "FG", "3PT", "FT", "REB", "AST", "STL", "BLK", "TO"];
+  var SITE = { home: "Home", away: "Away", neutral: "Neutral" };
+  var teamIdx = null;
+
+  T.footer();
+  if (!PLAYERS.length) { main.innerHTML = '<p class="empty">No high school clients yet.</p>'; return; }
+
+  var idx = Math.max(0, PLAYERS.map(function (p) { return p.id; }).indexOf(new URLSearchParams(location.search).get("player")));
+  var norm = function (s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
+  function college(name) { var id = teamIdx && teamIdx.byName[norm(name)]; return id ? teamIdx.byId[id] : null; }
+  function fmtDate(d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }); }
+  function monthOf(d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "long" }); }
+  function num(v) { var x = parseFloat(v); return isNaN(x) ? 0 : x; }
+  function avg(g, k) { return g.length ? (g.reduce(function (a, x) { return a + num(x.stats[k]); }, 0) / g.length).toFixed(1) : "—"; }
+  // Opponent cell text: "at Servite" -> { name: "Servite", site: "away" }
+  function opp(g) {
+    var t = String(g.opp || "").trim(), site = g.site;
+    if (/^vs\.?\s+/i.test(t)) { site = site || "neutral"; t = t.replace(/^vs\.?\s+/i, ""); }
+    else if (/^(at|@)\s+/i.test(t)) { site = site || "away"; t = t.replace(/^(at|@)\s+/i, ""); }
+    return { name: t, site: SITE[site] ? site : "home" };
+  }
+  function result(g) {
+    var m = String(g.score || "").match(/(\d+)-(\d+)/);
+    if (g.result !== "W" && g.result !== "L") return "";
+    var a = m ? Math.max(+m[1], +m[2]) : "", b = m ? Math.min(+m[1], +m[2]) : "";
+    var sc = m ? " " + (g.result === "W" ? a + "-" + b : b + "-" + a) : "";
+    return '<span class="final ' + (g.result === "W" ? "won" : "lost") + '"><b>' + g.result + "</b>" + sc + "</span>";
+  }
+
+  function render() {
+    var p = PLAYERS[idx], games = ((window.SHEET && window.SHEET.games[p.id]) || []).slice().sort(function (a, b) { return a.date.localeCompare(b.date); });
+    var done = games.filter(function (g) { return g.played || g.result; }), today = new Date().toISOString().slice(0, 10);
+    var w = games.filter(function (g) { return g.result === "W"; }).length, l = games.filter(function (g) { return g.result === "L"; }).length;
+    var lines = games.filter(function (g) { return g.played; });
+    var cs = p.committed ? college(p.committed) : null;
+
+    var picker = '<div class="controls gl-pick"><div class="datestep"><button type="button" id="glPrev" aria-label="Previous player">‹</button>' +
+      '<select id="glPlayer" aria-label="Player">' + PLAYERS.map(function (x, i) { return '<option value="' + i + '"' + (i === idx ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select>" +
+      '<button type="button" id="glNext" aria-label="Next player">›</button></div></div>';
+    var html = '<div class="bar page-head"><div><h1>HS Games</h1><div class="dateline"><span>Schedules for our high school clients</span></div></div>' + picker + "</div>";
+
+    var tiles = [["GP", done.length], ["Record", w + l ? w + "-" + l : "—"], ["PPG", avg(lines, "PTS")], ["RPG", avg(lines, "REB")], ["APG", avg(lines, "AST")], ["SPG", avg(lines, "STL")]];
+    html += '<section class="gl-hero">' + (p.teamLogo ? '<img class="gl-watermark" src="' + esc(p.teamLogo) + '" alt="">' : "") +
+      '<div class="gl-id">' + T.portrait(p.photo || "", p.name, "lg") + "<div><h1>" + esc(p.name) + "</h1>" +
+        '<div class="gl-team">' + (p.teamLogo ? '<img class="tl" src="' + esc(p.teamLogo) + '" alt="">' : "") + "<span>" + esc(p.school || "") + "</span>" +
+          '<span class="yr">' + [p.position, p.height].filter(Boolean).map(esc).join(" · ") + "</span></div>" +
+        (p.committed ? '<div class="gl-team hs-commit"><small>Committed</small>' + (cs && cs.logo ? '<img class="tl" src="' + esc(cs.logo) + '" alt="">' : "") + "<span>" + esc(p.committed) + "</span></div>" : "") +
+        '<a class="btn" href="player.html?id=' + encodeURIComponent(p.id) + '">Client profile</a>' +
+      "</div></div>" +
+      '<div class="gl-tiles">' + tiles.map(function (t) { return "<div><small>" + t[0] + "</small><b>" + esc(t[1]) + "</b></div>"; }).join("") + "</div></section>";
+
+    var body = "", lastMonth = null;
+    games.forEach(function (g) {
+      var o = opp(g), on = g.played, up = !on && !g.result && g.date >= today, mo = monthOf(g.date);
+      if (mo !== lastMonth) { body += '<div class="month">' + esc(mo) + "</div>"; lastMonth = mo; }
+      body += '<div class="row' + (up ? " upcoming" : "") + '"><span class="date">' + esc(fmtDate(g.date)) + "</span>" +
+        '<span class="opp"><span class="on"><span class="nm">' + esc(o.name) + ' <span class="hs-site">(' + SITE[o.site].charAt(0) + ")</span></span></span></span>" +
+        COLS.map(function (k) { return '<span class="stat' + (k === "PTS" ? " pts" : "") + '">' + (on ? esc(g.stats[k] === "" ? "—" : g.stats[k]) : "") + "</span>"; }).join("") +
+        '<span class="res">' + (result(g) || (up ? '<span class="muted">Upcoming</span>' : "")) + "</span></div>";
+    });
+    var head = '<div class="row head"><span>DATE</span><span>OPPONENT</span>' + COLS.map(function (k) { return '<span class="stat">' + k + "</span>"; }).join("") + '<span class="res">RESULT</span></div>';
+    html += '<section class="section"><div class="bar"><h2>Schedule</h2></div>' + (games.length
+      ? '<div class="table-scroll"><div class="rows gl hs stack">' + head + body + "</div></div>"
+      : '<p class="empty">' + (p.statsSheet ? "Loading schedule..." : "Schedule coming soon.") + "</p>") + "</section>";
+
+    main.innerHTML = html;
+    document.title = p.name + " · HS Games · Momentous Sports Partners";
+  }
+
+  function go(i) {
+    idx = (i + PLAYERS.length) % PLAYERS.length;
+    var u = new URL(location.href); u.searchParams.set("player", PLAYERS[idx].id); history.replaceState(null, "", u.href);
+    render();
+  }
+  main.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.id === "glPrev") go(idx - 1);
+    if (b.id === "glNext") go(idx + 1);
+  });
+  main.addEventListener("change", function (e) { if (e.target.id === "glPlayer") go(Number(e.target.value)); });
+  document.addEventListener("keydown", function (e) {
+    if (e.target.closest && e.target.closest("input, select, textarea")) return;
+    if (e.key === "ArrowLeft") go(idx - 1);
+    if (e.key === "ArrowRight") go(idx + 1);
+  });
+
+  if (E && E.teamIndex) E.teamIndex().then(function (m) { teamIdx = m; render(); }, function () {});
+  if (window.SHEET) window.SHEET.ready.then(render);
+  render();
+})();
