@@ -21,3 +21,9 @@ Everything is in **`data/players.js`**. Stats, bio, schedule and game logs load 
 Static site, no build step. Open `index.html` or host the folder on GitHub Pages. When you change CSS or JS, bump the `?v=` number in the HTML files so browsers load the new files.
 
 All game times show in Eastern time.
+
+## Weekly email
+
+`.github/workflows/weekly-email.yml` emails this week's client birthdays and milestones in reach every Monday at 6 AM Pacific (the schedule's timezone field handles PST and PDT). The script is `scripts/weekly-email/weekly-email.mjs`; it reads `data/birthdays.js`, `data/players.js` and `js/milestones-config.js` plus ESPN. "On pace" means this season's average over this week's games reaches the milestone; "Stretch" means it is within 1.5x of that.
+
+Setup, in the repo's Settings > Secrets and variables > Actions: add secrets `GMAIL_USER` (the Gmail address that sends), `GMAIL_APP_PASSWORD` (a Google app password for that account) and `EMAIL_TO` (where it goes). To test, run the workflow from the Actions tab with "dry run" checked; the built email is saved as a downloadable artifact. Scheduled runs only fire from the repo's default branch.
