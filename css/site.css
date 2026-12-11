@@ -209,6 +209,8 @@ footer.site img { width: 150px; opacity: .8; }
 .row .opp { display: flex; align-items: center; gap: 10px; font-weight: 700; min-width: 0; }
 .row .opp span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .opp img { width: 24px; height: 24px; object-fit: contain; flex: none; }
+.row .opp .opp-conf { margin-left: auto; flex: none; display: flex; align-items: center; padding-right: 4px; }
+.row .opp .opp-conf .conf-logo { width: 28px; height: 28px; margin: 0; }
 .row b.w { color: #fff; }
 .row b.l { color: var(--muted); }
 .controls select { background: var(--control); color: #eee; border: 1px solid var(--border); border-radius: 3px; padding: 8px 10px; font: inherit; font-size: .84rem; }
@@ -426,8 +428,8 @@ footer.site img { width: 150px; opacity: .8; }
 .gl-team .yr { color: var(--muted); font-weight: 400; font-size: .92rem; }
 .conf-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--border); font: 700 .66rem var(--mono); letter-spacing: .04em; color: var(--soft); text-transform: uppercase; white-space: nowrap; }
 .conf-tag.big { height: 26px; padding: 0 12px; font-size: .74rem; color: #fff; border-color: #6a6a72; }
-.conf-logo { display: inline-block; height: 16px; width: auto; vertical-align: middle; }
-.conf-logo.big { height: 28px; }
+.conf-logo { display: inline-block; height: 24px; margin-left: 6px; width: auto; vertical-align: middle; }
+.conf-logo.big { height: 44px; margin-left: 0; }
 .gl-tiles { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid rgba(255,255,255,.1); padding-top: 20px; }
 .gl-tiles div { text-align: center; border-left: 1px solid rgba(255,255,255,.1); }
 .gl-tiles div:first-child { border-left: 0; }
@@ -436,8 +438,8 @@ footer.site img { width: 150px; opacity: .8; }
 .gl-key { gap: 18px; }
 .gl-key i.key-strong { display: inline-block; width: 10px; height: 10px; background: #fff; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .gl-key u { text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; color: #fff; }
-.rows.gl { min-width: 1040px; }
-.gl .row { grid-template-columns: 96px minmax(0, 2fr) minmax(0, 1.2fr) repeat(10, minmax(0, .48fr)) minmax(0, .9fr); column-gap: 10px; padding: 10px 16px; font-size: .9rem; align-items: center; min-height: 56px; }
+.rows.gl { min-width: 1100px; }
+.gl .row { grid-template-columns: 96px minmax(0, 2.5fr) minmax(0, 1.2fr) repeat(10, minmax(0, .48fr)) minmax(0, .9fr); column-gap: 10px; padding: 10px 16px; font-size: .9rem; align-items: center; min-height: 56px; }
 .gl .row.head { padding: 10px 16px; min-height: 0; position: sticky; top: 0; z-index: 1; }
 .gl .month { font: 700 .74rem var(--mono); text-transform: uppercase; letter-spacing: .14em; color: var(--muted); padding: 22px 16px 8px; }
 .gl .date { color: var(--soft); font-size: .84rem; }
@@ -474,3 +476,20 @@ footer.site img { width: 150px; opacity: .8; }
 .gl-card-shoot { display: flex; justify-content: space-around; font-size: .84rem; color: var(--muted); }
 .gl-card-shoot b { color: #fff; font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .gl-pick select { min-width: 160px; } .gl-tiles { grid-template-columns: repeat(3, 1fr); row-gap: 16px; } .gl-tiles div:nth-child(4) { border-left: 0; } .gl-id { flex-direction: column; align-items: flex-start; } .gl-watermark { width: 220px; height: 220px; } }
+
+/* Client Profiles roster */
+.rows.roster { min-width: 900px; }
+.roster .row { grid-template-columns: 72px minmax(0, 2.2fr) minmax(0, 2fr) repeat(7, minmax(0, .55fr)); column-gap: 12px; padding: 12px 18px; min-height: 76px; border-radius: 10px; }
+.roster .row.head { min-height: 0; padding: 10px 18px; background: transparent; }
+.roster .row .portrait { width: 56px; }
+.roster .row .name { font-size: 1.05rem; letter-spacing: .01em; }
+.roster .row .name small { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: .82rem; color: var(--soft); }
+.roster .row .name .dot { width: 3px; height: 3px; border-radius: 50%; background: #6a6a72; display: inline-block; }
+.roster .row .status { font-style: normal; font: 700 .62rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #000; background: #f4f4f4; border-radius: 999px; padding: 2px 7px; vertical-align: 2px; margin-left: 6px; }
+.roster .team { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.roster .team .tl { width: 36px; height: 36px; object-fit: contain; flex: none; }
+.roster .team .tn { min-width: 0; }
+.roster .team b { display: block; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.roster .team small { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--soft); font-size: .8rem; white-space: nowrap; }
+.roster .team .cl { width: 20px; height: 20px; object-fit: contain; }
+.roster .row .stat { text-align: center; }

@@ -19,6 +19,7 @@
  *   status       short tag such as "In Portal" or "Committed"
  *   position, height, weight, hometown
  *                optional overrides. Use these when ESPN is missing or wrong.
+ *   teamLogo     path to a school logo, for schools ESPN doesn't carry.
  *   archetypes   ["Primary", "Other", ...] first one is the white pill
  *   blurb        one or two sentences (third person, no em dashes).
  *                Wrap words in **double stars** for bold.
@@ -53,7 +54,7 @@ window.PORTAL = {
     {"id": "jacoi-hutchinson", "name": "Jacoi Hutchinson", "school": "Troy", "year": 4, "espnId": "4845378", "photo": "assets/headshots/jacoi-hutchinson.webp"},
     {"id": "jaden-winston", "name": "Jaden Winston", "school": "Pacific", "year": 4, "espnId": "5177116", "photo": "assets/headshots/jaden-winston.webp"},
     {"id": "esyah-pippa-white", "name": "Esyah Pippa-White", "school": "Houston Christian", "year": 4, "espnId": "5241668", "photo": "assets/headshots/esyah-pippa-white.webp"},
-    {"id": "jack-bachelor", "name": "Jack Bachelor", "school": "Washburn", "year": 4, "espnId": "", "photo": "assets/headshots/jack-bachelor.webp"},
+    {"id": "jack-bachelor", "name": "Jack Bachelor", "school": "Washburn", "year": 4, "espnId": "", "photo": "assets/headshots/jack-bachelor.webp", "position": "Guard", "height": "6' 3\"", "weight": "180 lbs", "teamLogo": "assets/teams/washburn.png"},
     {"id": "pasha-goodarzi", "name": "Pasha Goodarzi", "school": "San José State", "year": 4, "espnId": "5176252", "photo": "assets/headshots/pasha-goodarzi.webp"},
     {"id": "trent-perry", "name": "Trent Perry", "school": "UCLA", "year": 3, "espnId": "5060706", "photo": "assets/headshots/trent-perry.webp"},
     {"id": "flory-bidunga", "name": "Flory Bidunga", "school": "Louisville", "year": 3, "espnId": "5044426", "photo": "assets/headshots/flory-bidunga.webp"},
@@ -82,7 +83,7 @@ window.PORTAL = {
     {"id": "trey-cady", "name": "Trey Cady", "school": "Denver", "year": 2, "espnId": "5314454", "photo": "assets/headshots/trey-cady.webp"},
     {"id": "darius-bivins", "name": "Darius Bivins", "school": "Saint Mary's", "year": 1, "espnId": "5210403", "photo": "assets/headshots/darius-bivins.webp"},
     {"id": "jordan-sigmon", "name": "Jordan Sigmon", "school": "Western Michigan", "year": 1, "espnId": "5331043", "photo": "assets/headshots/jordan-sigmon.webp"},
-    {"id": "jasiah-cannady", "name": "Jasiah Cannady", "school": "UMass Lowell", "year": 1, "espnId": "", "photo": "assets/headshots/jasiah-cannady.webp"},
+    {"id": "jasiah-cannady", "name": "Jasiah Cannady", "school": "UMass Lowell", "year": 1, "espnId": "5144471", "photo": "assets/headshots/jasiah-cannady.webp"},
     {"id": "amir-jones", "name": "Amir Jones", "school": "Colorado", "year": 1, "espnId": "5310624", "photo": "assets/headshots/amir-jones.webp"},
     {"id": "ashton-meeks", "name": "Ashton Meeks", "aka": ["Ace Meeks"], "school": "James Madison", "year": 1, "espnId": "5460913", "photo": "assets/headshots/ashton-meeks.webp"},
     {"id": "shane-pendergrass", "name": "Shane Pendergrass", "school": "George Mason", "year": 1, "espnId": "5308445", "photo": "assets/headshots/shane-pendergrass.webp"},

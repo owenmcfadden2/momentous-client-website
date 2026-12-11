@@ -131,6 +131,18 @@
   // ESPN team list, cached: names -> id and id -> { name, logo }.
   var teamIndexP = null;
   function teamIndex() {
+    if (window.ESPN_TEAMS) {
+      if (!teamIndexP) {
+        var out = { byName: {}, byId: {} };
+        Object.keys(window.ESPN_TEAMS).forEach(function (id) {
+          var t = window.ESPN_TEAMS[id];
+          (t.names || []).forEach(function (n) { out.byName[norm(n)] = id; });
+          out.byId[id] = { name: t.name, short: t.short, logo: t.logo, color: t.color };
+        });
+        teamIndexP = Promise.resolve(out);
+      }
+      return teamIndexP;
+    }
     var key = "espn:teamindex3", idx = cacheGet(key);
     if (idx) return Promise.resolve(idx);
     if (!teamIndexP) teamIndexP = siteJSON("teams?limit=1000").then(function (j) {
@@ -147,6 +159,10 @@
   // ESPN team id -> conference name, from the conference list (groups). Best effort.
   var confP = null;
   function conferences() {
+    if (window.ESPN_TEAMS) {
+      var m = {}; Object.keys(window.ESPN_TEAMS).forEach(function (id) { if (window.ESPN_TEAMS[id].conf) m[id] = window.ESPN_TEAMS[id].conf; });
+      return Promise.resolve(m);
+    }
     var key = "espn:conf1", hit = cacheGet(key);
     if (hit) return Promise.resolve(hit);
     if (!confP) confP = fetch(SITE + "groups").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (j) {

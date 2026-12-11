@@ -77,8 +77,10 @@
   function confKey(name) {
     if (!name) return "";
     var t = String(name).toLowerCase(), list = CONF.list || {};
-    for (var k in list) if (list[k].match.some(function (m) { return t.indexOf(m) !== -1; })) return k;
-    return "";
+    // Longest match wins, so "Mid-American" is MAC, not "American".
+    var best = "", len = 0;
+    for (var k in list) list[k].match.forEach(function (m) { if (t.indexOf(m) !== -1 && m.length > len) { best = k; len = m.length; } });
+    return best;
   }
   function confBadge(key, name, big) {
     var c = (CONF.list || {})[key];
@@ -124,7 +126,7 @@
     var today = new Date().toISOString().slice(0, 10);
     var done = rows.filter(played), so = rows.filter(standout);
     var w = done.filter(function (r) { return r[17] === 1; }).length, lo = done.filter(function (r) { return r[17] === 0; }).length;
-    var team = schoolLogo(p.school || "") || {}, ck = (CONF.schools || {})[p.school] || "";
+    var team = schoolLogo(p.school || "") || (p.teamLogo ? { logo: p.teamLogo } : {}), ck = (CONF.schools || {})[p.school] || "";
 
     var picker = '<div class="controls gl-pick"><div class="datestep"><button type="button" id="glPrev" aria-label="Previous client">‹</button>' +
       '<select id="glPlayer" aria-label="Client">' + LOGS.map(function (x, i) { return "<option value=\"" + i + "\"" + (i === idx ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select>" +
@@ -154,7 +156,7 @@
       body += '<div class="row' + (s ? " strong" : "") + (up ? " upcoming" : "") + '">' +
         '<span class="date">' + esc(fmtDate(r[0])) + "</span>" +
         '<span class="opp">' + logoImg(o, "ol", r[16]) + '<span class="on"><span class="nm">' + esc(o.name) + "</span>" +
-          '<small><span class="site">' + SITE_TAG[o.site] + "</span>" + (o.tag ? " · " + esc(o.tag) : "") + (o.conf ? o.conf : "") + "</small></span></span>" +
+          '<small><span class="site">' + SITE_TAG[o.site] + "</span>" + (o.tag ? " · " + esc(o.tag) : "") + "</small></span>" + (o.conf ? '<span class="opp-conf">' + o.conf + "</span>" : "") + "</span>" +
         '<span class="coach' + (s ? " hl" : "") + '">' + esc(r[2] || "") + "</span>" +
         COLS.map(function (c) { return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + '">' + (on ? esc(r[c[1]] === "" ? "—" : r[c[1]]) : "") + "</span>"; }).join("") +
         '<span class="res">' + (on ? result(r) : up ? '<span class="muted">Upcoming</span>' : "") + "</span></div>";
