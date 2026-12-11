@@ -106,7 +106,7 @@ a.row:hover { background: var(--panel-hover); }
 .back:hover { color: #fff; }
 .profile { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(18px, 3vw, 36px); align-items: center; }
 .profile h1 { letter-spacing: .12em; line-height: 1.15; }
-.profile .team { font-weight: 700; margin: 8px 0 14px; color: #fff; }
+.profile .team { display: block; height: auto; font-weight: 700; margin: 8px 0 14px; color: #fff; }
 .profile .team span { color: var(--muted); font-weight: 400; }
 .vitals { display: flex; flex-wrap: wrap; gap: 0; margin-top: 16px; }
 .vital { padding: 0 18px; font-size: .9rem; }
