@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       week_of:
-        description: "Any date in the week to report (YYYY-MM-DD). Blank = this week."
+        description: "Any date in the week to report (like 12/14/2026). Blank = this week."
         required: false
       dry_run:
         description: "Build the email without sending it"

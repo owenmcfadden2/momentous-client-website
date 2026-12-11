@@ -37,6 +37,18 @@ export function loadData(root = ROOT) {
 const dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
 export const etDay = (d) => dayFmt.format(new Date(d));
 const addDays = (ymd, n) => { const d = new Date(ymd + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// Accepts YYYY-MM-DD, M/D/YYYY or M/D/YY. Returns YYYY-MM-DD or null.
+export function parseDay(v) {
+  v = String(v || "").trim();
+  let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  let y, mo, d;
+  if (m) [, y, mo, d] = m.map(Number);
+  else if ((m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/))) { [, mo, d, y] = m.map(Number); if (y < 100) y += 2000; }
+  else return null;
+  const dt = new Date(Date.UTC(y, mo - 1, d, 12));
+  if (isNaN(dt) || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return dt.toISOString().slice(0, 10);
+}
 export function weekOf(ymd) {
   const dow = new Date(ymd + "T12:00:00Z").getUTCDay(); // 0 Sun
   const mon = addDays(ymd, dow === 0 ? -6 : 1 - dow);
@@ -255,7 +267,13 @@ async function send({ subject, html, text }) {
 
 async function main() {
   const data = loadData();
-  const week = weekOf(process.env.WEEK_OF || etDay(new Date()));
+  let day = etDay(new Date());
+  if (process.env.WEEK_OF && process.env.WEEK_OF.trim()) {
+    const parsed = parseDay(process.env.WEEK_OF);
+    if (parsed) day = parsed;
+    else console.log("Could not read week_of \"" + process.env.WEEK_OF + "\", using this week instead.");
+  }
+  const week = weekOf(day);
   console.log("Week:", week.start, "to", week.end);
   const birthdays = birthdaysThisWeek(data.birthdays, week, data.players);
   const ms = await collectMilestones(data.players, data.milestones, week);
