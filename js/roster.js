@@ -9,7 +9,6 @@
   var COLS = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["STL", ["STL"]], ["BLK", ["BLK"]], ["FG%", ["FG%"]], ["3P%", ["3P%"]]];
 
   var years = all.map(function (p) { return p.year; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort().reverse();
-  document.getElementById("count").textContent = all.length + " players";
 
   var yearsEl = document.getElementById("years");
   function renderYears() {
@@ -60,6 +59,6 @@
     }, function () { failed++; });
   }).then(function () {
     render();
-    if (failed) notice.textContent = failed === all.filter(function (p) { return p.espnId; }).length ? "ESPN stats are unavailable right now. Player pages still work." : "Stats for " + failed + " players could not be loaded from ESPN.";
+    if (failed && window.console) console.info("ESPN stats missing for " + failed + " players"); // not shown on the page
   });
 })();

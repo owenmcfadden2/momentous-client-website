@@ -9,7 +9,6 @@
   var fmtDate = function (d) { var x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" }); };
 
   T.footer();
-  document.getElementById("count").textContent = all.length + " clients";
 
   var viewEl = document.getElementById("view");
   viewEl.addEventListener("click", function (e) {
@@ -118,7 +117,8 @@
     }, function () { loadedTotals++; failed++; failedNames.push(p.name); });
   }).then(function () {
     render();
-    if (failed) document.getElementById("notice").textContent = failed === withId.length ? "ESPN stats are unavailable right now." : "ESPN did not return career stats for " + failedNames.join(", ") + ".";
+    // Failures stay off the page; they're listed in the console for debugging.
+    if (failed && window.console) console.info("ESPN did not return career stats for:", failedNames.join(", "));
     if (window.console && Object.keys(why).length) console.info("Milestone projections skipped:", why);
   });
 })();
