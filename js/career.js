@@ -17,7 +17,7 @@
   }
 
   function render() {
-    var html = '<a class="back" href="milestones.html">← CAREER TOTALS AND MILESTONES</a>' +
+    var html = T.crumbs(p, "Career") +
       '<div class="profile">' + T.portrait(p.photo, p.name, "lg") + "<div><h1>" + T.esc(p.name) + '</h1><p class="team">' + T.esc(p.school || "") +
       ' <span>· Career</span></p><div class="controls profile-actions"><a class="btn" href="player.html?id=' + encodeURIComponent(p.id) + '">Client profile</a></div></div></div>';
 

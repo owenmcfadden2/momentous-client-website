@@ -1,0 +1,8 @@
+{
+  "name": "momentous-daily-email",
+  "private": true,
+  "type": "module",
+  "description": "Nightly email: PDF of every client stat line once the day's games are final.",
+  "scripts": { "start": "node daily-email.mjs" },
+  "dependencies": { "nodemailer": "^6.9.16" }
+}

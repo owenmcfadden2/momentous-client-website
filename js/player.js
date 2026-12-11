@@ -6,7 +6,7 @@
   T.footer();
 
   if (!p) {
-    main.innerHTML = '<a class="back" href="profiles.html">← ALL CLIENTS</a><p class="empty">Player not found.</p>';
+    main.innerHTML = '<nav class="crumbs"><a href="profiles.html">Client Profiles</a></nav><p class="empty">We couldn\'t find that player. Try the search box above.</p>';
     return;
   }
   document.title = p.name + " · Momentous Sports Partners";
@@ -34,22 +34,25 @@
       .map(function (v) { return '<div class="vital"><small>' + v[0] + "</small>" + T.esc(v[1]) + "</div>"; }).join("");
     var arch = (p.archetypes || []).map(function (a, i) { return '<span class="pill' + (i ? "" : " pill--primary") + '">' + T.esc(a) + "</span>"; }).join("");
 
-    var html = '<a class="back" href="profiles.html">← ALL CLIENTS</a>' +
-      '<div class="profile">' + T.portrait(p.photo, p.name, "lg") + "<div>" +
-        "<h1>" + T.esc(p.name) + "</h1>" +
-        '<p class="team">' + T.esc(p.school || "") + (p.status ? " <span>· " + T.esc(p.status) + "</span>" : "") + "</p>" +
-        (arch ? '<div class="pills">' + arch + "</div>" : "") +
-        '<div class="vitals">' + vitals + "</div>" +
-      "</div></div>";
-
-    // Season tiles
-    if (last) {
-      html += section("Season", '<div class="rail">' + TILES.map(function (t) {
-        return '<div class="tile tile--center"><small>' + t[0] + "</small><b>" + T.esc(E.pick(last.stats, t[1])) + "</b></div>";
-      }).join("") + "</div>", '<span class="dateline"><span>' + T.esc(last.season) + "</span><span>Per game</span></span>");
-    } else if (p.espnId && !espnFailed) {
-      html += section("Season", '<p class="empty">Loading stats from ESPN…</p>');
-    }
+    // Hero: big headshot over the team's colors, with the four headline numbers
+    var tm = T.teamOf(p), cf = T.confOf(p), sa = !last && p.statsSheet ? T.sheetAvg(p) : null, cur = last || sa;
+    var nums = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["FG%", ["FG%"]]];
+    var html = T.crumbs(p) +
+      '<section class="p-hero"' + (tm.color ? ' style="--team:#' + T.esc(tm.color) + '"' : "") + ">" +
+        (tm.logo ? '<img class="gl-watermark" src="' + T.esc(tm.logo) + '" alt="">' : "") +
+        '<div class="p-id">' + T.portrait(p.photo, p.name, "xl") + "<div>" +
+          "<h1>" + T.esc(p.name) + "</h1>" +
+          '<div class="gl-team">' + (tm.logo ? '<img class="tl" src="' + T.esc(tm.logo) + '" alt="">' : "") + "<span>" + T.esc(p.school || "") + "</span>" +
+            (cf && cf.logo ? '<img class="conf-logo big" src="' + T.esc(cf.logo) + '" alt="' + T.esc(cf.label) + '" title="' + T.esc(cf.label) + '">' : p.level === "High School" ? '<span class="conf-tag hs">High School</span>' : "") +
+            (p.status ? '<span class="yr">' + T.esc(p.status) + "</span>" : "") + "</div>" +
+          (p.committed ? '<div class="gl-team hs-commit"><small>Committed</small><span>' + T.esc(p.committed) + "</span></div>" : "") +
+          (arch ? '<div class="pills">' + arch + "</div>" : "") +
+          '<div class="vitals">' + vitals + "</div>" +
+        "</div></div>" +
+        (cur ? '<div class="gl-tiles p-nums">' + nums.map(function (t) { return "<div><small>" + t[0] + "</small><b>" + T.esc(E.pick(cur.stats, t[1])) + "</b></div>"; }).join("") +
+          '</div><p class="p-cap">' + T.esc(cur.season || "") + " · Per game" + "</p>"
+          : p.espnId && !espnFailed ? '<p class="p-cap">Loading season stats…</p>' : "") +
+      "</section>";
 
     // Scouting summary
     if (p.blurb || (p.highlights && p.highlights.length)) {
@@ -152,6 +155,7 @@
 
   var teamIdx = null;
   render();
+  if (p.statsSheet && window.SHEET) window.SHEET.ready.then(render);
   if (p.espnId) {
     E.teamIndex().then(function (i) { teamIdx = i; render(); }, function () {});
     E.bio(p.espnId).then(function (b) {

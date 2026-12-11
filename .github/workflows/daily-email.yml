@@ -1,0 +1,70 @@
+name: Daily stats email
+
+# Checks every 30 minutes from 7 PM to 3:30 AM Eastern (00:00 to 08:30 UTC) and sends the day's
+# PDF once every client game is final. Each day is sent once (remembered in the Actions cache).
+on:
+  schedule:
+    - cron: "*/30 0-8 * * *"
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "Day to report, YYYY-MM-DD. Blank = tonight."
+        required: false
+      dry_run:
+        description: "Build the PDF without sending it"
+        type: boolean
+        default: false
+      force:
+        description: "Send even if games are still going or it was already sent"
+        type: boolean
+        default: false
+
+concurrency:
+  group: daily-email
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: scripts/daily-email
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: day
+        run: node daily-email.mjs --print-day >> "$GITHUB_OUTPUT"
+        env:
+          DAY: ${{ inputs.day }}
+      - id: already
+        uses: actions/cache/restore@v4
+        with:
+          path: scripts/daily-email/sent
+          key: daily-email-sent-${{ steps.day.outputs.day }}
+          lookup-only: true
+      - if: steps.already.outputs.cache-hit != 'true' || inputs.force
+        run: npm install --no-audit --no-fund
+      - if: steps.already.outputs.cache-hit != 'true' || inputs.force
+        run: node daily-email.mjs
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          DAY: ${{ steps.day.outputs.day }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          FORCE: ${{ inputs.force && '1' || '' }}
+          SITE_URL: ${{ vars.SITE_URL }}
+      - if: hashFiles('scripts/daily-email/sent') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: scripts/daily-email/sent
+          key: daily-email-sent-${{ steps.day.outputs.day }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daily-report
+          path: scripts/daily-email/daily-report.pdf
+          if-no-files-found: ignore

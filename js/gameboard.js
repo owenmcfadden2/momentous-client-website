@@ -77,7 +77,7 @@
         return '<span class="team ' + cls + '">' + slot + '<span class="nm">' + esc(t.name) + '</span><span class="pts">' + (pre ? "" : esc(t.score)) + "</span></span>";
       }).join("");
       return '<button type="button" class="tile-game" data-game="' + i + '" aria-pressed="' + (filter === g.id) + '">' +
-        '<span class="status"><span class="' + (final || pre ? "" : "live") + '">' + esc(label) + "</span><span>" + (pre ? "Upcoming" : final ? "" : "Live") + "</span></span>" +
+        '<span class="status"><span class="' + (final || pre ? "" : "live") + '">' + esc(label) + "</span>" + (pre ? "<span>Upcoming</span>" : final ? "<span></span>" : '<span class="live-badge"><i></i>Live</span>') + "</span>" +
         rows + "</button>";
     }).join("");
     $("boxscore").innerHTML = filter ? boxScore(games.filter(function (g) { return g.id === filter; })[0]) : "";
@@ -90,13 +90,17 @@
       COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + '<span class="final">FINAL</span></div>';
     loadHighs();
     $("standouts").innerHTML = standouts(list);
-    $("leaderboard").innerHTML = !list.length ? "" : '<div class="rows gb stack">' + head + list.map(function (x) {
+    var day = $("date").value, isToday = day === pacificDate();
+    var emptyMsg = loading ? '<div class="empty-state"><b>Loading games…</b></div>'
+      : !games.length ? '<div class="empty-state"><b>' + (isToday ? "No games today" : "No client games on this date") + "</b><span>Use the arrows to check another day.</span></div>" : "";
+    var liveIds = {}; games.forEach(function (g) { var pre = g.teams.every(function (t) { return t.score === "—" || t.score === "" || t.score == null; }); if (g.status !== "Final" && !pre && !g.manual) liveIds[g.id] = 1; });
+    $("leaderboard").innerHTML = !list.length ? emptyMsg : '<div class="rows gb stack">' + head + list.map(function (x) {
       var key = x.p.slug + "@" + x.game, open = !!expanded[key];
       var flags = careerFlags(x), byCol = {}; flags.forEach(function (f) { byCol[f.col] = f; });
       var strong = standout(x);
       return '<div class="row play-row' + (open ? " open" : "") + (strong ? " strong" : "") + '" role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' + T.portrait(x.p.face, x.p.name) +
         '<span class="name"><span class="nm">' + (x.p.hidden ? esc(x.p.name) : '<a href="player.html?id=' + encodeURIComponent(x.p.slug) + '">' + esc(x.p.name) + "</a>") + "</span>" +
-        "<small>" + (x.logo ? '<img class="tl" src="' + esc(x.logo) + '" width="16" height="16" alt="" onerror="this.remove()">' : "") + esc(x.p.team) + " · " + esc(x.status) + "</small>" +
+        "<small>" + (x.logo ? '<img class="tl" src="' + esc(x.logo) + '" width="16" height="16" alt="" onerror="this.remove()">' : "") + esc(x.p.team) + " · " + (liveIds[x.game] ? '<span class="live-badge"><i></i>' + esc(x.status) + "</span>" : esc(x.status)) + "</small>" +
         (strong ? '<span class="row-tags"><span class="pill so">Standout</span></span>' : "") +
         "</span>" +
         (function () { var oi = oppInfo(oppName(x)); return '<span class="school opp-cell"><span class="opp-nm" title="' + esc(oppName(x)) + '">' + (oi && oi.logo ? '<img class="ol" src="' + esc(oi.logo) + '" alt="" loading="lazy">' : "") + esc(oppName(x)) + "</span>" + "<small>" +
@@ -439,7 +443,7 @@
     live(date).then(function (results) {
       if (v !== version) return; apply(results);
       var espnGames = games.length, notes = addManual(date);
-      $("notice").innerHTML = (espnGames ? (results.some(function (x) { return x.failed; }) ? "Some box scores are pending. " : "") : (notes.length ? "" : "No client games on this date. ")) + manualNotice(notes);
+      $("notice").innerHTML = (espnGames ? (results.some(function (x) { return x.failed; }) ? "Some box scores are pending. " : "") : "") + manualNotice(notes);
     }, function () {
       if (v !== version) return;
       var notes = addManual(date);

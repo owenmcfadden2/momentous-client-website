@@ -52,15 +52,7 @@
     return "";
   }
 
-  // Season averages for sheet-fed clients (no ESPN stats)
-  function sheetAvg(p) {
-    var g = (window.SHEET && window.SHEET.games[p.id] || []).filter(function (x) { return x.played; });
-    if (!g.length) return null;
-    var sum = function (k, made) { return g.reduce(function (a, x) { var v = String(x.stats[k] || "").split("-"); return a + (parseFloat(made === 2 ? v[1] : v[0]) || 0); }, 0); };
-    var per = function (k) { return (sum(k) / g.length).toFixed(1); };
-    var pct = function (k) { var a = sum(k, 2); return a ? (100 * sum(k, 1) / a).toFixed(1) : "0.0"; };
-    return { stats: { PTS: per("PTS"), REB: per("REB"), AST: per("AST"), STL: per("STL"), BLK: per("BLK"), "FG%": pct("FG"), "3P%": pct("3PT") } };
-  }
+  var sheetAvg = T.sheetAvg;
   if (window.SHEET) window.SHEET.ready.then(function () {
     all.forEach(function (p) { if (p.statsSheet) { var a = sheetAvg(p); if (a) latest[p.id] = a; } });
     render();
@@ -121,7 +113,11 @@
     document.getElementById("list").innerHTML = html || '<p class="empty">No players match these filters.</p>';
   }
 
-  fillMenus(); render(); T.footer();
+  fillMenus();
+  // Breadcrumb links open the list filtered to one conference (?conf=Big East)
+  var qc = new URLSearchParams(location.search).get("conf");
+  if (qc) { state.conf = qc; document.getElementById("fConf").value = qc; }
+  render(); T.footer();
 
   var notice = document.getElementById("notice");
   var failed = 0, pending = null;
