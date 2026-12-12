@@ -11,7 +11,7 @@ export async function onRequestPost({ request, env }) {
   if (!rec) return json({ error: "This phone isn't signed up. Turn alerts off and on again." }, 404);
   const r = await sendPush(rec.subscription, {
     title: "Momentous alerts are on",
-    body: "You'll get alerts here for standout games, milestones and birthdays.",
+    body: "Tap the bell any time to pick which alerts you get.",
     url: "index.html", tag: "test"
   }, { privateKey: env.VAPID_PRIVATE_KEY });
   if (r.gone) await env.PUSH_KV.delete("sub:" + id);

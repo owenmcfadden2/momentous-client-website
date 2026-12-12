@@ -1,5 +1,5 @@
 // POST: save this phone's push sign-up. DELETE: remove it.
-import { json, idFor, notReady, TYPES } from "../../../lib/alerts-shared.mjs";
+import { json, idFor, notReady, TYPES, DEFAULT_TYPES } from "../../../lib/alerts-shared.mjs";
 
 export async function onRequestPost({ request, env }) {
   const nr = notReady(env); if (nr) return nr;
@@ -7,7 +7,7 @@ export async function onRequestPost({ request, env }) {
   const sub = body && body.subscription;
   if (!sub || !/^https:\/\//.test(sub.endpoint || "") || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return json({ error: "Missing subscription" }, 400);
   const id = await idFor(sub.endpoint);
-  const types = Array.isArray(body.types) ? body.types.filter((t) => TYPES.includes(t)) : TYPES;
+  const types = Array.isArray(body.types) ? body.types.filter((t) => TYPES.includes(t)) : DEFAULT_TYPES;
   const rec = {
     id, subscription: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, types,
     email: request.headers.get("Cf-Access-Authenticated-User-Email") || "", device: String(body.device || "").slice(0, 120), created: new Date().toISOString()

@@ -1,6 +1,9 @@
 /*
  * Phone alerts checker. Runs every 10 minutes from GitHub Actions.
- * Looks for things worth an alert and sends each one once to every signed-up phone:
+ * Looks for things worth an alert and sends each one once to every phone that picked that type:
+ *   tipoff     a client's game starts
+ *   halftime   his line and the score at the half
+ *   final      his line and the result when the game ends
  *   standout   a client's game is final and the line clears the Standout bar (same rule as the site)
  *   milestone  a client passes a career milestone, checked live during the game
  *   birthday   a client's birthday, sent from 8 AM Pacific
@@ -81,6 +84,22 @@ const lineText = (s) => [["PTS", "PTS"], ["REB", "REB"], ["AST", "AST"]].map(([k
 const siteWord = (site) => (site === "A" ? "at " : "vs ");
 const slugOf = (p) => p.id;
 
+// ---------- Full-game updates: every client line once the game is final
+function finalAlerts(day, lines) {
+  const out = [];
+  for (const l of lines) {
+    if (!l.final || (!l.stats && l.note !== "DNP")) continue;
+    if (l.stats && isNaN(parseFloat(l.stats.PTS))) continue; // stats not entered on the sheet yet
+    out.push({
+      key: `final:${day}:${slugOf(l.p)}`, type: "final",
+      title: "Final: " + l.p.name + (l.stats && isStandout(l.stats) ? " ★" : ""),
+      body: (l.stats ? lineText(l.stats) : "Did not play") + " · " + (l.final.won ? "W " : "L ") + l.final.text + " " + siteWord(l.site) + l.opp,
+      url: "player.html?id=" + encodeURIComponent(l.p.id)
+    });
+  }
+  return out;
+}
+
 // ---------- 1. Standout games (final only, so the line can't change after the alert)
 function standoutAlerts(day, lines) {
   const out = [];
@@ -126,7 +145,8 @@ async function careerBefore(p, eventId) {
   }
   return Object.fromEntries(TRACKED.map(([k]) => [k, career[k] - season[k] + sum[k]]));
 }
-async function milestoneAlerts(day, data) {
+// Tip-off, half-time and milestones all come from tonight's live box scores
+async function liveAlerts(day, data) {
   const out = [];
   const board = await getJSON(ESPN + "scoreboard?groups=50&limit=500&dates=" + day.replace(/-/g, ""));
   const roster = data.players.filter((p) => p.espnId && !p.hidden && p.level !== "High School");
@@ -134,11 +154,32 @@ async function milestoneAlerts(day, data) {
     const st = e.status && e.status.type; if (!st || st.state === "pre") continue;
     let sum; try { sum = await getJSON(ESPN + "summary?event=" + e.id); } catch (err) { continue; }
     const c = e.competitions[0];
+    const period = Number(e.status.period) || 0, clock = Number(e.status.clock) || 0;
+    // Half-time: ESPN's halftime status, or the first few minutes of the 2nd half in case a run missed the break
+    const atHalf = st.state === "in" && (st.name === "STATUS_HALFTIME" || (period === 2 && clock >= 15 * 60));
+    const tipped = st.state === "in" && period === 1;
+    const sideOf = (teamId) => (c.competitors || []).find((t) => String(t.team.id) === String(teamId)) || {};
+    const scoreLine = (teamId) => { const us = sideOf(teamId), them = (c.competitors || []).find((t) => t !== us) || {};
+      return ((us.team && us.team.abbreviation) || "") + " " + (us.score || 0) + ", " + ((them.team && them.team.abbreviation) || "") + " " + (them.score || 0); };
+    const tipSeen = new Set();
     for (const tb of (sum.boxscore && sum.boxscore.players) || []) {
       for (const g of tb.statistics || []) for (const a of g.athletes || []) {
         const p = roster.find((x) => String(x.espnId) === String(a.athlete.id));
-        if (!p || !a.stats || !a.stats.length) continue;
-        const tonight = tracked(Object.fromEntries((g.labels || []).map((l, i) => [l, a.stats[i]])));
+        if (!p) continue;
+        const us = sideOf(tb.team.id), them = (c.competitors || []).find((t) => t !== us) || {};
+        const vs = (us.homeAway === "away" ? "at " : "vs ") + ((them.team && them.team.location) || "");
+        if (tipped && !tipSeen.has(p.id)) {
+          tipSeen.add(p.id);
+          out.push({ key: `tipoff:${e.id}:${p.id}`, type: "tipoff", title: "Tip-off: " + p.name, body: ((us.team && us.team.location) || p.school) + " " + vs + " is underway.",
+            url: "index.html" });
+        }
+        if (!a.stats || !a.stats.length) continue;
+        const raw = Object.fromEntries((g.labels || []).map((l, i) => [l, a.stats[i]]));
+        if (atHalf) {
+          out.push({ key: `halftime:${e.id}:${p.id}`, type: "halftime", title: "Half-time: " + p.name, body: lineText(raw) + " · " + scoreLine(tb.team.id) + " " + vs,
+            url: "player.html?id=" + encodeURIComponent(p.id) });
+        }
+        const tonight = tracked(raw);
         if (!TRACKED.some(([k]) => tonight[k] > 0)) continue;
         let before; try { before = await careerBefore(p, e.id); } catch (err) { console.log("Career for", p.name, "unavailable:", err.message); continue; }
         if (!before) continue;
@@ -215,8 +256,9 @@ async function main() {
 
   const alerts = [];
   const { lines } = await collect(day, data);
+  alerts.push(...finalAlerts(day, lines));
   alerts.push(...standoutAlerts(day, lines));
-  alerts.push(...await milestoneAlerts(day, data));
+  alerts.push(...await liveAlerts(day, data));
   alerts.push(...birthdayAlerts(data));
   console.log(`Day ${day}: ${alerts.length} alert(s) found.`);
 

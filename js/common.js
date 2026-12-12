@@ -158,6 +158,18 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   }
   function reg() { return navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; }); }
   function current() { return supported ? reg().then(function (r) { return r.pushManager.getSubscription(); }) : Promise.resolve(null); }
+  // Alert types each device can pick. Keep in step with lib/alerts-shared.mjs.
+  var TYPES = [
+    ["tipoff", "Tip-off", "When a client's game starts"],
+    ["halftime", "Half-time updates", "His line and the score at the half"],
+    ["final", "Full-game updates", "His line and the result when the game ends"],
+    ["standout", "Standout games", "Only the big nights, once the game is final"],
+    ["milestone", "Milestones", "Career marks, live during the game"],
+    ["birthday", "Birthdays", "The morning of"]
+  ];
+  var DEFAULT = ["standout", "milestone", "birthday"];
+  function chosen() { try { var v = JSON.parse(localStorage.getItem("alertTypes")); if (Array.isArray(v)) return v; } catch (e) {} return DEFAULT.slice(); }
+  function remember(v) { try { localStorage.setItem("alertTypes", JSON.stringify(v)); } catch (e) {} }
   var BELL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
 
   function add() {
@@ -175,10 +187,14 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
           : "<p>This browser can't get alerts. Try the installed app on your phone, or Chrome or Edge.</p>";
       } else if (Notification.permission === "denied") {
         html += "<p>Alerts are blocked for this site. Allow notifications for Momentous in your phone's settings, then try again.</p>";
-      } else if (sub) {
-        html += '<p>Alerts are on for this device: standout games, milestones and birthdays.</p><button type="button" class="btn" data-a="test">Send a test alert</button><button type="button" class="btn ghost" data-a="off">Turn off alerts</button>';
       } else {
-        html += '<p>Get an alert on this device for standout games, milestones and birthdays.</p><button type="button" class="btn" data-a="on">Turn on alerts</button>';
+        var c = chosen();
+        html += "<p>" + (sub ? "Alerts are on for this device. Pick what you get:" : "Pick what you'd like alerts for on this device:") + "</p>" +
+          '<div class="alerts-opts">' + TYPES.map(function (t) {
+            return '<label class="alerts-opt"><input type="checkbox" value="' + t[0] + '"' + (c.indexOf(t[0]) !== -1 ? " checked" : "") + "><span><b>" + t[1] + "</b><small>" + t[2] + "</small></span></label>";
+          }).join("") + "</div>" +
+          (sub ? '<button type="button" class="btn" data-a="test">Send a test alert</button><button type="button" class="btn ghost" data-a="off">Turn off alerts</button>'
+               : '<button type="button" class="btn" data-a="on">Turn on alerts</button>');
       }
       if (msg) html += '<p class="alerts-msg">' + msg + "</p>";
       menu.innerHTML = html;
@@ -191,6 +207,22 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       if (open) { msg = ""; refresh(); }
     });
     document.addEventListener("click", function (e) { if (!wrap.contains(e.target)) { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
+    // Ticking a box saves right away (for a device that's already signed up)
+    var saveTimer = null;
+    menu.addEventListener("change", function (e) {
+      if (!e.target.matches('.alerts-opt input')) return;
+      var v = [].slice.call(menu.querySelectorAll(".alerts-opt input:checked")).map(function (i) { return i.value; });
+      remember(v);
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        current().then(function (sub) {
+          if (!sub) return;
+          return api("subscribe", "POST", { subscription: sub.toJSON(), types: v, device: navigator.userAgent }).then(function () {
+            var m = menu.querySelector(".alerts-msg") || menu.appendChild(document.createElement("p")); m.className = "alerts-msg"; m.textContent = v.length ? "Saved." : "Saved. Nothing is ticked, so no alerts will come.";
+          });
+        }).catch(function (err) { var m = menu.querySelector(".alerts-msg") || menu.appendChild(document.createElement("p")); m.className = "alerts-msg"; m.textContent = err.message; });
+      }, 400);
+    });
     menu.addEventListener("click", function (e) {
       var a = e.target.closest("[data-a]"); if (!a) return;
       a.disabled = true;
@@ -200,7 +232,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
           if (perm !== "granted") throw new Error("Notifications weren't allowed.");
           return reg().then(function (r) { return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key() }); });
         }).then(function (sub) {
-          return api("subscribe", "POST", { subscription: sub.toJSON(), device: navigator.userAgent }).then(function () { return api("test", "POST", { endpoint: sub.endpoint }); });
+          return api("subscribe", "POST", { subscription: sub.toJSON(), types: chosen(), device: navigator.userAgent }).then(function () { return api("test", "POST", { endpoint: sub.endpoint }); });
         }).then(function () { return say("You're set. A test alert is on its way."); }, function (err) { return say(err.message); });
       } else if (act === "test") {
         current().then(function (sub) { return api("test", "POST", { endpoint: sub.endpoint }); })
