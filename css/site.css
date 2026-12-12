@@ -1336,3 +1336,14 @@ a.lb-row:hover { background: #15151c; }
 }
 @media (max-width: 760px) { .lb-head { position: static; padding-top: 4px; } }
 .lb-head { position: static !important; }
+
+/* Milestone rows: share icon centered in its circle */
+.rows .row > .ms-share, .rows.stack > .row > .ms-share { padding: 0 !important; }
+/* Phones: a narrower progress bar with the projected game beside it */
+@media (max-width: 640px) {
+  .proj-list.stack .row:not(.head) > [data-l="CURRENT TOTAL"] { flex: 0 0 54% !important; max-width: 54%; box-sizing: border-box; padding-right: 14px !important; }
+  .proj-list.stack .row:not(.head) > [data-l="PROJECTED GAME"], .proj-list.stack .row:not(.head) > [data-l="PASSED"] { flex: 0 0 46% !important; max-width: 46%; box-sizing: border-box; }
+  .proj-list.stack .row:not(.head) > [data-l="CURRENT TOTAL"] .ms-nums { flex-wrap: wrap; }
+}
+.lb-search { margin: 10px 0 4px; }
+.lb-search input { width: 100%; max-width: 420px; }

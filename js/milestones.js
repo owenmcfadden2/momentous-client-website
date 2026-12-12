@@ -1,7 +1,13 @@
 (function () {
   var T = window.TP, E = window.ESPN;
   var all = ((window.PORTAL && window.PORTAL.players) || []).filter(function (p) { return !p.hidden && p.level !== "High School"; });
-  var withId = all.filter(function (p) { return p.espnId; });
+  // Saved game logs stand in for ESPN where it doesn't carry the school (Jack Bachelor, Washburn)
+  var LOC = {}; all.forEach(function (p) { var l = !p.espnId && E.local ? E.local(p.id) : null; if (l) LOC[p.id] = l; });
+  var withId = all.filter(function (p) { return p.espnId || LOC[p.id]; });
+  var TOT = function (p) { return LOC[p.id] ? LOC[p.id].totals() : E.totals(p.espnId); };
+  var AVG = function (p) { return LOC[p.id] ? LOC[p.id].stats() : E.stats(p.espnId); };
+  var LOG = function (p) { return LOC[p.id] ? LOC[p.id].gamelog("") : E.gamelog(p.espnId); };
+  var HIG = function (p) { return LOC[p.id] ? LOC[p.id].highs() : E.highs(p.espnId); };
   var KEYS = E.TRACKED.map(function (k) { return k[0]; });
   var state = { view: "totals", sort: "PTS", q: "" };
   var totals = {}, seasonNow = {}, paces = {}, games = {}, highs = {}, highsStarted = false, failed = 0, loadedTotals = 0, failedNames = [], why = {};
@@ -42,7 +48,15 @@
     if (!e.target.closest("#projMore")) return;
     state.allProj = !state.allProj; renderWatch();
   });
-  document.getElementById("search").addEventListener("input", function (e) { state.q = e.target.value.trim().toLowerCase(); render(); });
+  // Two search boxes (top of the page and above the leaderboard) share one filter
+  ["search", "lbSearch"].forEach(function (id) {
+    var el = document.getElementById(id); if (!el) return;
+    el.addEventListener("input", function (e) {
+      state.q = e.target.value.trim().toLowerCase();
+      ["search", "lbSearch"].forEach(function (o) { var x = document.getElementById(o); if (x && x !== e.target) x.value = e.target.value; });
+      render();
+    });
+  });
   document.getElementById("table").addEventListener("click", function (e) {
     var h = e.target.closest("[data-sort]"); if (!h) return;
     state.sort = h.getAttribute("data-sort"); render();
@@ -190,13 +204,13 @@
       : "";
     document.getElementById("spotWrap").hidden = !big.length;
     document.getElementById("near").innerHTML = list.length
-      ? '<div class="rows watch proj-list stack"><div class="row head"><span></span><span>PLAYER</span><span>MILESTONE</span><span>WHERE HE IS</span><span>PROJECTED GAME</span></div>' +
+      ? '<div class="rows watch proj-list stack"><div class="row head"><span></span><span>PLAYER</span><span>MILESTONE</span><span>CURRENT TOTAL</span><span>PROJECTED GAME</span></div>' +
         list.map(function (x) {
           var g = gameOf(x);
           return '<a class="row' + (isMajor(x.m.stat, x.m.next) ? " major" : "") + (x.passed ? " passed" : "") + '" href="player.html?id=' + encodeURIComponent(x.p.id) + '#career">' + T.portrait(x.p.photo, x.p.name) +
             '<span class="name">' + T.esc(x.p.name) + "<small>" + school(x.p) + "</small></span>" +
             '<span data-l="MILESTONE">' + badge(x.m.stat, x.m.next) + "</span>" +
-            '<span data-l="WHERE HE IS">' + (x.passed ? passedProg(x.m.total, x.m.next) : progress(x.m.total, x.m.next, x.live ? tonight[x.p.id].stats[x.m.stat] : null)) + "</span>" +
+            '<span data-l="CURRENT TOTAL">' + (x.passed ? passedProg(x.m.total, x.m.next) : progress(x.m.total, x.m.next, x.live ? tonight[x.p.id].stats[x.m.stat] : null)) + "</span>" +
             '<span data-l="' + (x.passed ? "PASSED" : "PROJECTED GAME") + '">' + T.esc(dayOf(g)) + '<small class="proj">' + (g.home || g.neutral ? "vs " : "at ") + T.esc(g.opp) + " · " + T.esc(when(x).toLowerCase()) + "</small></span>" + shareBtn(x.key) + "</a>";
         }).join("") + "</div>" +
         (total > 20 ? '<div class="controls" style="margin-top:12px"><button type="button" class="btn" id="projMore">' + (state.allProj ? "Show fewer" : "Show all " + total) + "</button></div>" : "")
@@ -366,7 +380,7 @@
       return '<a class="lb-row" href="player.html?id=' + encodeURIComponent(p.id) + '#career"><span class="lb-player"><span class="lb-rank">' + (i + 1) + "</span>" + T.portrait(p.photo, p.name) +
         '<span class="lb-id"><b>' + T.esc(p.name) + '</b><small class="ms-school">' + school(p) + "</small></span></span>" +
         '<span class="lb-stats">' + KEYS.map(function (k) { var t = title(p, k); return '<span' + (k === state.sort ? ' class="on"' : "") + (t ? ' title="' + T.esc(t) + '"' : "") + ">" + fmt(value(p, k)) + "</span>"; }).join("") + "</span></a>";
-    }).join("") + "</div>";
+    }).join("") + (list.length ? "" : '<p class="empty">No players or schools match that search.</p>') + "</div>";
     document.getElementById("viewNote").textContent = state.view === "totals"
       ? "Career totals across every college season. FG, 3PM and FT are makes."
       : "Best single game in each stat, from every college game log. Hover a number for the game.";
@@ -378,25 +392,25 @@
 
   function loadHighs() {
     if (highsStarted) return; highsStarted = true;
-    E.pool(withId, 4, function (p) { return E.highs(p.espnId).then(function (h) { highs[p.id] = h; soon(); }); }).then(render);
+    E.pool(withId, 4, function (p) { return HIG(p).then(function (h) { highs[p.id] = h; soon(); }); }).then(render);
   }
 
   render();
   setTimeout(loadTonight, 6000);
   E.pool(withId, 6, function (p) {
-    return E.totals(p.espnId).then(function (t) {
+    return TOT(p).then(function (t) {
       loadedTotals++;
       var c = E.careerTotals(t); if (c) totals[p.id] = c;
       if (t && t.rows.length) seasonNow[p.id] = E.tracked(t.rows[t.rows.length - 1].stats);
       soon();
       // Pace comes from ESPN's per-game averages (same response, already cached).
-      return E.stats(p.espnId).then(function (avg) {
+      return AVG(p).then(function (avg) {
         var pc = window.MS.pace(avg, t);
         if (!pc) { why[p.name] = "no games logged this season"; return; }
         paces[p.id] = pc;
         logsPending++;
-        E.gamelog(p.espnId).then(function (gl) { logs[p.id] = (gl && gl.games) || []; }, function () {}).then(function () { logsPending--; soon(); });
-        return (pc.teamId ? Promise.resolve(pc.teamId) : E.teamIdFor(p.school)).then(function (tid) { teamIds[p.id] = tid; return tid; }).then(window.MS.upcoming).then(function (g) {
+        LOG(p).then(function (gl) { logs[p.id] = (gl && gl.games) || []; }, function () {}).then(function () { logsPending--; soon(); });
+        return (LOC[p.id] ? LOC[p.id].upcoming() : (pc.teamId ? Promise.resolve(pc.teamId) : E.teamIdFor(p.school)).then(function (tid) { teamIds[p.id] = tid; return tid; }).then(window.MS.upcoming)).then(function (g) {
           games[p.id] = g; if (!g.length) why[p.name] = "no remaining games on the schedule"; soon();
         });
       }).catch(function (e) { why[p.name] = "projection error: " + (e && e.message); });

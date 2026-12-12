@@ -113,6 +113,7 @@
 
   // ---- Full schedule for one season
   var latestKey = null, openSeasons = null, logs = {}, logErr = {};
+  var LH = !p.espnId && E.local ? E.local(p.id) : null; // saved game logs for schools ESPN doesn't carry (Jack Bachelor)
   function gameRows(key) {
     var out = [], isLatest = key === latestKey;
     if (p.level === "High School") {
@@ -125,13 +126,17 @@
           stats: g.played ? g.stats : null, dnp: g.dnp, upcoming: up && g.date >= today };
       });
     }
+    if (LH && key !== latestKey && logs[key]) {
+      return logs[key].games.slice().reverse().map(function (g) { return { day: g.day, date: g.date, opp: g.opp, pre: g.atVs === "@" ? "@ " : "vs ", result: g.result, score: g.score, stats: g.stats }; });
+    }
     if (!p.espnId) {
       if (!sched) return null;
+      var lhCur = LH && logs[latestKey] ? logs[latestKey].games : [];
       var lines = window.SHEET && window.SHEET.lines[p.school], sg = (window.SHEET && window.SHEET.games[p.id]) || [];
       return sched.map(function (g) {
         var dn = sg.filter(function (x) { return x.date === g.day && x.dnp; }).length > 0;
         return { day: g.day, date: g.date, opp: g.opp, pre: g.home || g.neutral ? "vs " : "@ ", result: g.result, score: g.score,
-          stats: g.completed && lines ? lines[g.day] || null : null, dnp: dn, upcoming: !g.completed, tv: g.tv, box: g.box };
+          stats: (function () { var h = lhCur.filter(function (x) { return x.day === g.day; })[0]; return h ? h.stats : g.completed && lines ? lines[g.day] || null : null; })(), dnp: dn, upcoming: !g.completed, tv: g.tv, box: g.box };
       });
     }
     var lg = logs[key];
@@ -197,6 +202,7 @@
   }
   function toggleSeason(key) {
     openSeasons[key] = !openSeasons[key];
+    if (openSeasons[key] && LH && !logs[key]) LH.gamelog(key).then(function (g) { logs[key] = g; render(); });
     if (openSeasons[key] && p.espnId && !logs[key] && key !== latestKey) {
       E.gamelog(p.espnId, key).then(function (g) { logs[key] = g; render(); }, function () { logErr[key] = 1; render(); });
     }
@@ -260,8 +266,8 @@
   var nf = function (v) { return isNaN(v) ? "—" : Number(v).toLocaleString("en-US"); };
   var isMajorMs = function (k, t) { return !!(window.MILESTONE_IS_MAJOR && window.MILESTONE_IS_MAJOR(k, t)); };
   function loadHighs() {
-    if (hiStarted || !p.espnId) return; hiStarted = true;
-    E.highs(p.espnId).then(function (h) { hi = h; render(); }, function () { hiMsg = "Career highs are unavailable right now."; render(); });
+    if (hiStarted || (!p.espnId && !LH)) return; hiStarted = true;
+    (LH ? LH.highs() : E.highs(p.espnId)).then(function (h) { hi = h; render(); }, function () { hiMsg = "Career highs are unavailable right now."; render(); });
   }
   // ESPN's totals table has no games played column; take it from the per-game table
   function gpOf(r) {
@@ -270,7 +276,7 @@
     return m ? parseFloat(m.stats.GP) : NaN;
   }
   function careerBlock() {
-    if (!p.espnId) return '<p class="empty">Career totals and milestones aren\'t available for this client yet.</p>';
+    if (!p.espnId && !LH) return '<p class="empty">Career totals and milestones aren\'t available for this client yet.</p>';
     var out = "", career = tot && tot.rows.length ? E.careerTotals(tot) : null;
     // Milestones: where he is against the next one, plus every one he's passed
     out += '<h3 class="cm-h">Milestones</h3>';
@@ -531,6 +537,15 @@
   if (LOGVIEW) GLOG.onUpdate(function () { render(); });
   render();
   if (p.statsSheet && window.SHEET) window.SHEET.ready.then(render);
+  if (LH) {
+    var lhLoad = function () {
+      LH.stats().then(function (s) { stats = s; latestKey = s.rows.length ? String(s.rows[s.rows.length - 1].year) : latestKey; render(); });
+      LH.totals().then(function (t) { tot = t; hiStarted = false; hi = null; loadHighs(); render(); });
+      LH.gamelog("").then(function (g) { logs[latestKey] = g; render(); });
+    };
+    lhLoad();
+    if (window.SHEET && window.SHEET.ready) window.SHEET.ready.then(lhLoad); // the live sheet updates the current season
+  }
   if (p.espnId) {
     E.teamIndex().then(function (i) { teamIdx = i; render(); }, function () {});
     E.bio(p.espnId).then(function (b) {

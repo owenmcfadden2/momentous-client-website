@@ -219,7 +219,7 @@
     var info = (idx && row.teamId && idx.byId[row.teamId]) || {};
     return {
       name: info.name || row.team || prettySlug(row.slug) || fallback || "",
-      logo: info.logo || (row.teamId ? "https://a.espncdn.com/i/teamlogos/ncaa/500/" + row.teamId + ".png" : "")
+      logo: info.logo || row.logo || (row.teamId ? "https://a.espncdn.com/i/teamlogos/ncaa/500/" + row.teamId + ".png" : "")
     };
   }
   function schedule(teamId) {
@@ -350,5 +350,92 @@
     return out;
   }
 
-  window.ESPN = { teamRecord: teamRecord, etDay: etDay, stats: stats, bio: bio, pool: pool, pick: pick, gamelog: gamelog, totals: totals, highs: highs, priorBest: priorBest, tracked: tracked, careerTotals: careerTotals, TRACKED: TRACKED, teamIdFor: teamIdFor, teamIndex: teamIndex, conferences: conferences, teamOf: teamOf, schedule: schedule };
+
+  // ---- Clients ESPN doesn't carry (data/history.js): the same shapes as the ESPN helpers above,
+  // so profiles and the Milestones page treat them like everyone else. The live sheet wins for the
+  // current season; the saved rows fill any game the sheet doesn't have yet.
+  function local(pid) {
+    var H = window.HISTORY && window.HISTORY[pid];
+    if (!H) return null;
+    var P = ((window.PORTAL && window.PORTAL.players) || []).filter(function (x) { return x.id === pid; })[0] || {};
+    var SITE = { h: "vs", a: "@", n: "vs" };
+    // Wait for the live sheet (at most 5 seconds) so the current season uses its numbers
+    var ready = function (fn) { var sh = window.SHEET && window.SHEET.ready; return (sh ? Promise.race([sh.catch(function () {}), new Promise(function (ok) { setTimeout(ok, 5000); })]) : Promise.resolve()).then(fn); };
+    function sheetLine(day) { var L = window.SHEET && window.SHEET.lines && window.SHEET.lines[P.school]; return L && L[day]; }
+    function fromRow(r) {
+      return { MIN: String(r[4]), FG: r[5], "3PT": r[6], FT: r[7], OREB: String(r[8]), DREB: String(r[9]), REB: String(r[10]), PF: String(r[11]),
+        AST: String(r[12]), TO: String(r[13]), BLK: String(r[14]), STL: String(r[15]), PTS: String(r[16]) };
+    }
+    var MS_GAMES = ((window.MANUAL_SCHEDULES || {})[P.school] || {}).games || [];
+    function games(sn, isLast) {
+      var out = sn.games.map(function (r) {
+        var st = fromRow(r), sl = isLast ? sheetLine(r[0]) : null;
+        if (sl) ["MIN", "PTS", "FG", "3PT", "FT", "REB", "AST", "STL", "BLK", "TO"].forEach(function (k) { if (sl[k] != null && sl[k] !== "") st[k] = String(sl[k]); });
+        if (sl && st.REB !== String(r[10])) { delete st.OREB; delete st.DREB; } // the sheet changed REB, so the saved split no longer adds up
+        var m = isLast ? MS_GAMES.filter(function (x) { return x.date === r[0]; })[0] || {} : {};
+        return { id: "", day: r[0], date: m.start || r[0] + "T19:00:00-06:00", opp: r[1] + (r[2] === "n" ? " (N)" : ""), oppLogo: "", atVs: SITE[r[2]], site: r[2], started: !!r[3], result: m.result || "", score: m.score || "", stats: st };
+      });
+      // Sheet games newer than the saved rows (the season keeps going)
+      if (isLast) {
+        var L = window.SHEET && window.SHEET.lines && window.SHEET.lines[P.school], have = {};
+        out.forEach(function (g) { have[g.day] = 1; });
+        var ms = ((window.MANUAL_SCHEDULES || {})[P.school] || {}).games || [];
+        Object.keys(L || {}).forEach(function (day) {
+          if (have[day]) return;
+          var sl = L[day], m = ms.filter(function (x) { return x.date === day; })[0] || {};
+          out.push({ id: "", day: day, date: day + "T19:00:00-06:00", opp: m.opp || "", oppLogo: "", atVs: m.site === "away" ? "@" : "vs", result: m.result || "", score: m.score || "",
+            stats: { MIN: String(sl.MIN || ""), PTS: String(sl.PTS || ""), FG: sl.FG || "", "3PT": sl["3PT"] || "", FT: sl.FT || "", REB: String(sl.REB || ""), AST: String(sl.AST || ""), STL: String(sl.STL || ""), BLK: String(sl.BLK || ""), TO: String(sl.TO || "") } });
+        });
+        out.sort(function (a, b) { return a.day.localeCompare(b.day); });
+      }
+      return out;
+    }
+    function seasonGames() { return H.seasons.map(function (sn, i) { return { sn: sn, games: games(sn, i === H.seasons.length - 1) }; }); }
+    function made(v) { return parseFloat(String(v).split("-")[0]) || 0; }
+    function att(v) { return parseFloat(String(v).split("-")[1]) || 0; }
+    function sum(list, k) { return list.reduce(function (a, g) { var v = parseFloat(g.stats[k]); return a + (isNaN(v) ? 0 : v); }, 0); }
+    function pair(list, k) { return list.reduce(function (a, g) { return a + made(g.stats[k]); }, 0) + "-" + list.reduce(function (a, g) { return a + att(g.stats[k]); }, 0); }
+    function seasonRows(avg) {
+      return seasonGames().map(function (x) {
+        var L = x.games, n = L.length || 1, st = { GP: String(L.length), GS: String(L.filter(function (g) { return g.started; }).length) };
+        var pct = function (k) { var a = L.reduce(function (s, g) { return s + att(g.stats[k]); }, 0); return a ? (100 * L.reduce(function (s, g) { return s + made(g.stats[k]); }, 0) / a).toFixed(1) : "0.0"; };
+        ["MIN", "PTS", "REB", "AST", "STL", "BLK", "TO", "PF", "OREB", "DREB"].forEach(function (k) { st[k] = avg ? (sum(L, k) / n).toFixed(1) : String(sum(L, k)); });
+        ["FG", "3PT", "FT"].forEach(function (k) { st[k] = avg ? (L.reduce(function (s, g) { return s + made(g.stats[k]); }, 0) / n).toFixed(1) + "-" + (L.reduce(function (s, g) { return s + att(g.stats[k]); }, 0) / n).toFixed(1) : pair(L, k); });
+        st["FG%"] = pct("FG"); st["3P%"] = pct("3PT"); st["FT%"] = pct("FT");
+        return { season: x.sn.season, year: x.sn.year, team: x.sn.school, teamId: "", slug: "", logo: (window.TP && window.TP.teamOf ? window.TP.teamOf(P).logo : "") || "", stats: st };
+      });
+    }
+    return {
+      stats: function () { return ready(function () { return { labels: [], rows: seasonRows(true), career: null }; }); },
+      totals: function () { return ready(function () { return { labels: [], rows: seasonRows(false), career: null }; }); },
+      gamelog: function (year) { return ready(function () {
+        var all = seasonGames(), pick = all.filter(function (x) { return !year || String(x.sn.year) === String(year); });
+        var x = pick[pick.length - 1] || all[all.length - 1];
+        return { labels: [], games: x.games.slice().reverse(), seasons: all.slice().reverse().map(function (y) { return { value: y.sn.year, label: y.sn.season }; }) };
+      }); },
+      // Games still to play this season, from the hand-kept schedule (for milestone projections)
+      upcoming: function () {
+        var now = Date.now() - 3 * 3600e3;
+        return Promise.resolve(MS_GAMES.filter(function (g) { return !g.result && new Date(g.start || g.date).getTime() > now; }).map(function (g) {
+          return { id: "", date: g.start || g.date + "T19:00:00-06:00", completed: false, state: "pre", home: g.site === "home", neutral: g.site === "neutral", opp: g.opp, oppLogo: "", tv: "" };
+        }));
+      },
+      highs: function () { return ready(function () {
+        var all = seasonGames(), n = 0;
+        var out = HIGH_KEYS.map(function (k) {
+          var best = null, values = [];
+          all.forEach(function (x) { x.games.forEach(function (g) {
+            var v = num(g.stats[k[1]], k[2]); if (isNaN(v)) return;
+            values.push({ value: v, day: g.day });
+            if (!best || v > best.value || (v === best.value && g.date > best.date)) best = { value: v, date: g.date, opp: g.opp, atVs: g.atVs, result: g.result, score: g.score, season: x.sn.season };
+          }); });
+          return { label: k[0], key: k[1], best: best, values: values };
+        });
+        all.forEach(function (x) { n += x.games.length; });
+        return { highs: out, games: n, seasons: all.length };
+      }); }
+    };
+  }
+
+  window.ESPN = { local: local, teamRecord: teamRecord, etDay: etDay, stats: stats, bio: bio, pool: pool, pick: pick, gamelog: gamelog, totals: totals, highs: highs, priorBest: priorBest, tracked: tracked, careerTotals: careerTotals, TRACKED: TRACKED, teamIdFor: teamIdFor, teamIndex: teamIndex, conferences: conferences, teamOf: teamOf, schedule: schedule };
 })();
