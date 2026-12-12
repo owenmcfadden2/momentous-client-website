@@ -202,6 +202,7 @@
   main.addEventListener("click", function (e) {
     if (e.target.closest("#pPrev")) return step(-1);
     if (e.target.closest("#pNext")) return step(1);
+    var sp = e.target.closest("#shareProfile"); if (sp) { shareProfile(sp); return; }
     var fb = e.target.closest("#followBell");
     if (fb) {
       var A = window.MSP_ALERTS, on = !A.isFollowing(p.id), first = p.name.split(" ")[0];
@@ -286,6 +287,107 @@
     render();
   }, true);
 
+  // ---- Share this profile as a branded picture (same look as the Gameboard share cards)
+  var SHARE_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+  function shareBtn() { return '<button type="button" class="follow-bell share-profile" id="shareProfile" title="Share a picture of this profile">' + SHARE_SVG + "<span>Share</span></button>"; }
+  function img(src) {
+    return new Promise(function (ok) {
+      if (!src) return ok(null);
+      var im = new Image(); im.crossOrigin = "anonymous";
+      im.onload = function () { ok(im); }; im.onerror = function () { ok(null); };
+      im.src = src; setTimeout(function () { ok(null); }, 4000);
+    });
+  }
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function fit(c, t, max) { t = String(t); if (c.measureText(t).width <= max) return t; while (t.length > 1 && c.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; }
+  function recentGames() {
+    if (p.level === "High School" || (!p.espnId && p.statsSheet)) {
+      return ((window.SHEET && window.SHEET.games[p.id]) || []).filter(function (g) { return g.played; }).sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 5).map(function (g) {
+        return { date: g.date + "T12:00:00Z", vs: (g.site === "away" ? "at " : "vs ") + g.opp, res: g.result ? g.result + " " + g.score : "", pts: g.stats.PTS, reb: g.stats.REB, ast: g.stats.AST };
+      });
+    }
+    return ((latestLog && latestLog.games) || []).filter(function (g) { return g.stats && g.stats.PTS != null && g.stats.PTS !== ""; }).slice(0, 5).map(function (g) {
+      return { date: g.date, vs: (g.atVs === "@" ? "at " : "vs ") + g.opp, res: g.result ? g.result + " " + g.score : "", pts: g.stats.PTS, reb: g.stats.REB, ast: g.stats.AST };
+    });
+  }
+  function drawProfile() {
+    var W = 1080, H = 1350, SF = '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif', MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
+    var tm = T.teamOf(p), cf = T.confOf(p), last = stats && stats.rows.length ? stats.rows[stats.rows.length - 1] : null, cur = last || (p.statsSheet ? T.sheetAvg(p) : null);
+    return Promise.all([img(new URL("assets/logo.png", location.href).href), img(p.photo), img(tm.logo), img(cf && cf.logo)]).then(function (im) {
+      c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+      c.fillStyle = "#16161e"; rr(c, 48, 160, W - 96, H - 270, 36); c.fill(); c.strokeStyle = "#303037"; c.lineWidth = 2; c.stroke();
+      if (im[2]) { c.save(); c.globalAlpha = .07; var wk = 400 / Math.max(im[2].width, im[2].height); c.drawImage(im[2], W - 96 - im[2].width * wk + 30, 140, im[2].width * wk, im[2].height * wk); c.restore(); }
+      if (tm.color) { c.fillStyle = "#" + tm.color; rr(c, 48, 160, W - 96, 10, 5); c.fill(); }
+      if (im[0]) { var lh = 70, lw = im[0].width * lh / im[0].height; c.drawImage(im[0], 60, 50, lw, lh); }
+      c.textAlign = "right"; c.fillStyle = "#aaaab0"; c.font = "700 26px " + MONO; c.fillText("CLIENT PROFILE", W - 60, 96); c.textAlign = "left";
+      // photo + identity
+      var px = 96, py = 214, ps = 190;
+      c.save(); c.beginPath(); c.arc(px + ps / 2, py + ps / 2, ps / 2, 0, Math.PI * 2); c.closePath(); c.fillStyle = "#22222c"; c.fill(); c.clip();
+      if (im[1]) { var r = Math.max(ps / im[1].width, ps / im[1].height); c.drawImage(im[1], px + (ps - im[1].width * r) / 2, py, im[1].width * r, im[1].height * r); }
+      c.restore(); c.strokeStyle = "#fff"; c.lineWidth = 4; c.beginPath(); c.arc(px + ps / 2, py + ps / 2, ps / 2, 0, Math.PI * 2); c.stroke();
+      var tx = px + ps + 40, tw = W - 96 - 40 - tx;
+      c.fillStyle = "#fff"; c.font = "800 60px " + SF; c.fillText(fit(c, p.name, tw), tx, py + 62);
+      c.fillStyle = "#bbbbbb"; c.font = "600 30px " + SF; c.fillText(fit(c, [bio.position, bio.height, p.year ? "Year " + p.year : ""].filter(Boolean).join(" · "), tw), tx, py + 110);
+      var lx = tx;
+      if (im[2]) { var k2 = 52 / Math.max(im[2].width, im[2].height); c.drawImage(im[2], lx, py + 132, im[2].width * k2, im[2].height * k2); lx += 66; }
+      c.fillStyle = "#fff"; c.font = "700 34px " + SF; var sch = fit(c, p.school || "", tw - 160); c.fillText(sch, lx, py + 170); lx += c.measureText(sch).width + 22;
+      if (im[3] && lx < W - 150) { var k3 = 46 / Math.max(im[3].width, im[3].height); c.drawImage(im[3], lx, py + 136, im[3].width * k3, im[3].height * k3); }
+      else if (p.level === "High School") { c.fillStyle = "#aaaab0"; c.font = "700 22px " + MONO; c.fillText("HIGH SCHOOL", lx, py + 168); }
+      if (p.committed) { c.fillStyle = "#aaaab0"; c.font = "700 22px " + MONO; c.fillText("COMMITTED", tx, py + 214); c.fillStyle = "#fff"; c.font = "700 28px " + SF; c.fillText(fit(c, p.committed, tw - 170), tx + 160, py + 215); }
+      // season averages
+      var y = 462;
+      c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText(((cur && cur.season) || "This season").toUpperCase() + " · PER GAME", 96, y);
+      var tiles = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["FG%", ["FG%"]], ["3P%", ["3P%"]], ["MIN", ["MIN"]]], tw2 = (W - 192 - 20) / 3;
+      tiles.forEach(function (t, i) {
+        var big = i < 3, bx = 96 + (i % 3) * (tw2 + 10), by = big ? y + 18 : y + 150, v = cur ? E.pick(cur.stats, t[1]) : "—";
+        v = v == null || v === "" || (!last && !big && String(v) === "0.0") ? "—" : v; // sheet players often have no minutes or attempts
+        c.fillStyle = big ? "#22222c" : "#1c1c25"; rr(c, bx, by, tw2, big ? 120 : 76, 18); c.fill();
+        c.fillStyle = "#aaaab0"; c.font = "700 22px " + MONO;
+        if (big) { c.fillText(t[0], bx + 22, by + 40); c.fillStyle = "#fff"; c.font = "800 60px " + SF; c.fillText(v, bx + 20, by + 104); }
+        else { c.fillText(t[0], bx + 22, by + 47); c.fillStyle = "#fff"; c.font = "700 36px " + SF; c.textAlign = "right"; c.fillText(v, bx + tw2 - 22, by + 51); c.textAlign = "left"; }
+      });
+      // last 5 games
+      y = 756;
+      c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText("LAST 5 GAMES", 96, y);
+      var games = recentGames();
+      if (!games.length) { c.fillStyle = "#777"; c.font = "500 28px " + SF; c.fillText("No games yet this season", 96, y + 50); }
+      games.forEach(function (g, i) {
+        var ry = y + 18 + i * 58;
+        if (i % 2 === 0) { c.fillStyle = "#1c1c25"; rr(c, 84, ry, W - 168, 54, 12); c.fill(); }
+        var d = new Date(g.date), ds = isNaN(d) ? "" : d.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
+        c.fillStyle = "#aaaab0"; c.font = "700 22px " + MONO; c.fillText(ds.toUpperCase(), 104, ry + 36);
+        c.fillStyle = "#fff"; c.font = "600 28px " + SF; c.fillText(fit(c, g.vs, 270), 222, ry + 37);
+        var won = /^W/.test(g.res); c.fillStyle = g.res ? (won ? "#3fbf6f" : "#e5484d") : "#aaaab0"; c.font = "700 26px " + SF; c.fillText(g.res, 506, ry + 37);
+        c.textAlign = "right"; c.fillStyle = "#fff"; c.font = "700 25px " + SF;
+        c.fillText((g.pts || "—") + " PTS  " + (g.reb || "—") + " REB  " + (g.ast || "—") + " AST", W - 104, ry + 37); c.textAlign = "left";
+      });
+      // career highs
+      y = 1088;
+      var highs = hi && hi.highs ? ["PTS", "REB", "AST", "3PM", "STL", "BLK"].map(function (l) { return hi.highs.filter(function (h) { return h.label === l && h.best; })[0]; }).filter(Boolean).slice(0, 4) : [];
+      if (highs.length) {
+        c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText("CAREER HIGHS", 96, y);
+        var hw = (W - 192 - 30) / 4;
+        highs.forEach(function (h, i) {
+          var bx = 96 + i * (hw + 10);
+          c.fillStyle = "#22222c"; rr(c, bx, y + 16, hw, 112, 18); c.fill();
+          c.fillStyle = "#aaaab0"; c.font = "700 22px " + MONO; c.fillText(fit(c, String(h.label).toUpperCase(), hw - 30), bx + 18, y + 50);
+          c.fillStyle = "#fff"; c.font = "800 50px " + SF; c.fillText(String(h.best.value), bx + 16, y + 108);
+        });
+      }
+      c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.textAlign = "center"; c.fillText("MOMENTOUS SPORTS PARTNERS", W / 2, H - 56); c.textAlign = "left";
+      return new Promise(function (ok) { cv.toBlob(function (b) { ok(b); }, "image/png"); });
+    });
+  }
+  function shareProfile(btn) {
+    btn.disabled = true; btn.classList.add("busy");
+    drawProfile().then(function (blob) {
+      btn.disabled = false; btn.classList.remove("busy");
+      var name = p.id + ".png", file = blob && window.File ? new File([blob], name, { type: "image/png" }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: p.name }).catch(function () {});
+      if (blob) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }
+    }, function () { btn.disabled = false; btn.classList.remove("busy"); });
+  }
   function render() {
     var last = stats && stats.rows.length ? stats.rows[stats.rows.length - 1] : null;
     var vitals = [["Position", bio.position], ["Height", bio.height], ["Weight", bio.weight], ["Hometown", bio.hometown], ["Year", p.year ? "Year " + p.year : ""]]
@@ -301,7 +403,7 @@
       '<section class="p-hero"' + (tm.color ? ' style="--team:#' + T.esc(tm.color) + '"' : "") + ">" +
         (tm.logo ? '<img class="gl-watermark" src="' + T.esc(tm.logo) + '" alt="">' : "") +
         '<div class="p-top"><div class="p-id">' + T.portrait(p.photo, p.name, "xl") + "<div>" +
-          '<div class="p-name"><h1>' + T.esc(p.name) + "</h1>" + followBell() + logBtn + "</div>" + (followMsg ? '<p class="follow-msg">' + T.esc(followMsg) + "</p>" : "") +
+          '<div class="p-name"><h1>' + T.esc(p.name) + "</h1>" + followBell() + (LOGVIEW ? "" : shareBtn()) + logBtn + "</div>" + (followMsg ? '<p class="follow-msg">' + T.esc(followMsg) + "</p>" : "") +
           '<div class="gl-team">' + (tm.logo ? '<img class="tl" src="' + T.esc(tm.logo) + '" alt="">' : "") + "<span>" + T.esc(p.school || "") + "</span>" +
             (cf && cf.logo ? '<img class="conf-logo big" src="' + T.esc(cf.logo) + '" alt="' + T.esc(cf.label) + '" title="' + T.esc(cf.label) + '">' : p.level === "High School" ? '<span class="conf-tag hs">High School</span>' : "") +
             (p.status ? '<span class="yr">' + T.esc(p.status) + "</span>" : "") + "</div>" +

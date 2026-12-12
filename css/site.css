@@ -1062,3 +1062,4 @@ header.site { view-transition-name: site-header; }
 body.tonight .notice:empty { display: none; }
 .tn-opp img { display: inline-block; }
 body.tonight .notice { font-size: .78rem; padding: 8px 12px; margin-bottom: 10px; }
+.share-profile.busy { opacity: .5; }
