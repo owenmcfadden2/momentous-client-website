@@ -126,6 +126,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   function set() { var h = document.querySelector("header.site"); if (h) document.documentElement.style.setProperty("--hdr", h.offsetHeight + "px"); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", set); else set();
   window.addEventListener("resize", set);
+  window.addEventListener("load", set);
+  // The bar grows once its search row and back arrow are added, so follow its real size
+  if (window.ResizeObserver) { var go = function () { var h = document.querySelector("header.site"); if (h) new ResizeObserver(set).observe(h); }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go(); }
 })();
 
 // Back arrow in the top bar (shown on phones and in the installed app, where there's no browser back button)
@@ -165,6 +168,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     ["halftime", "Half-time updates", "His line and the score at the half"],
     ["bighalf", "Big first half", "At the half, only when he has 15+ PTS or is on double-double pace"],
     ["close", "Close games", "Within 5 points in the last 4 minutes"],
+    ["clutch", "Clutch shots", "His basket ties it or takes the lead in the last 2 minutes or overtime"],
     ["final", "Full-game updates", "His line and the result when the game ends"],
     ["standout", "Standout games", "Only the big nights, once the game is final"],
     ["milestone", "Milestones", "Career marks, live during the game"],

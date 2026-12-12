@@ -1334,8 +1334,8 @@ a.lb-row:hover { background: #15151c; }
   .lb-stats > span { font-size: .84rem; }
   .lb-head .sort-btn { font-size: .58rem; letter-spacing: 0; }
 }
-@media (max-width: 760px) { .lb-head { position: static; padding-top: 4px; } }
-.lb-head { position: static !important; }
+
+
 
 /* Milestone rows: share icon centered in its circle */
 .rows .row > .ms-share, .rows.stack > .row > .ms-share { padding: 0 !important; }
@@ -1347,3 +1347,7 @@ a.lb-row:hover { background: #15151c; }
 }
 .lb-search { margin: 10px 0 4px; }
 .lb-search input { width: 100%; max-width: 420px; }
+
+/* Milestones leaderboard: the stat header stays pinned under the top bar while scrolling */
+#table.table-scroll:has(> .lb) { overflow: visible; }
+.lb-head { position: sticky !important; top: var(--hdr, 73px); z-index: 6; background: #0b0b0f; box-shadow: 0 1px 0 var(--line-2, #2a2a34); }

@@ -298,7 +298,7 @@
         return '<div class="row' + (cl ? " client" : "") + (dnp ? " dnp" : "") + '"><span class="name">' +
           (cl && !cl.hidden ? '<a href="player.html?id=' + encodeURIComponent(cl.slug) + '">' + esc(a.athlete.displayName) + "</a>" : esc(nm)) +
           (a.athlete.position && a.athlete.position.abbreviation ? " <small>" + esc(a.athlete.position.abbreviation) + "</small>" : "") + "</span>" +
-          (dnp ? '<span class="muted dnp-note">' + esc(a.reason || "DNP") + "</span>" : BOX_COLS.map(function (k) { var i = idx(k[0]); return '<span class="stat' + (k[0] === "PTS" ? " pts" : "") + '">' + esc(i >= 0 && a.stats[i] != null ? a.stats[i] : "—") + "</span>"; }).join("")) + "</div>";
+          (dnp ? '<span class="muted dnp-note">' + esc(a.reason || "DNP") + "</span>" : BOX_COLS.map(function (k) { var i = idx(k[0]); return '<span class="stat' + (k[0] === "PTS" ? " pts" : "") + '">' + esc(i >= 0 && a.stats[i] != null ? (k[0] === "MIN" && /^(--|-)?$/.test(String(a.stats[i])) ? "0" : a.stats[i]) : "—") + "</span>"; }).join("")) + "</div>";
       };
       var starters = ath.filter(function (a) { return a.starter; }), bench = ath.filter(function (a) { return !a.starter; });
       var h = function (t) { return '<div class="row head"><span>' + t + "</span>" + BOX_COLS.map(function (k) { return '<span class="stat">' + k[1] + "</span>"; }).join("") + "</div>"; };
@@ -356,7 +356,7 @@
               if (!a) continue;
               learnId(p, a.athlete.id);
               if (a.didNotPlay) { statusText = final ? "DNP" : "Yet to play"; break; }
-              if (a.stats && a.stats.length) { stats = labels.map(function (k) { var ix = (g.labels || []).indexOf(k); return ix >= 0 && a.stats[ix] != null ? a.stats[ix] : "—"; }); stats[PM] = pmMap && pmMap[a.athlete.id] != null ? (pmMap[a.athlete.id] > 0 ? "+" : "") + pmMap[a.athlete.id] : "—"; statusText = status; onCourt = !!(pmMap && pmMap.__on[a.athlete.id]); break; }
+              if (a.stats && a.stats.length) { stats = labels.map(function (k) { var ix = (g.labels || []).indexOf(k); return ix >= 0 && a.stats[ix] != null ? a.stats[ix] : "—"; }); if (/^(--|—|-)?$/.test(String(stats[0]))) stats[0] = "0"; /* checked in, no minute logged yet */ stats[PM] = pmMap && pmMap[a.athlete.id] != null ? (pmMap[a.athlete.id] > 0 ? "+" : "") + pmMap[a.athlete.id] : "—"; statusText = status; onCourt = !!(pmMap && pmMap.__on[a.athlete.id]); break; }
             }
             var opp = sides.filter(function (t) { return t !== side; })[0];
             return { p: p, game: e.id, status: statusText, stats: stats, onCourt: st.state === "in" && onCourt, opp: opp ? opp.team.location : "",

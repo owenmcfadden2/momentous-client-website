@@ -2,6 +2,7 @@
  * Phone alerts checker. Runs every 10 minutes from GitHub Actions.
  * Looks for things worth an alert and sends each one once to every phone that picked that type:
  *   tipoff     a client's game starts
+ *   clutch     a client's made shot in the last 2:00 of the 2nd half or OT that ties the game or takes the lead
  *   gameday    one morning alert (from 9 AM Pacific) listing every client who plays today, with tip
  *              times in each phone's own time zone
  *   halftime   his line and the score at the half
@@ -168,6 +169,36 @@ async function liveAlerts(day, data) {
     const sideOf = (teamId) => (c.competitors || []).find((t) => String(t.team.id) === String(teamId)) || {};
     const scoreLine = (teamId) => { const us = sideOf(teamId), them = (c.competitors || []).find((t) => t !== us) || {};
       return ((us.team && us.team.abbreviation) || "") + " " + (us.score || 0) + ", " + ((them.team && them.team.abbreviation) || "") + " " + (them.score || 0); };
+    // Clutch shots: a client's made basket or free throw in the last 2:00 of the 2nd half or any overtime
+    // that ties the game or puts his team ahead (it was tied or behind before the shot)
+    {
+      const homeId = String(((c.competitors || []).find((t) => t.homeAway === "home") || {}).team?.id || "");
+      let prevH = 0, prevA = 0;
+      for (const pl of sum.plays || []) {
+        const h = Number(pl.homeScore), aw = Number(pl.awayScore);
+        if (pl.scoringPlay && isFinite(h) && isFinite(aw)) {
+          const per = Number(pl.period && pl.period.number) || 0;
+          const mm = /^(\d+):(\d+)/.exec((pl.clock && pl.clock.displayValue) || ""), left = mm ? Number(mm[1]) * 60 + Number(mm[2]) : 999;
+          const shooter = String(((pl.participants || [])[0] || {}).athlete?.id || "");
+          const p = shooter && roster.find((x) => String(x.espnId) === shooter);
+          const fresh = !pl.wallclock || Date.now() - new Date(pl.wallclock).getTime() < 20 * 60 * 1000;
+          if (p && per >= 2 && left <= 120 && fresh) {
+            const home = String(pl.team && pl.team.id) === homeId;
+            const us = home ? h : aw, them = home ? aw : h, usB = home ? prevH : prevA, themB = home ? prevA : prevH;
+            if (us >= them && usB <= themB && !(us === them && usB === themB)) {
+              const side = sideOf(pl.team && pl.team.id), other = (c.competitors || []).find((t) => t !== side) || {};
+              const ab = (t) => (t.team && t.team.abbreviation) || "";
+              const what = us === them ? "ties it " + us + "-" + them : (usB === themB ? "puts " + ab(side) + " ahead " : "gives " + ab(side) + " the lead ") + us + "-" + them;
+              const perName = per === 2 ? "2nd half" : per === 3 ? "OT" : (per - 2) + "OT";
+              out.push({ key: `clutch:${e.id}:${pl.id}`, type: "clutch", player: p.id, title: "Clutch: " + p.name,
+                body: (pl.text || p.name + " scores") + ", " + what + " with " + ((pl.clock && pl.clock.displayValue) || "") + " left in " + perName + ". vs " + ((other.team && other.team.location) || "") + ".",
+                url: "index.html" });
+            }
+          }
+          prevH = h; prevA = aw;
+        }
+      }
+    }
     const tipSeen = new Set(), closeSeen = new Set();
     for (const tb of (sum.boxscore && sum.boxscore.players) || []) {
       for (const g of tb.statistics || []) for (const a of g.athletes || []) {
