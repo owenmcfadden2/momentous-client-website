@@ -107,10 +107,14 @@
     };
     var isHs = function (p) { return p.level === "High School"; };
     var college = list.filter(function (p) { return !isHs(p); }), hsList = list.filter(isHs);
-    var html = "";
+    // Phones hide the header row, so the sort options show as chips (tap again to flip)
+    var chips = [["name", "Name"], ["school", "School"]].concat(COLS.map(function (c) { return [c[0], c[0]]; }));
+    var html = '<div class="sort-chips" role="group" aria-label="Sort by"><small>Sort</small>' + chips.map(function (c) {
+      return '<button type="button" class="chip' + (state.sort === c[0] ? " on" : "") + '" data-sort="' + c[0] + '">' + c[1] + (state.sort === c[0] ? (state.dir > 0 ? " ↑" : " ↓") : "") + "</button>";
+    }).join("") + "</div>";
     if (college.length) html += '<div class="rows roster stack">' + head(false) + college.map(row).join("") + "</div>";
     if (hsList.length) html += '<h2 class="roster-sec">HS Players</h2><div class="rows roster stack">' + head(true) + hsList.map(row).join("") + "</div>";
-    document.getElementById("list").innerHTML = html || '<p class="empty">No players match these filters.</p>';
+    document.getElementById("list").innerHTML = college.length || hsList.length ? html : '<p class="empty">No players match these filters.</p>';
   }
 
   fillMenus();

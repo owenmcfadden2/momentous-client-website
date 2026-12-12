@@ -236,7 +236,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       var open = menu.hidden; menu.hidden = !open; btn.setAttribute("aria-expanded", open);
       if (open) { msg = ""; refresh(); }
     });
-    document.addEventListener("click", function (e) { if (!wrap.contains(e.target)) { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
+    document.addEventListener("click", function (e) { if (!wrap.contains(e.target) && !menu.contains(e.target)) { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
+    // On phones the menu opens from the bottom tab bar, so it lives outside the (blurred) top bar
+    if (window.matchMedia && matchMedia("(max-width: 760px)").matches) document.body.appendChild(menu);
     // Ticking a box saves right away (for a device that's already signed up)
     var saveTimer = null;
     menu.addEventListener("change", function (e) {
@@ -275,6 +277,43 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       }
     });
     current().then(function (s) { dot.hidden = !s; }, function () {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
+})();
+
+// Bottom tab bar on phones: thumb-reach tabs like an app (the top menu is hidden there)
+(function () {
+  var I = {
+    board: '<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>',
+    people: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.6"/>',
+    log: '<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+    bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
+  };
+  function svg(k) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + "</svg>"; }
+  function add() {
+    if (document.querySelector(".tabbar") || !document.querySelector("header.site")) return;
+    var path = location.pathname.split("/").pop() || "index.html", log = /view=log/.test(location.search);
+    var here = log || path === "gamelogs.html" ? "log" : path === "index.html" || path === "" ? "board" : path === "profiles.html" || path === "player.html" ? "people" : path === "hsgames.html" || path === "milestones.html" ? "more" : "";
+    var bar = document.createElement("nav"); bar.className = "tabbar"; bar.setAttribute("aria-label", "Tabs");
+    bar.innerHTML =
+      '<a href="index.html" data-t="board">' + svg("board") + "<span>Gameboard</span></a>" +
+      '<a href="profiles.html" data-t="people">' + svg("people") + "<span>Profiles</span></a>" +
+      '<a href="gamelogs.html" data-t="log">' + svg("log") + "<span>Game Logs</span></a>" +
+      '<button type="button" data-t="alerts">' + svg("bell") + "<span>Alerts</span></button>" +
+      '<button type="button" data-t="more">' + svg("more") + "<span>More</span></button>" +
+      '<div class="tabbar-more" hidden><a href="hsgames.html">HS Games</a><a href="milestones.html">Career Totals and Milestones</a></div>';
+    var cur = bar.querySelector('[data-t="' + here + '"]'); if (cur) cur.classList.add("on");
+    document.body.appendChild(bar);
+    var more = bar.querySelector(".tabbar-more");
+    bar.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-t]"); if (!b) return;
+      e.stopPropagation();
+      if (b.getAttribute("data-t") === "more") { more.hidden = !more.hidden; return; }
+      more.hidden = true;
+      var bell = document.querySelector(".alerts-btn"); if (bell) bell.click();
+    });
+    document.addEventListener("click", function (e) { if (!bar.contains(e.target)) more.hidden = true; });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
 })();

@@ -6,7 +6,7 @@
  * - Headshots and logos: served from the cache and refreshed in the background.
  * Bump VERSION to clear old caches.
  */
-var VERSION = "momentous-v2";
+var VERSION = "momentous-v3";
 var SHELL = ["./", "index.html", "profiles.html", "gamelogs.html", "hsgames.html", "milestones.html", "player.html", "career.html",
   "css/site.css", "js/common.js", "js/espn.js", "js/sheet.js", "assets/logo.png", "assets/icon.png", "assets/app/icon-192.png"];
 

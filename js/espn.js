@@ -1,22 +1,43 @@
 /*
  * ESPN loader. Uses ESPN's public JSON feeds, the same source as the
- * Gameboard. Results are cached in the browser for 30 minutes.
+ * Gameboard. Results are saved in the browser (see policy below) so pages open instantly.
  * If ESPN is unreachable, pages still render with the data file only.
  */
 (function () {
   var HOSTS = ["https://site.web.api.espn.com", "https://site.api.espn.com"];
   var PATH = "/apis/common/v3/sports/basketball/mens-college-basketball/athletes/";
-  var TTL = 30 * 60 * 1000;
-
-  function cacheGet(k) {
-    try { var v = JSON.parse(sessionStorage.getItem(k)); if (v && Date.now() - v.t < TTL) return v.d; } catch (e) {}
-    return null;
+  // Saved copies live in localStorage so the installed app opens instantly, even after it was closed.
+  // fresh: use the saved copy as is. keep: past fresh, show the saved copy right away and refresh it
+  // in the background for next time. Game logs are never shown stale (they change during games).
+  var MIN = 60 * 1000;
+  function policy(k) {
+    if (/\/gamelog/.test(k)) return { fresh: 5 * MIN, keep: 0 };
+    if (/\/schedule/.test(k)) return { fresh: 15 * MIN, keep: 60 * MIN };
+    if (/\/stats/.test(k)) return { fresh: 15 * MIN, keep: 12 * 60 * MIN };
+    return { fresh: 24 * 60 * MIN, keep: 14 * 24 * 60 * MIN }; // bios and the rest
   }
-  function cacheSet(k, d) { try { sessionStorage.setItem(k, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {} }
+  var store = (function () { try { localStorage.setItem("espn:t", "1"); localStorage.removeItem("espn:t"); return localStorage; } catch (e) { return sessionStorage; } })();
+  function cacheRead(k) { try { var v = JSON.parse(store.getItem(k)); if (v && v.t) return v; } catch (e) {} return null; }
+  function cacheGet(k) { var v = cacheRead(k); return v && Date.now() - v.t < policy(k).fresh ? v.d : null; }
+  function cacheStale(k) { var v = cacheRead(k), pl = policy(k); return v && pl.keep && Date.now() - v.t < pl.keep ? v.d : null; }
+  function evict() { // drop the oldest third of saved ESPN copies when storage is full
+    var items = [];
+    for (var i = 0; i < store.length; i++) { var k = store.key(i); if (k && /^espn(site)?:/.test(k) && k !== "espn:learnedIds") { var v = cacheRead(k); items.push([k, v ? v.t : 0]); } }
+    items.sort(function (a, b) { return a[1] - b[1]; }).slice(0, Math.ceil(items.length / 3) || 1).forEach(function (x) { store.removeItem(x[0]); });
+  }
+  function cacheSet(k, d) {
+    var s; try { s = JSON.stringify({ t: Date.now(), d: d }); } catch (e) { return; }
+    try { store.setItem(k, s); } catch (e) { evict(); try { store.setItem(k, s); } catch (e2) {} }
+  }
+  // Serve the saved copy now and fetch a new one quietly; returns null when there is nothing usable
+  function staleThen(key, refetch) { var old = cacheStale(key); if (old) { refetch().catch(function () {}); return Promise.resolve(old); } return null; }
 
   function getJSON(suffix) {
     var key = "espn:" + suffix, hit = cacheGet(key);
     if (hit) return Promise.resolve(hit);
+    var quick = staleThen(key, fetchIt); if (quick) return quick;
+    return fetchIt();
+    function fetchIt() { i = 0; return attempt(); }
     var i = 0;
     function attempt() {
       if (i >= HOSTS.length) return Promise.reject(new Error("ESPN unavailable"));
@@ -29,7 +50,6 @@
         return r.json();
       }).then(function (d) { cacheSet(key, d); return d; }, function () { clearTimeout(timer); return attempt(); });
     }
-    return attempt();
   }
 
   // Season averages, one row per season, oldest first.
@@ -123,8 +143,11 @@
   function siteJSON(path) {
     var key = "espnsite:" + path, hit = cacheGet(key);
     if (hit) return Promise.resolve(hit);
-    return fetch(SITE + path).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function (d) { if (path.indexOf("teams?") !== 0) cacheSet(key, d); return d; });
+    function fetchIt() {
+      return fetch(SITE + path).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (d) { if (path.indexOf("teams?") !== 0) cacheSet(key, d); return d; });
+    }
+    return staleThen(key, fetchIt) || fetchIt();
   }
   var ALIASES = { "Miami": ["Miami (FL)"], "Saint Mary's": ["Saint Mary's (CA)", "St. Mary's"], "UC San Diego": ["UCSD"], "Charleston": ["College of Charleston"], "UConn": ["Connecticut"], "Mississippi State": ["Mississippi St."], "San José State": ["San Jose State"] };
   var norm = function (s) { return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); };

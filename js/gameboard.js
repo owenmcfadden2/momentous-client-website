@@ -392,6 +392,24 @@
   }
 
 
+  // Last scores for a day, saved so the Gameboard opens instantly next time (players stored by id)
+  function saveDay(date, results) {
+    try {
+      var slim = JSON.stringify(results, function (k, v) { return k === "p" && v && v.slug ? { slug: v.slug } : v; });
+      localStorage.setItem("gb:" + date, slim);
+      var keys = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^gb:\d{4}/.test(k)) keys.push(k); }
+      keys.sort().slice(0, Math.max(0, keys.length - 3)).forEach(function (k) { localStorage.removeItem(k); });
+    } catch (e) {}
+  }
+  function savedDay(date) {
+    try {
+      var r = JSON.parse(localStorage.getItem("gb:" + date)); if (!Array.isArray(r)) return null;
+      var bySlug = {}; roster.forEach(function (p) { bySlug[p.slug] = p; });
+      var ok = true;
+      r.forEach(function (x) { (x.lines || []).forEach(function (l) { l.p = bySlug[l.p && l.p.slug]; if (!l.p) ok = false; }); });
+      return ok ? r : null;
+    } catch (e) { return null; }
+  }
   function apply(results) {
     games = results.map(function (x) { return x.game; });
     lines = [].concat.apply([], results.map(function (x) { return x.lines; }));
@@ -446,9 +464,11 @@
     $("dateLabel").textContent = new Date(date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
     $("mode").textContent = date === ARCH.date ? "Report archive" : "ESPN scoreboard";
     if (date === ARCH.date) { fromReport(); $("notice").innerHTML = manualNotice(addManual(date)); loading = false; render(); return; }
-    $("notice").textContent = "Checking the schedule…";
+    var saved = savedDay(date);
+    if (saved) { apply(saved); addManual(date); loading = false; render(); $("notice").textContent = "Updating scores…"; }
+    else $("notice").textContent = "Checking the schedule…";
     live(date).then(function (results) {
-      if (v !== version) return; apply(results);
+      if (v !== version) return; apply(results); saveDay(date, results);
       var espnGames = games.length, notes = addManual(date);
       $("notice").innerHTML = (espnGames ? (results.some(function (x) { return x.failed; }) ? "Some box scores are pending. " : "") : "") + manualNotice(notes);
     }, function () {
@@ -479,17 +499,45 @@
   $("date").onchange = loadDate;
   $("date").value = new URLSearchParams(location.search).get("date") || pacificDate();
   T.footer();
+  // Show the last saved scores right away, before the sheets and ESPN answer
+  (function () { var d = $("date").value, sv = d !== ARCH.date && savedDay(d); if (sv) { apply(sv); loading = false; render(); } })();
   // Sheet-fed clients (Washburn) load first so their lines are ready
   (window.SHEET ? window.SHEET.ready : Promise.resolve()).then(loadDate);
 
-  setInterval(function () {
-    if (document.hidden || loading || $("date").value !== pacificDate()) return;
-    var v = version;
-    live($("date").value).then(function (r) {
-      if (v !== version) return; apply(r);
+  // Pull fresh scores for the day on screen without clearing it
+  function refreshNow() {
+    var v = version, date = $("date").value;
+    return live(date).then(function (r) {
+      if (v !== version) return; apply(r); saveDay(date, r);
       var notes = addManual($("date").value);
       $("notice").innerHTML = (r.some(function (x) { return x.failed; }) ? "Some box scores are pending. " : "") + manualNotice(notes);
       render();
     }, function () { if (v === version) $("notice").textContent = "Refresh unavailable. Showing the last received update."; });
+  }
+  setInterval(function () {
+    if (document.hidden || loading || $("date").value !== pacificDate()) return;
+    refreshNow();
   }, 60000);
+
+  // Pull to refresh (phones): drag down from the top of the page
+  (function () {
+    var ind = document.createElement("div"); ind.className = "ptr"; ind.innerHTML = '<span class="ptr-spin"></span><span class="ptr-txt">Pull to refresh</span>';
+    document.body.appendChild(ind);
+    var y0 = null, dy = 0, busy = false, LIMIT = 70;
+    function show(h, txt) { ind.style.setProperty("--pull", Math.min(h, 90) + "px"); ind.classList.toggle("on", h > 6); if (txt) ind.querySelector(".ptr-txt").textContent = txt; }
+    document.addEventListener("touchstart", function (e) { if (busy || window.scrollY > 0 || e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+    document.addEventListener("touchmove", function (e) {
+      if (y0 == null) return;
+      dy = (e.touches[0].clientY - y0) * 0.5;
+      if (dy <= 0 || window.scrollY > 0) { show(0); return; }
+      show(dy, dy > LIMIT ? "Release to refresh" : "Pull to refresh");
+    }, { passive: true });
+    document.addEventListener("touchend", function () {
+      if (y0 == null) return; y0 = null;
+      if (dy > LIMIT && !busy) {
+        busy = true; ind.classList.add("busy"); show(56, "Refreshing…");
+        (loading ? Promise.resolve() : refreshNow()).then(function () {}, function () {}).then(function () { busy = false; ind.classList.remove("busy"); show(0); });
+      } else show(0);
+    });
+  })();
 })();
