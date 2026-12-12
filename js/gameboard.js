@@ -102,8 +102,41 @@
       : !games.length ? '<div class="empty-state"><b>' + (isToday ? "No games today" : "No client games on this date") + "</b><span>Use the arrows to check another day.</span></div>" : "";
     liveIds = {}; games.forEach(function (g) { var pre = g.teams.every(function (t) { return t.score === "—" || t.score === "" || t.score == null; }); if (g.status !== "Final" && !pre && !g.manual) liveIds[g.id] = 1; });
     shown = list;
+    if (SLIM) { paintTonight(list, emptyMsg); return; }
     if (!list.length) { $("leaderboard").innerHTML = emptyMsg; cardCache = {}; return; }
     paintCards(head, list);
+  }
+
+  // ---- Tonight page: one slim row per client, live first, built to glance at
+  var SLIM = document.body.classList.contains("tonight");
+  function paintTonight(list, emptyMsg) {
+    var live = 0, done = 0, next = null;
+    list.forEach(function (x) {
+      if (x.final) done++; else if (x.live || liveIds[x.game]) live++;
+      else { var g = games.filter(function (gg) { return gg.id === x.game; })[0], t = g && Date.parse(g.start || ""); if (t && (!next || t < next)) next = t; }
+    });
+    var sum = !list.length ? "" : [list.length + " client" + (list.length === 1 ? "" : "s"), live ? live + " live" : "", done ? done + " final" : "",
+      next ? "next tip " + new Date(next).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : ""].filter(Boolean).join(" · ");
+    $("tnSum").textContent = sum;
+    $("tnUpdated").textContent = loading ? "" : "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    if (!list.length) { $("leaderboard").innerHTML = emptyMsg; return; }
+    $("leaderboard").innerHTML = '<div class="tn-list">' + list.map(function (x) {
+      var flags = careerFlags(x), byCol = {}; flags.forEach(function (f) { byCol[f.col] = f; });
+      var isLive = !x.final && (x.live || liveIds[x.game]), played = points(x) >= 0;
+      var g = games.filter(function (gg) { return gg.id === x.game; })[0];
+      var right = x.final ? '<span class="tn-score ' + (x.final.won ? "won" : "lost") + '"><b>' + (x.final.won ? "W" : "L") + " " + esc(x.final.text) + "</b><small>Final</small></span>"
+        : x.live ? '<span class="tn-score live"><b>' + esc(x.live.us + "-" + x.live.them) + '</b><small><i></i>' + esc(x.live.detail.replace(/\s+-\s+/, " ")) + "</small></span>"
+        : '<span class="tn-score"><b class="tip">' + esc(g && g.start ? etTime(g.start).replace(/ [A-Z]{2,4}$/, "") : String(x.status).replace(/^Tips /, "")) + "</b><small>" + (isLive ? "Live" : "Tip") + "</small></span>";
+      var stat = function (k, label) { var f = byCol[k]; return "<span" + (f ? ' class="ch"' : "") + "><b>" + esc(x.stats[k] == null ? "—" : x.stats[k]) + "</b> " + label + (f ? " <em>CH</em>" : "") + "</span>"; };
+      var line = x.status === "DNP" ? '<span class="tn-dnp">Did not play</span>'
+        : played ? stat(1, "PTS") + stat(5, "REB") + stat(6, "AST") + (standout(x) ? '<span class="tn-so">Standout</span>' : "")
+        : '<span class="tn-wait">' + esc(isLive ? "Hasn't checked in yet" : x.status.indexOf("Final") === 0 ? x.status : "Stats at tip-off") + "</span>";
+      return '<a class="tn-row' + (isLive ? " is-live" : "") + '" href="' + (x.p.hidden ? "#" : "player.html?id=" + encodeURIComponent(x.p.slug)) + '">' +
+        T.portrait(x.p.face, x.p.name) +
+        '<span class="tn-mid"><span class="tn-name">' + esc(x.p.name) + "</span>" +
+        '<span class="tn-opp">' + (x.logo ? '<img src="' + esc(x.logo) + '" alt="" width="14" height="14" onerror="this.remove()">' : "") + esc(x.p.team) + " " + (x.site === "A" ? "at" : "vs") + " " + esc(oppName(x)) + "</span>" +
+        '<span class="tn-line">' + line + "</span></span>" + right + "</a>";
+    }).join("") + "</div>";
   }
 
   // ---- Player cards. Only cards whose numbers changed are redrawn, so live updates don't flicker
@@ -177,11 +210,11 @@
   function boxScore(g) {
     if (!g) return "";
     var head = function (body) { return '<section class="box-panel" aria-label="Box score"><div class="box-head"><h3>Box score</h3><button type="button" class="btn" id="boxClose">Close</button></div>' + body + "</section>"; };
-    if (g.manual) return head('<p class="empty">' + esc(g.manual) + " is not on ESPN, so there is no box score here." + (g.boxLink ? ' <a href="' + esc(g.boxLink) + '" target="_blank" rel="noopener">Open the school\'s box score</a>' : "") + "</p>");
+    if (g.manual) return head('<p class="empty">' + esc(g.manual) + " isn't covered by our live stats feed, so there is no box score here." + (g.boxLink ? ' <a href="' + esc(g.boxLink) + '" target="_blank" rel="noopener">Open the school\'s box score</a>' : "") + "</p>");
     var s = boxes[g.id], box = s && s.boxscore;
     if (!box || !box.players || !box.players.length) {
       var pre = g.teams.every(function (t) { return t.score === "—"; });
-      return head('<p class="empty">' + (pre ? "The box score posts once the game tips off." : g.id.indexOf("|") !== -1 ? "Box scores aren't saved for archived recap days." : "ESPN hasn't posted this box score yet.") + "</p>");
+      return head('<p class="empty">' + (pre ? "The box score posts once the game tips off." : g.id.indexOf("|") !== -1 ? "Box scores aren't saved for archived recap days." : "The box score hasn't posted yet.") + "</p>");
     }
     // Away first, like the scoreboard.
     var comp = ((s.header || {}).competitions || [])[0] || {};
@@ -287,7 +320,7 @@
         players.forEach(function (p) {
           var sl = window.SHEET && window.SHEET.lines[school] && window.SHEET.lines[school][date];
           var st = sl ? [sl.MIN, sl.PTS, sl.FG, sl["3PT"], sl.FT, sl.REB, sl.AST, sl.STL, sl.BLK, sl.TO, null] : [];
-          lines.push({ p: p, game: id, status: sl ? "Final" : played ? "Final, stats not on ESPN" : "Tips " + etTime(m.start), stats: st, opp: m.opp,
+          lines.push({ p: p, game: id, status: sl ? "Final" : played ? "Final, stats not in our feed" : "Tips " + etTime(m.start), stats: st, opp: m.opp,
             logo: teamLogo(school), final: played ? finalText(sc[0], sc[1]) : null, site: SITE[m.site] || "" });
         });
         // Sheet-fed schools (Washburn) already show their stats, so no "not on ESPN" note
@@ -298,7 +331,7 @@
   }
   function manualNotice(notes) {
     return notes.map(function (n) {
-      return esc(n.school) + (n.division ? " (" + esc(n.division) + ")" : "") + " is not on ESPN, so " + esc(n.names.join(" and ")) + "'s stats don't show here." +
+      return esc(n.school) + (n.division ? " (" + esc(n.division) + ")" : "") + " isn't covered by our live stats feed, so " + esc(n.names.join(" and ")) + "'s stats don't show here." +
         (n.box ? ' <a href="' + esc(n.box) + '" target="_blank" rel="noopener">Box score</a>' : "");
     }).join(" ");
   }
@@ -334,7 +367,7 @@
   var KIND = { "in": "IN", "out": "OUT", score: "", foul: "FOUL", to: "TOV" };
   function playLog(x) {
     if (!x.plays) {
-      var why = x.game.indexOf("manual|") === 0 ? "Play-by-play isn't available for this school on ESPN."
+      var why = x.game.indexOf("manual|") === 0 ? "Play-by-play isn't available for this school."
         : x.game.indexOf("|") !== -1 ? "This date comes from a saved recap that has box scores only, no play-by-play."
         : "Play-by-play starts once the game tips off.";
       return '<div class="plays"><p class="empty">' + esc(why) + "</p></div>";
@@ -508,7 +541,7 @@
     } catch (e) {}
     var v = ++version; loading = true; filter = ""; games = []; lines = []; render();
     $("dateLabel").textContent = new Date(date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-    $("mode").textContent = date === ARCH.date ? "Report archive" : "ESPN scoreboard";
+    $("mode").textContent = date === ARCH.date ? "Report archive" : "Live scoreboard";
     if (date === ARCH.date) { fromReport(); $("notice").innerHTML = manualNotice(addManual(date)); loading = false; render(); return; }
     var saved = savedDay(date);
     if (saved) { apply(saved); addManual(date); loading = false; render(); $("notice").textContent = "Updating scores…"; }
@@ -521,10 +554,10 @@
       if (v !== version) return;
       if (saved) {
         var when = savedAt ? new Date(savedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
-        $("notice").textContent = (navigator.onLine === false ? "You're offline. " : "Couldn't reach ESPN. ") + "Showing the scores saved" + (when ? " at " + when : "") + "."; return;
+        $("notice").textContent = (navigator.onLine === false ? "You're offline. " : "Couldn't reach the stats feed. ") + "Showing the scores saved" + (when ? " at " + when : "") + "."; return;
       }
       var notes = addManual(date);
-      $("notice").innerHTML = 'The ESPN feed is unavailable. <button id="retry">Retry</button>' + (ARCH.date ? ' <button id="archive">Open ' + esc(ARCH.date) + " recap</button>" : "") + " " + manualNotice(notes);
+      $("notice").innerHTML = 'The live stats feed is unavailable. <button id="retry">Retry</button>' + (ARCH.date ? ' <button id="archive">Open ' + esc(ARCH.date) + " recap</button>" : "") + " " + manualNotice(notes);
     }).then(function () { if (v === version) { loading = false; render(); } });
   }
 
@@ -669,6 +702,9 @@
       render();
     }, function () { if (v === version) $("notice").textContent = "Refresh unavailable. Showing the last received update."; });
   }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && !loading && $("date").value === pacificDate()) refreshNow();
+  });
   setInterval(function () {
     if (document.hidden || loading || $("date").value !== pacificDate()) return;
     refreshNow();

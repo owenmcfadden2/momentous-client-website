@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000000">
+  <title>Tonight · Momentous Sports Partners</title>
+  <link rel="icon" href="assets/app/favicon-32.png" sizes="32x32">
+  <link rel="icon" href="assets/app/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/app/apple-touch-icon.png">
+  <link rel="manifest" href="tonight.webmanifest" crossorigin="use-credentials">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Tonight">
+  <meta name="application-name" content="Tonight">
+  <link rel="stylesheet" href="css/site.css?v=110">
+</head>
+<body class="tonight">
+  <header class="site">
+    <a class="logo" href="index.html"><img src="assets/logo.png" alt="Momentous Sports Partners"></a>
+    <nav aria-label="Main"><a href="index.html">Gameboard</a><a href="profiles.html">Client Profiles</a><a href="gamelogs.html">Client Game Logs</a><a href="hsgames.html">HS Games</a><a href="milestones.html">Career Totals and Milestones</a></nav>
+  </header>
+  <main>
+    <div class="tn-head">
+      <div><h1>Tonight</h1><div class="dateline"><span id="dateLabel"></span></div></div>
+      <div class="tn-meta"><b id="tnSum"></b><small id="tnUpdated"></small></div>
+    </div>
+    <p class="tn-tip" id="tnTip" hidden>Tip: add this page to your home screen for one-tap access to tonight's games.</p>
+    <div class="notice" id="notice" role="status"></div>
+    <div id="leaderboard"></div>
+    <a class="tn-more" href="index.html">Open the full Gameboard ›</a>
+    <!-- parts of the Gameboard this page doesn't show -->
+    <div hidden><span id="mode"></span><input type="date" id="date"><div id="games"></div><div id="boxscore"></div><div id="standouts"></div><span id="counts"></span><button id="pdf" type="button"></button><button id="today" type="button"></button></div>
+  </main>
+  <div id="footer"></div>
+  <script>
+    // Suggest pinning it, unless it is already open from the home screen
+    if (!(matchMedia("(display-mode: standalone)").matches || navigator.standalone) && !localStorage.getItem("tnTipSeen")) { document.getElementById("tnTip").hidden = false; localStorage.setItem("tnTipSeen", "1"); }
+  </script>
+  <script src="data/players.js?v=110"></script>
+  <script src="data/manual-schedules.js?v=110"></script>
+  <script src="data/gameboard-archive.js?v=110"></script>
+  <script src="js/sheet.js?v=110"></script>
+  <script src="js/common.js?v=110"></script>
+  <script src="data/conferences.js?v=110"></script>
+  <script src="data/teams.js?v=110"></script>
+  <script src="js/espn.js?v=110"></script>
+  <script src="js/gameboard.js?v=110"></script>
+</body>
+</html>

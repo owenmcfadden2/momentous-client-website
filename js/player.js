@@ -151,7 +151,7 @@
   }
   function seasonGames(key) {
     var list = gameRows(key);
-    if (!list) return '<p class="empty">' + (logErr[key] ? "This season's games are unavailable from ESPN right now." : "Loading schedule…") + "</p>";
+    if (!list) return '<p class="empty">' + (logErr[key] ? "This season's games are unavailable right now." : "Loading schedule…") + "</p>";
     if (!list.length) return '<p class="empty">No games on the schedule yet.</p>';
     var head = '<div class="row head"><span>DATE</span><span>OPPONENT</span><span class="school">RESULT</span>' + GL.map(function (h) { return '<span class="stat">' + h[0] + "</span>"; }).join("") + "</div>";
     return '<div class="rows glog sg stack">' + head + list.map(function (g) {
@@ -229,7 +229,7 @@
   var isMajorMs = function (k, t) { return !!(window.MILESTONE_IS_MAJOR && window.MILESTONE_IS_MAJOR(k, t)); };
   function loadHighs() {
     if (hiStarted || !p.espnId) return; hiStarted = true;
-    E.highs(p.espnId).then(function (h) { hi = h; render(); }, function () { hiMsg = "Career highs are unavailable from ESPN right now."; render(); });
+    E.highs(p.espnId).then(function (h) { hi = h; render(); }, function () { hiMsg = "Career highs are unavailable right now."; render(); });
   }
   // ESPN's totals table has no games played column; take it from the per-game table
   function gpOf(r) {
@@ -238,7 +238,7 @@
     return m ? parseFloat(m.stats.GP) : NaN;
   }
   function careerBlock() {
-    if (!p.espnId) return '<p class="empty">Career totals and milestones come from ESPN, which doesn\'t carry this client yet.</p>';
+    if (!p.espnId) return '<p class="empty">Career totals and milestones aren\'t available for this client yet.</p>';
     var out = "", career = tot && tot.rows.length ? E.careerTotals(tot) : null;
     // Milestones: where he is against the next one, plus every one he's passed
     out += '<h3 class="cm-h">Milestones</h3>';
@@ -396,7 +396,7 @@
       render();
     }, function () {});
     E.stats(p.espnId).then(function (s) { stats = s; render(); }, function () { espnFailed = true; render(); });
-    E.totals(p.espnId).then(function (t) { tot = t || { rows: [], labels: [] }; if (careerOpen) render(); }, function () { totMsg = "Career totals are unavailable from ESPN right now."; if (careerOpen) render(); });
+    E.totals(p.espnId).then(function (t) { tot = t || { rows: [], labels: [] }; if (careerOpen) render(); }, function () { totMsg = "Career totals are unavailable right now."; if (careerOpen) render(); });
     if (careerOpen) loadHighs();
     if (location.hash === "#career") setTimeout(function () { var f = document.getElementById("careerFold"); if (f) f.scrollIntoView({ behavior: "smooth" }); }, 600);
     loadLog("");
@@ -410,7 +410,7 @@
       if (!season) { latestLog = g; if (g.seasons.length) logs[String(g.seasons[0].value)] = g; else if (latestKey) logs[latestKey] = g; }
       if (!season && g.seasons.length) glSeason = g.seasons[0].value;
       render();
-    }, function () { if (glSeason === season) { glMsg = "The game log is unavailable from ESPN right now."; if (latestKey) logErr[latestKey] = 1; render(); } });
+    }, function () { if (glSeason === season) { glMsg = "The game log is unavailable right now."; if (latestKey) logErr[latestKey] = 1; render(); } });
   }
 
 
@@ -431,7 +431,7 @@
         .catch(function () { return E.teamIdFor(p.school); });
     start.then(function (tid) { E.teamRecord(tid).then(function (r) { teamRec = r; render(); }, function () {}); return tid; })
       .then(E.schedule).then(function (s) { sched = s; render(); }, function () {
-      schedMsg = p.espnId ? "The schedule is unavailable from ESPN right now." : "ESPN does not carry this school's schedule.";
+      schedMsg = p.espnId ? "The schedule is unavailable right now." : "This school's schedule isn't available yet.";
       render();
     });
   })();

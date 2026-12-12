@@ -1,0 +1,16 @@
+{
+  "name": "Momentous Tonight",
+  "short_name": "Tonight",
+  "description": "Every Momentous client playing today, live scores first.",
+  "id": "./tonight",
+  "start_url": "./tonight.html?source=app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "assets/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

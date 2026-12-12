@@ -246,7 +246,7 @@ export function buildEmail({ week, birthdays, ms }) {
     '<p style="margin:0 0 8px;font-family:' + MONO + ';font-size:13px;color:#9a9a9a;line-height:1.5;">On pace: this season\'s per game average over this week\'s games gets there. Stretch: within ' + STRETCH + "x of that pace.</p>" + mrows +
     (notes.length ? '<p style="margin:28px 0 0;font-family:' + MONO + ';font-size:13px;color:#9a9a9a;line-height:1.5;">' + notes.map(esc).join("<br>") + "</p>" : "") +
     (SITE_URL ? '<p style="margin:28px 0 0;"><a href="' + esc(SITE_URL) + 'milestones.html" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#ffffff;color:#111111;font-family:' + MONO + ';font-size:14px;font-weight:700;text-decoration:none;">Open Career Totals and Milestones</a></p>' : "") +
-    '<p style="margin:32px 0 0;padding-top:16px;border-top:1px solid #353535;font-family:' + MONO + ';font-size:12px;color:#6a6a6a;">Stats from ESPN. Game dates in Eastern time. Sent every Monday at 6 AM Pacific.</p>' +
+    '<p style="margin:32px 0 0;padding-top:16px;border-top:1px solid #353535;font-family:' + MONO + ';font-size:12px;color:#6a6a6a;">Game dates in Eastern time. Sent every Monday at 6 AM Pacific.</p>' +
     "</td></tr></table></td></tr></table></body></html>";
 
   const text = [subject, "", "BIRTHDAYS", ...(birthdays.length ? birthdays.map((b) => pretty(b.day) + "  " + b.name + " (" + (b.school || "") + ")") : ["None this week."]), "",

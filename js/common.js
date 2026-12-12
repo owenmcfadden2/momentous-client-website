@@ -27,7 +27,7 @@
     var el = document.getElementById("footer");
     if (!el) return;
     el.outerHTML = '<footer class="site"><img src="assets/logo.png" alt="Momentous Sports Partners">' +
-      "<span>Stats from ESPN.</span></footer>";
+      "<span></span></footer>";
   };
 
   // Conference label and logo for a player ("HS Players" for high school clients)
@@ -296,7 +296,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   function add() {
     if (document.querySelector(".tabbar") || !document.querySelector("header.site")) return;
     var path = location.pathname.split("/").pop() || "index.html", log = /view=log/.test(location.search);
-    var here = log || path === "gamelogs.html" ? "log" : path === "index.html" || path === "" ? "board" : path === "profiles.html" || path === "player.html" ? "people" : path === "hsgames.html" || path === "milestones.html" ? "more" : "";
+    var here = log || path === "gamelogs.html" ? "log" : path === "index.html" || path === "" || path === "tonight.html" ? "board" : path === "profiles.html" || path === "player.html" ? "people" : path === "hsgames.html" || path === "milestones.html" ? "more" : "";
     var bar = document.createElement("nav"); bar.className = "tabbar"; bar.setAttribute("aria-label", "Tabs");
     bar.innerHTML =
       '<a href="index.html" data-t="board">' + svg("board") + "<span>Gameboard</span></a>" +
@@ -304,7 +304,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       '<a href="gamelogs.html" data-t="log">' + svg("log") + "<span>Game Logs</span></a>" +
       '<button type="button" data-t="alerts">' + svg("bell") + "<span>Alerts</span></button>" +
       '<button type="button" data-t="more">' + svg("more") + "<span>More</span></button>" +
-      '<div class="tabbar-more" hidden><a href="hsgames.html">HS Games</a><a href="milestones.html">Career Totals and Milestones</a></div>';
+      '<div class="tabbar-more" hidden><a href="tonight.html">Tonight</a><a href="hsgames.html">HS Games</a><a href="milestones.html">Career Totals and Milestones</a></div>';
     var cur = bar.querySelector('[data-t="' + here + '"]'); if (cur) cur.classList.add("on");
     document.body.appendChild(bar);
     var more = bar.querySelector(".tabbar-more");
@@ -330,4 +330,29 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   }
   window.addEventListener("online", set); window.addEventListener("offline", set);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", set); else set();
+})();
+
+// Keep your place: coming back to a list (back button, or from a player page) lands where you left it.
+// Pages build their lists after loading data, so the saved spot is restored once the page is tall enough.
+(function () {
+  if (!window.sessionStorage) return;
+  var key = "scroll:" + location.pathname + location.search;
+  try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+  function save() { try { sessionStorage.setItem(key, String(Math.round(window.scrollY))); } catch (e) {} }
+  window.addEventListener("pagehide", save);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) save(); });
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("a[href]")) save(); }, true);
+
+  var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+  var back = nav ? nav.type === "back_forward" : performance.navigation && performance.navigation.type === 2;
+  var fromPlayer = /\/player\.html/.test(document.referrer || "") && document.referrer.indexOf(location.origin) === 0;
+  var y = Number(sessionStorage.getItem(key) || 0);
+  if (!y || !(back || fromPlayer) || location.hash) return;
+  var stop = false, tries = 0;
+  ["touchstart", "wheel", "keydown"].forEach(function (ev) { window.addEventListener(ev, function () { stop = true; }, { once: true, passive: true }); });
+  (function tryIt() {
+    if (stop) return;
+    if (document.documentElement.scrollHeight >= y + window.innerHeight - 4 || tries > 60) { window.scrollTo(0, y); if (tries > 60 || Math.abs(window.scrollY - y) < 4) return; }
+    tries++; setTimeout(tryIt, 100);
+  })();
 })();

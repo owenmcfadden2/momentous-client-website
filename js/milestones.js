@@ -234,8 +234,8 @@
         KEYS.map(function (k) { var t = title(p, k); return '<span class="stat' + (k === state.sort ? " pts" : "") + '"' + (t ? ' title="' + T.esc(t) + '"' : "") + ">" + fmt(value(p, k)) + "</span>"; }).join("") + "</a>";
     }).join("") + "</div>";
     document.getElementById("viewNote").textContent = state.view === "totals"
-      ? "Career totals across every season on ESPN. FG, 3PM and FT are makes."
-      : "Best single game in each stat, from every game log on ESPN. Hover a number for the game.";
+      ? "Career totals across every college season. FG, 3PM and FT are makes."
+      : "Best single game in each stat, from every college game log. Hover a number for the game.";
     renderWatch(); renderRecent();
   }
 
@@ -263,7 +263,7 @@
         logsPending++;
         E.gamelog(p.espnId).then(function (gl) { logs[p.id] = (gl && gl.games) || []; }, function () {}).then(function () { logsPending--; soon(); });
         return (pc.teamId ? Promise.resolve(pc.teamId) : E.teamIdFor(p.school)).then(function (tid) { teamIds[p.id] = tid; return tid; }).then(window.MS.upcoming).then(function (g) {
-          games[p.id] = g; if (!g.length) why[p.name] = "no remaining games on the ESPN schedule"; soon();
+          games[p.id] = g; if (!g.length) why[p.name] = "no remaining games on the schedule"; soon();
         });
       }).catch(function (e) { why[p.name] = "projection error: " + (e && e.message); });
     }, function () { loadedTotals++; failed++; failedNames.push(p.name); });
