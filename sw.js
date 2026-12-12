@@ -6,7 +6,7 @@
  * - Headshots and logos: served from the cache and refreshed in the background.
  * Bump VERSION to clear old caches.
  */
-var VERSION = "momentous-v1";
+var VERSION = "momentous-v2";
 var SHELL = ["./", "index.html", "profiles.html", "gamelogs.html", "hsgames.html", "milestones.html", "player.html", "career.html",
   "css/site.css", "js/common.js", "js/espn.js", "js/sheet.js", "assets/logo.png", "assets/icon.png", "assets/app/icon-192.png"];
 
@@ -43,5 +43,24 @@ self.addEventListener("fetch", function (e) {
   }).catch(function () {
     return caches.match(req).then(function (hit) { return hit || caches.match(req, { ignoreSearch: true }); })
       .then(function (hit) { return hit || (req.mode === "navigate" ? caches.match("index.html") : undefined); });
+  }));
+});
+
+// ---- Phone alerts (Web Push). The payload is JSON: { title, body, url, tag, image }.
+self.addEventListener("push", function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: "Momentous", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Momentous", {
+    body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag,
+    icon: "assets/app/icon-192.png", badge: "assets/app/favicon-32.png", image: d.image || undefined,
+    data: { url: d.url || "index.html" }
+  }));
+});
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var url = new URL((e.notification.data && e.notification.data.url) || "index.html", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) { if ("focus" in list[i]) { list[i].navigate(url); return list[i].focus(); } }
+    return self.clients.openWindow(url);
   }));
 });

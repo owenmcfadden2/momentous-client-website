@@ -144,3 +144,75 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
 })();
+
+// Phone alerts: a bell in the top bar to turn Web Push alerts on or off, and send a test
+(function () {
+  var VAPID = "BO6TlkbeVb4jSIzoz3MFQWv7MF3EiLE9MpTX7bdQW4Tu7Ijnhd9Svze8ZdUEUb2u_6nKBgVXKny5PJzBIK4eviU";
+  var supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && location.protocol !== "file:";
+  var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+  var iOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  function key() { var s = VAPID.replace(/-/g, "+").replace(/_/g, "/"), b = atob(s + "===".slice((s.length + 3) % 4)), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  function api(path, method, body) {
+    return fetch("api/alerts/" + path, { method: method, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "The site didn't answer (" + r.status + ")."); return j; }); });
+  }
+  function reg() { return navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; }); }
+  function current() { return supported ? reg().then(function (r) { return r.pushManager.getSubscription(); }) : Promise.resolve(null); }
+  var BELL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+
+  function add() {
+    var h = document.querySelector("header.site"); if (!h || h.querySelector(".alerts")) return;
+    var wrap = document.createElement("div"); wrap.className = "alerts";
+    wrap.innerHTML = '<button type="button" class="alerts-btn" aria-label="Phone alerts" aria-expanded="false">' + BELL + '<i class="alerts-dot" hidden></i></button><div class="alerts-menu" hidden></div>';
+    var qs = h.querySelector(".qs"); if (qs) h.insertBefore(wrap, qs); else h.appendChild(wrap);
+    var btn = wrap.querySelector(".alerts-btn"), menu = wrap.querySelector(".alerts-menu"), dot = wrap.querySelector(".alerts-dot");
+    var msg = "";
+    function paint(sub) {
+      dot.hidden = !sub;
+      var html = '<b>Phone alerts</b>';
+      if (!supported) {
+        html += iOS && !standalone ? "<p>On iPhone, alerts work in the app. Tap Share, then Add to Home Screen, then open Momentous from your home screen and tap the bell there.</p>"
+          : "<p>This browser can't get alerts. Try the installed app on your phone, or Chrome or Edge.</p>";
+      } else if (Notification.permission === "denied") {
+        html += "<p>Alerts are blocked for this site. Allow notifications for Momentous in your phone's settings, then try again.</p>";
+      } else if (sub) {
+        html += '<p>Alerts are on for this device: standout games, milestones and birthdays.</p><button type="button" class="btn" data-a="test">Send a test alert</button><button type="button" class="btn ghost" data-a="off">Turn off alerts</button>';
+      } else {
+        html += '<p>Get an alert on this device for standout games, milestones and birthdays.</p><button type="button" class="btn" data-a="on">Turn on alerts</button>';
+      }
+      if (msg) html += '<p class="alerts-msg">' + msg + "</p>";
+      menu.innerHTML = html;
+    }
+    function refresh() { return current().then(paint, function () { paint(null); }); }
+    function say(m) { msg = m; return refresh(); }
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = menu.hidden; menu.hidden = !open; btn.setAttribute("aria-expanded", open);
+      if (open) { msg = ""; refresh(); }
+    });
+    document.addEventListener("click", function (e) { if (!wrap.contains(e.target)) { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
+    menu.addEventListener("click", function (e) {
+      var a = e.target.closest("[data-a]"); if (!a) return;
+      a.disabled = true;
+      var act = a.getAttribute("data-a");
+      if (act === "on") {
+        Notification.requestPermission().then(function (perm) {
+          if (perm !== "granted") throw new Error("Notifications weren't allowed.");
+          return reg().then(function (r) { return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key() }); });
+        }).then(function (sub) {
+          return api("subscribe", "POST", { subscription: sub.toJSON(), device: navigator.userAgent }).then(function () { return api("test", "POST", { endpoint: sub.endpoint }); });
+        }).then(function () { return say("You're set. A test alert is on its way."); }, function (err) { return say(err.message); });
+      } else if (act === "test") {
+        current().then(function (sub) { return api("test", "POST", { endpoint: sub.endpoint }); })
+          .then(function () { return say("Test alert sent. It should arrive in a few seconds."); }, function (err) { return say(err.message); });
+      } else if (act === "off") {
+        current().then(function (sub) {
+          if (!sub) return;
+          return api("subscribe", "DELETE", { endpoint: sub.endpoint }).catch(function () {}).then(function () { return sub.unsubscribe(); });
+        }).then(function () { return say("Alerts are off for this device."); }, function (err) { return say(err.message); });
+      }
+    });
+    current().then(function (s) { dot.hidden = !s; }, function () {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
+})();

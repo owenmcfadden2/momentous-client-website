@@ -1,0 +1,43 @@
+name: Phone alerts
+
+# Every 10 minutes: checks for standout games, milestones and birthdays and sends each new one
+# once to every phone that turned alerts on in the app. Run it by hand with "test" to send a test alert.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Just send a test alert to every phone"
+        type: boolean
+        default: false
+      dry_run:
+        description: "List the alerts it would send, without sending"
+        type: boolean
+        default: false
+      day:
+        description: "Game day to check, YYYY-MM-DD. Blank = tonight."
+        required: false
+
+concurrency:
+  group: push-alerts
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/push-alerts/push-alerts.mjs
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_KV_NAMESPACE_ID: ${{ secrets.CF_KV_NAMESPACE_ID }}
+          TEST: ${{ inputs.test && '1' || '' }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          DAY: ${{ inputs.day }}

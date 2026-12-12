@@ -1,3 +1,8 @@
 scripts/daily-email/daily-report.*
 scripts/daily-email/sent
 scripts/daily-email/node_modules/
+
+.secrets/
+scripts/push-alerts/node_modules/
+.dev.vars
+.wrangler/

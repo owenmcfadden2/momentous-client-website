@@ -29,6 +29,14 @@
     else if (/^(at|@)\s+/i.test(t)) { site = site || "away"; t = t.replace(/^(at|@)\s+/i, ""); }
     return { name: t, site: SITE[site] ? site : "home" };
   }
+  // Same Standout rule as the Gameboard and Client Game Logs
+  function pair(v) { var m = String(v == null ? "" : v).match(/^(\d+)-(\d+)$/); return m ? [+m[1], +m[2]] : [0, 0]; }
+  function standout(g) {
+    if (!g.played || g.dnp) return false;
+    var s = g.stats, fg = pair(s.FG), ft = pair(s.FT);
+    return num(s.PTS) + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + 0.35 * num(s.REB) + num(s.STL) + 0.7 * num(s.AST) + 0.7 * num(s.BLK) - num(s.TO) >= 10;
+  }
+  var soOnly = false;
   function result(g) {
     var m = String(g.score || "").match(/(\d+)-(\d+)/);
     if (g.result !== "W" && g.result !== "L") return "";
@@ -49,31 +57,47 @@
       '<button type="button" id="glNext" aria-label="Next player">›</button></div></div>';
     var html = '<div class="bar page-head"><div><h1>HS Games</h1><div class="dateline"><span>Schedules for our high school clients</span></div></div>' + picker + "</div>";
 
-    var tiles = [["GP", done.length], ["Record", w + l ? w + "-" + l : "—"], ["PPG", avg(lines, "PTS")], ["RPG", avg(lines, "REB")], ["APG", avg(lines, "AST")], ["SPG", avg(lines, "STL")]];
+    var so = lines.filter(standout);
+    var prof = p.id && !p.hidden ? "player.html?id=" + encodeURIComponent(p.id) : "";
+    var tiles = [["GP", done.length], ["Record", w + l ? w + "-" + l : "—"], ["PPG", avg(lines, "PTS")], ["RPG", avg(lines, "REB")], ["APG", avg(lines, "AST")], ["Standouts", so.length]];
     html += '<section class="gl-hero">' + (p.teamLogo ? '<img class="gl-watermark" src="' + esc(p.teamLogo) + '" alt="">' : "") +
-      '<div class="gl-id">' + T.portrait(p.photo || "", p.name, "lg") + "<div><h1>" + esc(p.name) + "</h1>" +
+      '<div class="gl-id">' + (prof ? '<a class="gl-face" href="' + prof + '" title="Open client profile">' + T.portrait(p.photo || "", p.name, "lg") + "</a>" : T.portrait(p.photo || "", p.name, "lg")) +
+        "<div><h1>" + (prof ? '<a class="gl-name" href="' + prof + '" title="Open client profile">' + esc(p.name) + "</a>" : esc(p.name)) + "</h1>" +
         '<div class="gl-team">' + (p.teamLogo ? '<img class="tl" src="' + esc(p.teamLogo) + '" alt="">' : "") + "<span>" + esc(p.school || "") + "</span>" +
           '<span class="yr">' + [p.position, p.height].filter(Boolean).map(esc).join(" · ") + "</span></div>" +
         (p.committed ? '<div class="gl-team hs-commit"><small>Committed</small>' + (cs && cs.logo ? '<img class="tl" src="' + esc(cs.logo) + '" alt="">' : "") + "<span>" + esc(p.committed) + "</span></div>" : "") +
-        '<a class="btn" href="player.html?id=' + encodeURIComponent(p.id) + '">Client profile</a>' +
       "</div></div>" +
       '<div class="gl-tiles">' + tiles.map(function (t) { return "<div><small>" + t[0] + "</small><b>" + esc(t[1]) + "</b></div>"; }).join("") + "</div></section>";
 
     var body = "", lastMonth = null;
     games.forEach(function (g) {
+      if (soOnly && !standout(g)) return;
       var o = opp(g), on = g.played, up = !on && !g.result && g.date >= today, mo = monthOf(g.date);
       // Type DNP in any stat cell on the sheet to mark a game he didn't play
-      var dnp = !!g.dnp;
-      body += '<div class="row' + (up ? " upcoming" : "") + (dnp ? " dnp" : "") + '"><span class="date">' + esc(fmtDate(g.date)) + "</span>" +
-        '<span class="opp"><span class="on"><span class="nm">' + esc(o.name) + ' <span class="hs-site">(' + SITE[o.site].charAt(0) + ")</span></span></span></span>" +
+      var dnp = !!g.dnp, s = standout(g);
+      body += '<div class="row' + (s ? " strong" : "") + (up ? " upcoming" : "") + (dnp ? " dnp" : "") + '"><span class="date">' + esc(fmtDate(g.date)) + "</span>" +
+        '<span class="opp"><span class="on"><span class="nm">' + esc(o.name) + "</span>" +
+          '<small><span class="site">' + SITE[o.site] + "</span></small></span></span>" +
         (dnp ? '<span class="dnp-cell" data-l="" style="grid-column: span ' + COLS.length + '"><span class="dnp-tag">DNP</span><span class="dnp-why">Did not play</span></span>' :
         COLS.map(function (k) { return '<span class="stat' + (k === "PTS" ? " pts" : "") + '">' + (on ? esc(g.stats[k] === "" ? "—" : g.stats[k]) : "") + "</span>"; }).join("")) +
         '<span class="res" data-l="RESULT">' + (result(g) || (up ? '<span class="muted">Upcoming</span>' : "")) + "</span></div>";
     });
     var head = '<div class="row head"><span>DATE</span><span>OPPONENT</span>' + COLS.map(function (k) { return '<span class="stat">' + k + "</span>"; }).join("") + '<span class="res">RESULT</span></div>';
-    html += '<section class="section"><div class="bar"><h2>Schedule</h2></div>' + (games.length
-      ? '<div class="table-scroll"><div class="rows gl hs stack">' + head + body + "</div></div>"
+    var filter = '<span class="dateline gl-key"><button type="button" class="so-filter" id="soFilter" aria-pressed="' + soOnly + '" title="' + (soOnly ? "Show every game" : "Show only standout games") + '"><i class="key-strong"></i>Standout games' + (soOnly ? " only" : "") + "</button></span>";
+    html += '<section class="section"><div class="bar"><h2>Game log</h2>' + (games.length ? filter : "") + "</div>" + (games.length
+      ? (soOnly && !body ? '<p class="empty">No standout games yet this season.</p>' : '<div class="table-scroll"><div class="rows gl hs stack">' + head + body + "</div></div>")
       : '<p class="empty">' + (p.statsSheet ? "Loading schedule..." : "Schedule coming soon.") + "</p>") + "</section>";
+
+    // Standout games as cards, like Client Game Logs
+    if (games.length) html += '<section class="section"><div class="bar"><h2>Standout games</h2><span class="dateline"><span>' + so.length + " this season</span></span></div>" + (so.length
+      ? '<div class="gl-cards">' + so.slice().reverse().map(function (g) {
+          var o = opp(g);
+          return '<article class="gl-card"><header><span>' + esc(fmtDate(g.date)) + " · " + SITE[o.site] + "</span>" + result(g) + "</header>" +
+            '<div class="gl-card-opp"><div><b>' + esc(o.name) + "</b></div></div>" +
+            '<div class="gl-card-line">' + ["PTS", "REB", "AST"].map(function (k) { return "<div><b>" + esc(g.stats[k] === "" ? "0" : g.stats[k]) + "</b><small>" + k + "</small></div>"; }).join("") + "</div>" +
+            '<div class="gl-card-shoot">' + ["FG", "3PT", "FT"].map(function (k) { return "<span><b>" + esc(g.stats[k] || "—") + "</b> " + k + "</span>"; }).join("") + "</div></article>";
+        }).join("") + "</div>"
+      : '<p class="empty">No standout games yet this season.</p>') + "</section>";
 
     main.innerHTML = html;
     document.title = p.name + " · HS Games · Momentous Sports Partners";
@@ -86,6 +110,7 @@
   }
   main.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
+    if (b.id === "soFilter") { soOnly = !soOnly; render(); return; }
     if (b.id === "glPrev") go(idx - 1);
     if (b.id === "glNext") go(idx + 1);
   });

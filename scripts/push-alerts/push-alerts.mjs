@@ -1,0 +1,236 @@
+/*
+ * Phone alerts checker. Runs every 10 minutes from GitHub Actions.
+ * Looks for things worth an alert and sends each one once to every signed-up phone:
+ *   standout   a client's game is final and the line clears the Standout bar (same rule as the site)
+ *   milestone  a client passes a career milestone, checked live during the game
+ *   birthday   a client's birthday, sent from 8 AM Pacific
+ * Phones sign up in the app (bell in the top bar); sign-ups live in Cloudflare KV.
+ * Each alert is remembered in KV ("sent:<key>") so it is never sent twice.
+ *
+ * Environment:
+ *   VAPID_PRIVATE_KEY   push signing key (GitHub secret)
+ *   CF_API_TOKEN        Cloudflare token with Workers KV Storage: Edit
+ *   CF_ACCOUNT_ID, CF_KV_NAMESPACE_ID
+ *   DAY=YYYY-MM-DD      check a different game day (default: tonight)
+ *   DRY_RUN=1           print the alerts instead of sending (and don't mark them sent)
+ *   TEST=1              send one test alert to every phone and stop
+ */
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { fileURLToPath } from "node:url";
+import { sendPush } from "../../lib/webpush.mjs";
+import { collect, gameDay } from "../daily-email/daily-email.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, "../..");
+const ESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/";
+const ATHLETE = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/mens-college-basketball/athletes/";
+const DRY = !!process.env.DRY_RUN;
+
+// ---------- site data
+function loadData() {
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  for (const f of ["data/players.js", "data/manual-schedules.js", "data/birthdays.js", "js/milestones-config.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
+  }
+  const w = ctx.window;
+  return { players: (w.PORTAL && w.PORTAL.players) || [], manual: w.MANUAL_SCHEDULES || {}, birthdays: w.BIRTHDAYS || [],
+    milestones: w.MILESTONES || {}, isMajor: w.MILESTONE_IS_MAJOR || (() => false) };
+}
+
+// ---------- Cloudflare KV over the REST API
+const KV = `https://api.cloudflare.com/client/v4/accounts/${process.env.CF_ACCOUNT_ID}/storage/kv/namespaces/${process.env.CF_KV_NAMESPACE_ID}`;
+const kvHeaders = () => ({ Authorization: "Bearer " + process.env.CF_API_TOKEN });
+async function kvList(prefix) {
+  const keys = []; let cursor = "";
+  do {
+    const r = await fetch(`${KV}/keys?prefix=${encodeURIComponent(prefix)}&limit=1000${cursor ? "&cursor=" + cursor : ""}`, { headers: kvHeaders() });
+    const j = await r.json();
+    if (!j.success) throw new Error("KV list failed: " + JSON.stringify(j.errors));
+    keys.push(...j.result.map((k) => k.name));
+    cursor = j.result_info && j.result_info.cursor;
+  } while (cursor);
+  return keys;
+}
+async function kvGet(key) {
+  const r = await fetch(`${KV}/values/${encodeURIComponent(key)}`, { headers: kvHeaders() });
+  return r.ok ? r.text() : null;
+}
+async function kvPut(key, value, ttl) {
+  const r = await fetch(`${KV}/values/${encodeURIComponent(key)}${ttl ? "?expiration_ttl=" + ttl : ""}`, { method: "PUT", headers: kvHeaders(), body: value });
+  if (!r.ok) throw new Error("KV put failed: " + r.status);
+}
+async function kvDelete(key) { await fetch(`${KV}/values/${encodeURIComponent(key)}`, { method: "DELETE", headers: kvHeaders() }); }
+
+// ---------- helpers
+async function getJSON(url) {
+  for (let i = 0; i < 3; i++) {
+    try { const r = await fetch(url, { signal: AbortSignal.timeout(15000) }); if (r.ok) return await r.json(); } catch (e) {}
+    await new Promise((res) => setTimeout(res, 1200 * (i + 1)));
+  }
+  throw new Error("ESPN unavailable: " + url);
+}
+const num = (v, made) => { if (v == null || v === "") return NaN; let s = String(v); if (made) s = s.split("-")[0]; return parseFloat(s); };
+const TRACKED = [["PTS", "PTS"], ["REB", "REB"], ["AST", "AST"], ["FG", "FG", true], ["3PM", "3PT", true], ["FT", "FT", true], ["STL", "STL"], ["BLK", "BLK"]];
+const tracked = (stats) => Object.fromEntries(TRACKED.map(([k, l, m]) => [k, num(stats && stats[l], m)]));
+const fmtN = (v) => Number(v).toLocaleString("en-US");
+const lineText = (s) => [["PTS", "PTS"], ["REB", "REB"], ["AST", "AST"]].map(([k, l]) => (s[k] ?? "0") + " " + l).join(", ") +
+  (s.STL && Number(s.STL) >= 3 ? ", " + s.STL + " STL" : "") + (s.BLK && Number(s.BLK) >= 3 ? ", " + s.BLK + " BLK" : "");
+const siteWord = (site) => (site === "A" ? "at " : "vs ");
+const slugOf = (p) => p.id;
+
+// ---------- 1. Standout games (final only, so the line can't change after the alert)
+function standoutAlerts(day, lines) {
+  const out = [];
+  for (const l of lines) {
+    if (!l.stats || !l.final) continue;
+    if (!isStandout(l.stats)) continue;
+    out.push({
+      key: `standout:${day}:${slugOf(l.p)}`, type: "standout",
+      title: "Standout: " + l.p.name,
+      body: lineText(l.stats) + " · " + (l.final.won ? "W " : "L ") + l.final.text + " " + siteWord(l.site) + l.opp,
+      url: "player.html?id=" + encodeURIComponent(l.p.id)
+    });
+  }
+  return out;
+}
+const pair = (v) => { const m = String(v ?? "").match(/^(\d+)-(\d+)$/); return m ? [Number(m[1]), Number(m[2])] : [0, 0]; };
+const n0 = (v) => { const x = parseFloat(v); return isNaN(x) ? 0 : x; };
+function isStandout(s) { // same rule as the site and the nightly email
+  if (!s || s.PTS === "" || s.PTS == null || isNaN(parseFloat(s.PTS))) return false;
+  const fg = pair(s.FG), ft = pair(s.FT);
+  return n0(s.PTS) + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + 0.35 * n0(s.REB) + n0(s.STL) + 0.7 * n0(s.AST) + 0.7 * n0(s.BLK) - n0(s.TO) >= 10;
+}
+
+// ---------- 2. Milestones, live: career before this game + this game's box score so far
+async function careerBefore(p, eventId) {
+  const st = await getJSON(ATHLETE + p.espnId + "/stats");
+  const cat = (st.categories || []).find((c) => c.name === "totals");
+  if (!cat) return null;
+  const labels = cat.labels || [];
+  const row = (s) => Object.fromEntries(labels.map((l, i) => [l, (s || [])[i]]));
+  const seasons = cat.statistics || [];
+  const career = cat.totals && cat.totals.length ? tracked(row(cat.totals)) : null;
+  const season = seasons.length ? tracked(row(seasons[seasons.length - 1].stats)) : null;
+  if (!career || !season) return null;
+  // This season from the game log (current), leaving out tonight's game
+  const gl = await getJSON(ATHLETE + p.espnId + "/gamelog");
+  const seen = new Set(), sum = Object.fromEntries(TRACKED.map(([k]) => [k, 0]));
+  for (const t of gl.seasonTypes || []) for (const c of t.categories || []) for (const e of c.events || []) {
+    if (seen.has(e.eventId) || String(e.eventId) === String(eventId)) continue;
+    seen.add(e.eventId);
+    const s = tracked(Object.fromEntries((gl.labels || []).map((l, i) => [l, (e.stats || [])[i]])));
+    for (const [k] of TRACKED) if (!isNaN(s[k])) sum[k] += s[k];
+  }
+  return Object.fromEntries(TRACKED.map(([k]) => [k, career[k] - season[k] + sum[k]]));
+}
+async function milestoneAlerts(day, data) {
+  const out = [];
+  const board = await getJSON(ESPN + "scoreboard?groups=50&limit=500&dates=" + day.replace(/-/g, ""));
+  const roster = data.players.filter((p) => p.espnId && !p.hidden && p.level !== "High School");
+  for (const e of board.events || []) {
+    const st = e.status && e.status.type; if (!st || st.state === "pre") continue;
+    let sum; try { sum = await getJSON(ESPN + "summary?event=" + e.id); } catch (err) { continue; }
+    const c = e.competitions[0];
+    for (const tb of (sum.boxscore && sum.boxscore.players) || []) {
+      for (const g of tb.statistics || []) for (const a of g.athletes || []) {
+        const p = roster.find((x) => String(x.espnId) === String(a.athlete.id));
+        if (!p || !a.stats || !a.stats.length) continue;
+        const tonight = tracked(Object.fromEntries((g.labels || []).map((l, i) => [l, a.stats[i]])));
+        if (!TRACKED.some(([k]) => tonight[k] > 0)) continue;
+        let before; try { before = await careerBefore(p, e.id); } catch (err) { console.log("Career for", p.name, "unavailable:", err.message); continue; }
+        if (!before) continue;
+        const opp = (c.competitors || []).find((t) => String(t.team.id) !== String(tb.team.id)) || {};
+        const when = st.state === "in" ? "Live, " + (st.shortDetail || "").replace(/\s+-\s+/, " ") : "Final";
+        for (const [k] of TRACKED) {
+          const b = before[k], after = b + (tonight[k] || 0);
+          if (isNaN(b)) continue;
+          for (const t of data.milestones[k] || []) {
+            if (b < t && after >= t) {
+              out.push({
+                key: `milestone:${p.id}:${k}:${t}`, type: "milestone",
+                title: (data.isMajor(k, t) ? "★ " : "") + p.name + ": " + fmtN(t) + " career " + k,
+                body: when + " " + (opp.homeAway === "home" ? "at " : "vs ") + ((opp.team && opp.team.location) || "") + ". " + fmtN(after) + " " + k + " for his career.",
+                url: "player.html?id=" + encodeURIComponent(p.id) + "#career"
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+// ---------- 3. Birthdays, from 8 AM Pacific
+function birthdayAlerts(data, now = new Date()) {
+  const pt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", hourCycle: "h23" }).formatToParts(now);
+  const get = (t) => Number(pt.find((x) => x.type === t).value);
+  if (get("hour") < 8 || get("hour") >= 21) return [];
+  return data.birthdays.filter((b) => b.month === get("month") && b.day === get("day")).map((b) => ({
+    key: `birthday:${get("year")}:${b.id || b.name}`, type: "birthday",
+    title: "Happy birthday, " + b.name + "!",
+    body: (b.school ? b.school + ". " : "") + "Today is his birthday.",
+    url: b.id ? "player.html?id=" + encodeURIComponent(b.id) : "index.html"
+  }));
+}
+
+// ---------- send
+async function subscribers() {
+  const keys = await kvList("sub:");
+  const subs = [];
+  for (const k of keys) { const v = await kvGet(k); if (v) try { subs.push({ key: k, ...JSON.parse(v) }); } catch (e) {} }
+  return subs;
+}
+async function deliver(alert, subs) {
+  let sent = 0;
+  for (const s of subs) {
+    if (alert.type && s.types && !s.types.includes(alert.type)) continue;
+    try {
+      const r = await sendPush(s.subscription, { title: alert.title, body: alert.body, url: alert.url, tag: alert.key }, { privateKey: process.env.VAPID_PRIVATE_KEY });
+      if (r.ok) sent++;
+      else if (r.gone) { console.log("Removing a phone that turned alerts off:", s.key); await kvDelete(s.key); }
+      else console.log("Push failed", r.status, r.text.slice(0, 160));
+    } catch (e) { console.log("Push error:", e.message); }
+  }
+  return sent;
+}
+
+async function main() {
+  const data = loadData();
+  const day = process.env.DAY || gameDay();
+  const needKV = !DRY || process.env.TEST;
+  // Until the secrets are added on GitHub, finish quietly instead of failing every 10 minutes
+  if (needKV && !(process.env.CF_API_TOKEN && process.env.CF_ACCOUNT_ID && process.env.CF_KV_NAMESPACE_ID)) { console.log("Alerts aren't set up yet: CF_API_TOKEN, CF_ACCOUNT_ID or CF_KV_NAMESPACE_ID is missing."); return; }
+  if (!DRY && !process.env.VAPID_PRIVATE_KEY) { console.log("Alerts aren't set up yet: VAPID_PRIVATE_KEY is missing."); return; }
+
+  if (process.env.TEST) {
+    const subs = await subscribers();
+    const n = DRY ? 0 : await deliver({ title: "Momentous test alert", body: "Phone alerts are working. Sent " + new Date().toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }) + " ET.", url: "index.html", key: "test" }, subs);
+    console.log(`Test alert sent to ${n} of ${subs.length} phone(s).`);
+    return;
+  }
+
+  const alerts = [];
+  const { lines } = await collect(day, data);
+  alerts.push(...standoutAlerts(day, lines));
+  alerts.push(...await milestoneAlerts(day, data));
+  alerts.push(...birthdayAlerts(data));
+  console.log(`Day ${day}: ${alerts.length} alert(s) found.`);
+
+  if (DRY) { for (const a of alerts) console.log(`[${a.type}] ${a.title} | ${a.body} | ${a.url}`); return; }
+  const fresh = [];
+  for (const a of alerts) if (!(await kvGet("sent:" + a.key))) fresh.push(a);
+  if (!fresh.length) { console.log("Nothing new to send."); return; }
+  const subs = await subscribers();
+  console.log(`${fresh.length} new alert(s), ${subs.length} phone(s).`);
+  for (const a of fresh) {
+    const n = await deliver(a, subs);
+    await kvPut("sent:" + a.key, new Date().toISOString(), 60 * 60 * 24 * 400);
+    console.log(`Sent to ${n}: ${a.title} | ${a.body}`);
+  }
+}
+
+main().catch((e) => { console.error(e.message); process.exit(1); });
