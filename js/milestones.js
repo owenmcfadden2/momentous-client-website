@@ -144,7 +144,7 @@
     document.getElementById("spot").innerHTML = big.length
       ? '<div class="ms-spot">' + big.map(function (x) {
           var g = x.pj.game;
-          return '<a class="ms-card" href="career.html?id=' + encodeURIComponent(x.p.id) + '">' +
+          return '<a class="ms-card" href="player.html?id=' + encodeURIComponent(x.p.id) + '#career">' +
             '<div class="ms-card-top">' + T.portrait(x.p.photo, x.p.name, "md") + '<div><b>' + T.esc(x.p.name) + "</b><small>" + school(x.p) + "</small></div></div>" +
             '<div class="ms-goal"><i aria-hidden="true">★</i>' + fmt(x.m.next) + "<span>" + T.esc(WORD[x.m.stat] || x.m.stat) + "</span></div>" +
             progress(x.m.total, x.m.next, x.live ? tonight[x.p.id].stats[x.m.stat] : null) +
@@ -156,7 +156,7 @@
       ? '<div class="rows watch proj-list stack"><div class="row head"><span></span><span>PLAYER</span><span>MILESTONE</span><span>WHERE HE IS</span><span>PROJECTED GAME</span></div>' +
         list.map(function (x) {
           var g = x.pj.game;
-          return '<a class="row' + (isMajor(x.m.stat, x.m.next) ? " major" : "") + '" href="career.html?id=' + encodeURIComponent(x.p.id) + '">' + T.portrait(x.p.photo, x.p.name) +
+          return '<a class="row' + (isMajor(x.m.stat, x.m.next) ? " major" : "") + '" href="player.html?id=' + encodeURIComponent(x.p.id) + '#career">' + T.portrait(x.p.photo, x.p.name) +
             '<span class="name">' + T.esc(x.p.name) + "<small>" + school(x.p) + "</small></span>" +
             '<span data-l="MILESTONE">' + badge(x.m.stat, x.m.next) + "</span>" +
             '<span data-l="WHERE HE IS">' + progress(x.m.total, x.m.next, x.live ? tonight[x.p.id].stats[x.m.stat] : null) + "</span>" +
@@ -198,7 +198,7 @@
           var g = x.g, st = g.tracked || E.tracked(g.stats), tm = teamByName(g.opp);
           var oppName = tm ? tm.short : g.opp, oppLogo = tm ? tm.logo : g.oppLogo, where = g.atVs === "@" ? "at" : (g.atVs || "vs");
           var day = new Date(g.date).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
-          return '<a class="row' + (isMajor(x.stat, x.t) ? " major" : "") + (x.g.tonight ? " tonight" : "") + '" href="career.html?id=' + encodeURIComponent(x.p.id) + '">' + T.portrait(x.p.photo, x.p.name) +
+          return '<a class="row' + (isMajor(x.stat, x.t) ? " major" : "") + (x.g.tonight ? " tonight" : "") + '" href="player.html?id=' + encodeURIComponent(x.p.id) + '#career">' + T.portrait(x.p.photo, x.p.name) +
             '<span class="name">' + T.esc(x.p.name) + "<small>" + school(x.p) + "</small></span>" +
             "<span>" + badge(x.stat, x.t) + "</span>" +
             '<span><span class="opp-l">' + (oppLogo ? '<img src="' + T.esc(oppLogo) + '" alt="" loading="lazy">' : "") + "<span>" + T.esc(where + " " + oppName) + "</span>" + "</span><small>" + (g.tonight ? (g.tonight.live ? liveDot + " " + T.esc(g.tonight.detail) : "Tonight · Final") : T.esc(day) + (g.result ? " · " + T.esc(g.result) + " " + T.esc(g.score || "") : "")) + "</small></span>" +
@@ -229,7 +229,7 @@
       return '<button type="button" class="stat sort-btn' + (k === state.sort ? " on" : "") + '" data-sort="' + k + '">' + k + (k === state.sort ? " ↓" : "") + "</button>";
     }).join("") + "</div>";
     document.getElementById("table").innerHTML = '<div class="rows mt stack">' + head + list.map(function (p) {
-      return '<a class="row" href="career.html?id=' + encodeURIComponent(p.id) + '">' + T.portrait(p.photo, p.name) +
+      return '<a class="row" href="player.html?id=' + encodeURIComponent(p.id) + '#career">' + T.portrait(p.photo, p.name) +
         '<span class="name">' + T.esc(p.name) + "</span>" + '<span class="school ms-school">' + school(p) + "</span>" +
         KEYS.map(function (k) { var t = title(p, k); return '<span class="stat' + (k === state.sort ? " pts" : "") + '"' + (t ? ' title="' + T.esc(t) + '"' : "") + ">" + fmt(value(p, k)) + "</span>"; }).join("") + "</a>";
     }).join("") + "</div>";

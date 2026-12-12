@@ -2,35 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#000000">
-  <title>Career · Momentous Sports Partners</title>
-  <link rel="icon" href="assets/app/favicon-32.png" sizes="32x32">
-  <link rel="icon" href="assets/app/icon-192.png" sizes="192x192">
-  <link rel="apple-touch-icon" href="assets/app/apple-touch-icon.png">
-  <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Momentous">
-  <meta name="application-name" content="Momentous">
-  <link rel="stylesheet" href="css/site.css?v=84">
+  <title>Momentous Sports Partners</title>
+  <!-- Career pages now live in each client profile, under Career and Milestones -->
+  <script>
+    (function () {
+      var id = new URLSearchParams(location.search).get("id");
+      location.replace(id ? "player.html?id=" + encodeURIComponent(id) + "#career" : "milestones.html");
+    })();
+  </script>
 </head>
-<body>
-  <header class="site">
-    <a class="logo" href="index.html"><img src="assets/logo.png" alt="Momentous Sports Partners"></a>
-    <nav aria-label="Main"><a href="index.html">Gameboard</a><a href="profiles.html">Client Profiles</a><a href="gamelogs.html">Client Game Logs</a><a href="hsgames.html">HS Games</a><a href="milestones.html" aria-current="page">Career Totals and Milestones</a></nav>
-  </header>
-  <main id="main"></main>
-  <div id="footer"></div>
-  <script src="data/players.js?v=84"></script>
-  <script src="js/common.js?v=84"></script>
-  <script src="data/conferences.js?v=84"></script>
-  <script src="data/teams.js?v=84"></script>
-  <script src="js/espn.js?v=84"></script>
-  <script src="js/milestones-config.js?v=84"></script>
-  <script src="js/milestones-lib.js?v=84"></script>
-  <script src="js/career.js?v=84"></script>
-</body>
+<body style="background:#000"></body>
 </html>

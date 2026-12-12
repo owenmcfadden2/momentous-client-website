@@ -177,6 +177,72 @@
     if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleSeason(r.getAttribute("data-season")); }
   });
 
+  // ---- Career and Milestones (moved here from the old per-player career page)
+  var tot = null, totMsg = "Loading career totals…", hi = null, hiMsg = "Loading career highs from every game log…", hiStarted = false;
+  var careerOpen = location.hash === "#career";
+  var CCOLS = ["GP", "PTS", "REB", "AST", "FG", "3PM", "FT", "STL", "BLK"];
+  var fmtLong = function (d) { var x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" }); };
+  var nf = function (v) { return isNaN(v) ? "—" : Number(v).toLocaleString("en-US"); };
+  var isMajorMs = function (k, t) { return !!(window.MILESTONE_IS_MAJOR && window.MILESTONE_IS_MAJOR(k, t)); };
+  function loadHighs() {
+    if (hiStarted || !p.espnId) return; hiStarted = true;
+    E.highs(p.espnId).then(function (h) { hi = h; render(); }, function () { hiMsg = "Career highs are unavailable from ESPN right now."; render(); });
+  }
+  // ESPN's totals table has no games played column; take it from the per-game table
+  function gpOf(r) {
+    var g = parseFloat(r.stats.GP); if (!isNaN(g)) return g;
+    var m = stats && stats.rows.filter(function (x) { return x.season === r.season && (!r.year || String(x.year) === String(r.year)); })[0];
+    return m ? parseFloat(m.stats.GP) : NaN;
+  }
+  function careerBlock() {
+    if (!p.espnId) return '<p class="empty">Career totals and milestones come from ESPN, which doesn\'t carry this client yet.</p>';
+    var out = "", career = tot && tot.rows.length ? E.careerTotals(tot) : null;
+    // Milestones: where he is against the next one, plus every one he's passed
+    out += '<h3 class="cm-h">Milestones</h3>';
+    if (career && window.MS) {
+      var lastRow = tot.rows[tot.rows.length - 1];
+      var ms = window.MS.analyze(career, lastRow ? E.tracked(lastRow.stats) : null);
+      out += '<div class="ms-grid">' + ms.map(function (m) {
+        var next = m.next ? '<span class="ms-badge' + (isMajorMs(m.stat, m.next) ? " major" : "") + '">' + (isMajorMs(m.stat, m.next) ? "<i>★</i>" : "") + nf(m.next) + " " + T.esc(m.stat) + "</span>" : '<span class="muted">All reached</span>';
+        var prog = m.next ? '<span class="ms-prog"><span class="ms-nums"><b>' + nf(m.total) + "</b> / " + nf(m.next) + '</span><span class="ms-bar"><i style="width:' + Math.max(2, Math.min(100, 100 * m.total / m.next)).toFixed(1) + '%"></i></span><small>' + nf(m.remaining) + " to go</small></span>"
+          : '<span class="ms-nums"><b>' + nf(m.total) + "</b></span>";
+        return '<div class="ms-cell' + (m.next && isMajorMs(m.stat, m.next) ? " major" : "") + '"><div class="ms-cell-h"><span class="ms-stat">' + T.esc(m.stat) + "</span>" + next + "</div>" + prog + "</div>";
+      }).join("") + '</div>';
+    } else out += '<p class="empty">' + T.esc(tot ? "No career totals yet." : totMsg) + "</p>";
+
+    // Career highs
+    out += '<h3 class="cm-h">Career highs</h3>';
+    if (hi && hi.highs.some(function (h) { return h.best; })) {
+      out += '<div class="hi-grid">' + hi.highs.filter(function (h) { return h.best; }).map(function (h) {
+        var b = h.best;
+        return '<div class="hi-cell" title="' + T.esc((b.atVs ? b.atVs + " " : "") + b.opp + ", " + fmtLong(b.date) + (b.result ? " · " + b.result + " " + b.score : "")) + '"><small>' + T.esc(h.label) + "</small><b>" + T.esc(b.value) + "</b>" +
+          '<span>' + T.esc((b.atVs ? b.atVs + " " : "") + b.opp) + "<br>" + T.esc(fmtLong(b.date).replace(/, \d{4}$/, "")) + "</span></div>";
+      }).join("") + "</div>";
+    } else out += '<p class="empty">' + T.esc(hi ? "No games logged yet." : hiMsg) + "</p>";
+
+    // Career totals by season
+    out += '<h3 class="cm-h">Career totals</h3>';
+    if (tot && tot.rows.length) {
+      var head = '<div class="row head"><span>SEASON</span><span>SCHOOL</span>' + CCOLS.map(function (c) { return '<span class="stat">' + c + "</span>"; }).join("") + "</div>";
+      var rows = tot.rows.slice().reverse().map(function (r) {
+        var t = E.tracked(r.stats); t.GP = gpOf(r);
+        var tm = E.teamOf(r, teamIdx, p.school);
+        return '<div class="row"><span>' + T.esc(r.season) + '</span><span class="school team-cell">' + (tm.logo ? '<img src="' + T.esc(tm.logo) + '" width="26" height="26" alt="" onerror="this.remove()">' : "") + "<span>" + T.esc(tm.name) + "</span></span>" +
+          CCOLS.map(function (c) { return '<span class="stat' + (c === "PTS" ? " pts" : "") + '">' + T.esc(nf(t[c])) + "</span>"; }).join("") + "</div>";
+      }).join("");
+      var gp = tot.rows.reduce(function (a, r) { return a + (gpOf(r) || 0); }, 0);
+      out += '<div class="table-scroll"><div class="rows totals stack" style="--cols:' + CCOLS.length + '">' + head + rows +
+        '<div class="row focus"><span>Career</span><span class="school"></span>' + CCOLS.map(function (c) { return '<span class="stat">' + T.esc(nf(c === "GP" ? gp : career[c])) + "</span>"; }).join("") + "</div></div></div>";
+    } else out += '<p class="empty">' + T.esc(tot ? "No season totals yet." : totMsg) + "</p>";
+    return out;
+  }
+  main.addEventListener("toggle", function (e) {
+    if (e.target.id !== "careerFold" || e.target.open === careerOpen) return;
+    careerOpen = e.target.open;
+    if (careerOpen) loadHighs();
+    render();
+  }, true);
+
   function render() {
     var last = stats && stats.rows.length ? stats.rows[stats.rows.length - 1] : null;
     var vitals = [["Position", bio.position], ["Height", bio.height], ["Weight", bio.weight], ["Hometown", bio.hometown], ["Year", p.year ? "Year " + p.year : ""]]
@@ -233,10 +299,14 @@
           (open ? '<div class="season-games">' + seasonGames(sn.key) + "</div>" : "");
       }).join("");
       html += section("Seasons", '<div class="history table-scroll"><div class="rows stack">' + head + rows + "</div></div>",
-        '<span class="dateline gl-key"><span><i class="key-strong"></i>Standout game</span><span>Click a season for its full schedule</span></span>');
+        '<span class="dateline gl-key"><span>Click a season for its full schedule</span></span>');
     } else if (p.espnId && !espnFailed) {
       html += section("Seasons", '<p class="empty">Loading seasons…</p>');
     }
+
+    // Career and Milestones dropdown
+    html += '<details class="section fold" id="careerFold"' + (careerOpen ? " open" : "") + '><summary class="bar"><div><h2>Career and Milestones</h2></div><span class="fold-icon" aria-hidden="true"></span></summary>' +
+      (careerOpen ? careerBlock() : "") + "</details>";
 
     // Comparison ledger: gold on the better number, ties plain
     if (p.comp && p.comp.rows && p.comp.rows.length) {
@@ -250,15 +320,6 @@
       html += section("Comparison", '<div class="ledger"><div class="row">' +
         '<span class="who">' + T.portrait(p.photo, p.name, "md") + T.esc(p.name) + "<small>" + T.esc(p.school || "") + "</small></span><span></span>" +
         '<span class="who">' + T.portrait(c.photo, c.name, "md") + T.esc(c.name) + "<small>" + T.esc(c.sub || "") + "</small></span></div>" + lr + "</div>");
-    }
-
-    // Resources
-    var res = (p.resources || []).slice();
-    if (p.espnId) res.push({ label: "ESPN player page", note: "Full game logs and splits", url: "https://www.espn.com/mens-college-basketball/player/_/id/" + p.espnId });
-    if (res.length) {
-      html += section("Resources", '<div class="links">' + res.map(function (r) {
-        return '<a href="' + T.esc(r.url || "#") + '" target="_blank" rel="noopener"><span>' + T.esc(r.label) + "<small>" + T.esc(r.note || "") + "</small></span><span>↗</span></a>";
-      }).join("") + "</div>");
     }
 
     main.innerHTML = html;
@@ -287,6 +348,8 @@
       render();
     }, function () {});
     E.stats(p.espnId).then(function (s) { stats = s; render(); }, function () { espnFailed = true; render(); });
+    E.totals(p.espnId).then(function (t) { tot = t || { rows: [], labels: [] }; if (careerOpen) render(); }, function () { totMsg = "Career totals are unavailable from ESPN right now."; if (careerOpen) render(); });
+    if (careerOpen) { loadHighs(); setTimeout(function () { var f = document.getElementById("careerFold"); if (f) f.scrollIntoView({ behavior: "smooth" }); }, 600); }
     loadLog("");
   }
 
