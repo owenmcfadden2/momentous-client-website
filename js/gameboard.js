@@ -42,6 +42,15 @@
     var keys = [teamName].concat(aliases[teamName] || []).map(norm);
     return [team.location, team.displayName, team.shortDisplayName].some(function (x) { return keys.indexOf(norm(x)) !== -1; });
   }
+  // "BC leads 54-43" / "GW leads 50-41" / "Tied 40-40": who is ahead, leader's score first
+  function liveLead(x) {
+    var L = x.live, a = Number(L.us), b = Number(L.them);
+    var us = L.usAb || x.p.team, them = L.themAb || oppName(x);
+    if (!isFinite(a) || !isFinite(b)) return { who: "", text: L.us + "-" + L.them, score: L.us + "-" + L.them, ahead: 0 };
+    if (a === b) return { who: "Tied", text: "Tied " + a + "-" + b, score: a + "-" + b, ahead: 0 };
+    var up = a > b;
+    return { who: (up ? us : them) + " leads", text: (up ? us : them) + " leads " + Math.max(a, b) + "-" + Math.min(a, b), score: Math.max(a, b) + "-" + Math.min(a, b), ahead: up ? 1 : -1 };
+  }
   function points(x) { return isFinite(parseFloat(x.stats[1])) ? Number(x.stats[1]) : -1; }
 
   function fromReport() {
@@ -94,7 +103,7 @@
     var n = filter ? 1 : games.length;
     $("counts").textContent = list.length + " player" + (list.length === 1 ? "" : "s") + " · " + n + " matchup" + (n === 1 ? "" : "s");
     var head = '<div class="row head"><span></span><span>PLAYER</span><span class="school">OPPONENT</span>' +
-      COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + '<span class="final">FINAL</span></div>';
+      COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + '<span class="final">SCORE</span></div>';
     loadHighs();
     $("standouts").innerHTML = standouts(list);
     var day = $("date").value, isToday = day === pacificDate();
@@ -125,7 +134,7 @@
       var isLive = !x.final && (x.live || liveIds[x.game]), played = points(x) >= 0;
       var g = games.filter(function (gg) { return gg.id === x.game; })[0];
       var right = x.final ? '<span class="tn-score ' + (x.final.won ? "won" : "lost") + '"><b>' + (x.final.won ? "W" : "L") + " " + esc(x.final.text) + "</b><small>Final</small></span>"
-        : x.live ? '<span class="tn-score live"><b>' + esc(x.live.us + "-" + x.live.them) + '</b><small><i></i>' + esc(x.live.detail.replace(/\s+-\s+/, " ")) + "</small></span>"
+        : x.live ? '<span class="tn-score live' + (liveLead(x).ahead > 0 ? " up" : liveLead(x).ahead < 0 ? " down" : "") + '"><em>' + esc(liveLead(x).who) + "</em><b>" + esc(liveLead(x).score) + '</b><small><i></i>' + esc(x.live.detail.replace(/\s+-\s+/, " ")) + "</small></span>"
         : '<span class="tn-score"><b class="tip">' + esc(g && g.start ? etTime(g.start).replace(/ [A-Z]{2,4}$/, "") : String(x.status).replace(/^Tips /, "")) + "</b><small>" + (isLive ? "Live" : "Tip") + "</small></span>";
       var stat = function (k, label) { var f = byCol[k]; return "<span" + (f ? ' class="ch"' : "") + "><b>" + esc(x.stats[k] == null ? "—" : x.stats[k]) + "</b> " + label + (f ? " <em>CH</em>" : "") + "</span>"; };
       var line = x.status === "DNP" ? '<span class="tn-dnp">Did not play</span>'
@@ -171,7 +180,7 @@
       return '<div class="row play-row' + (open ? " open" : "") + (strong ? " strong" : "") + '" role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' +
         T.portrait(x.p.face, x.p.name) +
         '<span class="name"><span class="nm">' + (x.p.hidden ? esc(x.p.name) : '<a href="player.html?id=' + encodeURIComponent(x.p.slug) + '">' + esc(x.p.name) + "</a>") + "</span>" +
-        "<small>" + (x.logo ? '<img class="tl" src="' + esc(x.logo) + '" width="16" height="16" alt="" onerror="this.remove()">' : "") + esc(x.p.team) + " · " + (x.live || liveIds[x.game] ? '<span class="live-badge"><i></i>Live</span>' : esc(x.status)) + "</small>" +
+        "<small>" + (x.logo ? '<img class="tl" src="' + esc(x.logo) + '" width="16" height="16" alt="" onerror="this.remove()">' : "") + '<span class="tm">' + esc(x.p.team) + '</span><span class="dot">·</span>' + (x.live || liveIds[x.game] ? '<span class="live-badge"><i></i>Live</span>' : '<span class="st">' + esc(x.status) + "</span>") + "</small>" +
         (strong ? '<span class="row-tags"><span class="pill so">Standout</span></span>' : "") +
         "</span>" +
         (function () { var oi = oppInfo(oppName(x)); return '<span class="school opp-cell"><span class="opp-nm" title="' + esc(oppName(x)) + '">' + (oi && oi.logo ? '<img class="ol" src="' + esc(oi.logo) + '" alt="" loading="lazy">' : "") + esc(oppName(x)) + "</span>" + "<small>" +
@@ -184,7 +193,7 @@
             esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + (f ? '<sup class="ch-mark">' + (f.tie ? "=" : "CH") + "</sup>" : "") + "</span>";
         }).join("")) +
         '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : x.live ? " is-live" : "") + '" data-l="' + (x.final ? "FINAL" : x.live ? "LIVE" : "") + '">' + (x.final ? '<b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text)
-          : x.live ? '<span class="live-score" title="Live"><i></i><span><b>' + esc(x.live.us + "-" + x.live.them) + "</b><small>" + esc(x.live.detail.replace(/\s+-\s+/, " ")) + "</small></span></span>" : "") + "</span>" +
+          : x.live ? '<span class="live-score' + (liveLead(x).ahead > 0 ? " up" : liveLead(x).ahead < 0 ? " down" : "") + '" title="Live"><i></i><span><b>' + esc(liveLead(x).score) + "</b><small>" + esc((liveLead(x).who ? liveLead(x).who + " · " : "") + x.live.detail.replace(/\s+-\s+/, " ")) + "</small></span></span>" : "") + "</span>" +
         '<button type="button" class="card-share" data-l="" data-share="' + esc(key) + '" aria-label="Share ' + esc(x.p.name) + '\'s line" title="Share">' + SHARE_ICON + "</button>" +
         "</div>" + (open ? playLog(x) : "");
   }
@@ -294,7 +303,7 @@
             return { p: p, game: e.id, status: statusText, stats: stats, opp: opp ? opp.team.location : "",
               logo: side.team.logo || teamLogo(p.team),
               final: final && opp ? finalText(side.score, opp.score) : null,
-              live: st.state === "in" && opp ? { us: side.score, them: opp.score, detail: st.shortDetail || "" } : null,
+              live: st.state === "in" && opp ? { us: side.score, them: opp.score, detail: st.shortDetail || "", usAb: side.team.abbreviation || "", themAb: opp.team.abbreviation || "" } : null,
               site: c.neutralSite ? "N" : side.homeAway === "home" ? "H" : "A",
               plays: playsFor(plays, p, side, pre), ourHome: side.homeAway === "home" };
           }) };
@@ -567,7 +576,11 @@
       if (!src) return ok(null);
       var im = new Image(); im.crossOrigin = "anonymous";
       im.onload = function () { ok(im); }; im.onerror = function () { ok(null); };
-      im.src = src; setTimeout(function () { ok(null); }, 4000);
+      // Logos from other sites need a fresh copy sent with permission to draw (a copy the page already
+      // showed can't go into a picture), so ask for it with a marker that skips the saved one
+      var u; try { u = new URL(src, location.href); } catch (e) { u = null; }
+      if (u && u.origin !== location.origin) { u.searchParams.set("share", "1"); src = u.href; }
+      im.src = src; setTimeout(function () { ok(null); }, 6000);
     });
   }
   function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
@@ -611,7 +624,7 @@
       c.fillStyle = "#fff"; c.font = "700 34px " + SF; c.fillText(fit(c, oppName(x) + (x.site ? " (" + x.site + ")" : ""), 520), 126, my + 186);
       c.textAlign = "right";
       if (x.final) { c.fillStyle = x.final.won ? "#3fbf6f" : "#e5484d"; c.font = "800 64px " + SF; c.fillText((x.final.won ? "W " : "L ") + x.final.text, W - 126, my + 100); c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText("FINAL", W - 126, my + 140); }
-      else if (x.live) { c.fillStyle = "#fff"; c.font = "800 64px " + SF; c.fillText(x.live.us + "-" + x.live.them, W - 126, my + 100); c.fillStyle = "#e5484d"; c.font = "700 24px " + MONO; c.fillText("● LIVE  " + String(x.live.detail).replace(/\s+-\s+/, " ").toUpperCase(), W - 126, my + 140); }
+      else if (x.live) { c.fillStyle = "#fff"; c.font = "800 64px " + SF; c.fillText(liveLead(x).score, W - 126, my + 100); c.fillStyle = "#fff"; c.font = "700 26px " + SF; c.fillText(liveLead(x).who, W - 126, my + 46); c.font = "800 64px " + SF; c.fillStyle = "#e5484d"; c.font = "700 24px " + MONO; c.fillText("● LIVE  " + String(x.live.detail).replace(/\s+-\s+/, " ").toUpperCase(), W - 126, my + 140); }
       else { c.fillStyle = "#fff"; c.font = "700 34px " + SF; c.fillText(fit(c, x.status, 360), W - 126, my + 100); }
       c.textAlign = "left";
       // stats
@@ -642,7 +655,7 @@
   }
   function shareCard(key, btn) {
     var x = shown.filter(function (l) { return l.p.slug + "@" + l.game === key; })[0]; if (!x) return;
-    var line = x.p.name + (x.final ? " (" + (x.final.won ? "W " : "L ") + x.final.text + ")" : x.live ? " (live " + x.live.us + "-" + x.live.them + ")" : "") + ": " +
+    var line = x.p.name + (x.final ? " (" + (x.final.won ? "W " : "L ") + x.final.text + ")" : x.live ? " (live, " + liveLead(x).text + ")" : "") + ": " +
       [["PTS", 1], ["REB", 5], ["AST", 6]].map(function (k) { return (x.stats[k[1]] == null ? "—" : x.stats[k[1]]) + " " + k[0]; }).join(", ") + " vs " + oppName(x);
     btn.classList.add("busy");
     drawCard(x).then(function (blob) {

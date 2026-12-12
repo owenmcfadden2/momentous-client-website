@@ -6,7 +6,7 @@
  * - Headshots and logos: served from the cache and refreshed in the background.
  * Bump VERSION to clear old caches.
  */
-var VERSION = "momentous-v5";
+var VERSION = "momentous-v6";
 var SHELL = ["./", "index.html", "tonight.html", "profiles.html", "gamelogs.html", "hsgames.html", "milestones.html", "player.html", "career.html",
   "css/site.css", "js/common.js", "js/espn.js", "js/sheet.js", "js/gameboard.js", "js/roster.js", "js/player.js", "js/gamelogs.js",
   "js/hsgames.js", "js/milestones.js", "js/milestones-lib.js", "js/milestones-config.js",
@@ -27,7 +27,8 @@ self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return;
   var url = new URL(req.url), same = url.origin === location.origin;
-  var isImage = req.destination === "image" && (same || IMAGE_HOSTS.indexOf(url.hostname) !== -1);
+  // Pictures drawn into share images ask with permission (mode "cors"): those go straight to the network
+  var isImage = req.destination === "image" && req.mode !== "cors" && (same || IMAGE_HOSTS.indexOf(url.hostname) !== -1);
   if (isImage) {
     // Cache first, refresh in the background
     e.respondWith(caches.open(VERSION).then(function (c) {

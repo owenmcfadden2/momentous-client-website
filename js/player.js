@@ -295,7 +295,11 @@
       if (!src) return ok(null);
       var im = new Image(); im.crossOrigin = "anonymous";
       im.onload = function () { ok(im); }; im.onerror = function () { ok(null); };
-      im.src = src; setTimeout(function () { ok(null); }, 4000);
+      // Logos from other sites need a fresh copy sent with permission to draw (a copy the page already
+      // showed can't go into a picture), so ask for it with a marker that skips the saved one
+      var u; try { u = new URL(src, location.href); } catch (e) { u = null; }
+      if (u && u.origin !== location.origin) { u.searchParams.set("share", "1"); src = u.href; }
+      im.src = src; setTimeout(function () { ok(null); }, 6000);
     });
   }
   function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }

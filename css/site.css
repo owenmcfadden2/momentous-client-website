@@ -1063,3 +1063,26 @@ body.tonight .notice:empty { display: none; }
 .tn-opp img { display: inline-block; }
 body.tonight .notice { font-size: .78rem; padding: 8px 12px; margin-bottom: 10px; }
 .share-profile.busy { opacity: .5; }
+
+/* Live score says who leads: green when our client's team is ahead, red when behind */
+.live-score.up b, .tn-score.live.up b, .tn-score.live.up em { color: #3fbf6f; }
+.live-score.down b, .tn-score.live.down b, .tn-score.live.down em { color: #ff6b70; }
+.tn-score em { font: 700 .62rem var(--mono); font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: var(--soft); white-space: nowrap; }
+@media (max-width: 640px) { .gb.stack > .play-row > .final .live-score b { font-size: 1.15rem; } }
+
+/* Gameboard Score column (laptop): room for the score, leader and clock, lined up under SCORE */
+@media (min-width: 641px) {
+  .gb .row { grid-template-columns: 60px minmax(0, 1.8fr) minmax(0, 1.6fr) repeat(11, minmax(0, .52fr)) minmax(150px, 1.25fr); }
+  .gb .final { overflow: visible; }
+  .gb .final .live-score { gap: 9px; align-items: center; }
+  .gb .final .live-score b { font-size: 1.05rem; font-weight: 800; }
+  .gb .final .live-score small { color: var(--soft); letter-spacing: .02em; }
+}
+
+/* Under the player name: a long school name shortens, the Live tag always shows */
+.gb .name small { display: flex !important; align-items: center; gap: 5px; min-width: 0; }
+.gb .name small img.tl { flex: none; margin-right: 1px; }
+.gb .name small .tm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gb .name small .dot { flex: none; }
+.gb .name small .live-badge { flex: none; }
+.gb .name small .st { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
