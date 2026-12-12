@@ -39,7 +39,7 @@
 
   function render() {
     var p = PLAYERS[idx], games = ((window.SHEET && window.SHEET.games[p.id]) || []).slice().sort(function (a, b) { return a.date.localeCompare(b.date); });
-    var done = games.filter(function (g) { return g.played || g.result; }), today = new Date().toISOString().slice(0, 10);
+    var done = games.filter(function (g) { return g.played || g.result || g.dnp; }), today = new Date().toISOString().slice(0, 10);
     var w = games.filter(function (g) { return g.result === "W"; }).length, l = games.filter(function (g) { return g.result === "L"; }).length;
     var lines = games.filter(function (g) { return g.played; });
     var cs = p.committed ? college(p.committed) : null;
@@ -62,10 +62,13 @@
     var body = "", lastMonth = null;
     games.forEach(function (g) {
       var o = opp(g), on = g.played, up = !on && !g.result && g.date >= today, mo = monthOf(g.date);
-      body += '<div class="row' + (up ? " upcoming" : "") + '"><span class="date">' + esc(fmtDate(g.date)) + "</span>" +
+      // Type DNP in any stat cell on the sheet to mark a game he didn't play
+      var dnp = !!g.dnp;
+      body += '<div class="row' + (up ? " upcoming" : "") + (dnp ? " dnp" : "") + '"><span class="date">' + esc(fmtDate(g.date)) + "</span>" +
         '<span class="opp"><span class="on"><span class="nm">' + esc(o.name) + ' <span class="hs-site">(' + SITE[o.site].charAt(0) + ")</span></span></span></span>" +
-        COLS.map(function (k) { return '<span class="stat' + (k === "PTS" ? " pts" : "") + '">' + (on ? esc(g.stats[k] === "" ? "—" : g.stats[k]) : "") + "</span>"; }).join("") +
-        '<span class="res">' + (result(g) || (up ? '<span class="muted">Upcoming</span>' : "")) + "</span></div>";
+        (dnp ? '<span class="dnp-cell" data-l="" style="grid-column: span ' + COLS.length + '"><span class="dnp-tag">DNP</span><span class="dnp-why">Did not play</span></span>' :
+        COLS.map(function (k) { return '<span class="stat' + (k === "PTS" ? " pts" : "") + '">' + (on ? esc(g.stats[k] === "" ? "—" : g.stats[k]) : "") + "</span>"; }).join("")) +
+        '<span class="res" data-l="RESULT">' + (result(g) || (up ? '<span class="muted">Upcoming</span>' : "")) + "</span></div>";
     });
     var head = '<div class="row head"><span>DATE</span><span>OPPONENT</span>' + COLS.map(function (k) { return '<span class="stat">' + k + "</span>"; }).join("") + '<span class="res">RESULT</span></div>';
     html += '<section class="section"><div class="bar"><h2>Schedule</h2></div>' + (games.length

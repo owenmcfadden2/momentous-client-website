@@ -143,6 +143,7 @@
   }
   function monthOf(d) { return isDate(d) ? new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "long" }) : ""; }
 
+  var soOnly = false;
   function render() {
     var l = LOGS[idx], p = l.p || {}, rows = rowsFor(l);
     var today = new Date().toISOString().slice(0, 10);
@@ -158,13 +159,13 @@
 
     // Hero: photo, name, school and conference, then the season at a glance
     var tiles = [["GP", done.length], ["Record", w + lo ? w + "-" + lo : "—"], ["PPG", avg(done, 4)], ["RPG", avg(done, 8)], ["APG", avg(done, 9)], ["Standouts", so.length]];
+    var prof = p.id && !p.hidden ? "player.html?id=" + encodeURIComponent(p.id) : "";
     html += '<section class="gl-hero"' + (team.color ? ' style="--team:#' + esc(team.color) + '"' : "") + ">" +
       (team.logo ? '<img class="gl-watermark" src="' + esc(team.logo) + '" alt="">' : "") +
-      '<div class="gl-id">' + T.portrait(p.photo || "", l.name, "lg") + "<div>" +
-        "<h1>" + esc(l.name) + "</h1>" +
+      '<div class="gl-id">' + (prof ? '<a class="gl-face" href="' + prof + '" title="Open client profile">' + T.portrait(p.photo || "", l.name, "lg") + "</a>" : T.portrait(p.photo || "", l.name, "lg")) + "<div>" +
+        "<h1>" + (prof ? '<a class="gl-name" href="' + prof + '" title="Open client profile">' + esc(l.name) + "</a>" : esc(l.name)) + "</h1>" +
         '<div class="gl-team">' + (team.logo ? '<img class="tl" src="' + esc(team.logo) + '" alt="">' : "") + "<span>" + esc(p.school || "") + "</span>" +
           (ck ? confBadge(ck, "", true) : "") + (p.year ? '<span class="yr">Year ' + esc(p.year) + "</span>" : "") + "</div>" +
-        (p.id && !p.hidden ? '<a class="btn" href="player.html?id=' + encodeURIComponent(p.id) + '">Client profile</a>' : "") +
       "</div></div>" +
       '<div class="gl-tiles">' + tiles.map(function (t) { return "<div><small>" + t[0] + "</small><b>" + esc(t[1]) + "</b></div>"; }).join("") + "</div></section>";
 
@@ -172,18 +173,21 @@
     var head = '<div class="row head"><span>DATE</span><span>OPPONENT</span><span>HEAD COACH</span>' + COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + '<span class="res">RESULT</span></div>';
     var lastMonth = null, body = "";
     rows.forEach(function (r) {
+      if (soOnly && !(played(r) && standout(r) && !/^DNP/i.test(String(r[3])) && !/^DNP/i.test(String(r[4])))) return;
       var on = played(r), s = on && standout(r), up = !on && isDate(r[0]) && r[0] >= today, o = opp(r[1]), mo = monthOf(r[0]);
       if (o.event) { body += '<div class="row event"><span class="muted">' + esc(fmtDate(r[0])) + '</span><span class="ev">' + esc(o.name) + "</span></div>"; return; }
-      body += '<div class="row' + (s ? " strong" : "") + (up ? " upcoming" : "") + '">' +
+      var dnp = /^DNP/i.test(String(r[3])) || /^DNP/i.test(String(r[4]));
+      body += '<div class="row' + (s && !dnp ? " strong" : "") + (up ? " upcoming" : "") + (dnp ? " dnp" : "") + '">' +
         '<span class="date">' + esc(fmtDate(r[0])) + "</span>" +
         '<span class="opp">' + logoImg(o, "ol", r[16]) + '<span class="on"><span class="nm">' + esc(o.name) + "</span>" +
           '<small><span class="site">' + SITE_TAG[o.site] + "</span>" + (o.tag ? " · " + esc(o.tag) : "") + "</small></span>" + (o.conf ? '<span class="opp-conf">' + o.conf + "</span>" : "") + "</span>" +
-        '<span class="coach' + (s ? " hl" : "") + '">' + esc(r[2] || "") + "</span>" +
-        COLS.map(function (c) { return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + '">' + (on ? esc(r[c[1]] === "" ? "—" : r[c[1]]) : "") + "</span>"; }).join("") +
-        '<span class="res">' + (on ? result(r) : up ? '<span class="muted">Upcoming</span>' : "") + "</span></div>";
+        '<span class="coach">' + esc(r[2] || "") + "</span>" +
+        (dnp ? '<span class="dnp-cell" data-l="" style="grid-column: span ' + COLS.length + '"><span class="dnp-tag">DNP</span><span class="dnp-why">Did not play</span></span>' :
+        COLS.map(function (c) { return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + '">' + (on ? esc(r[c[1]] === "" ? "—" : r[c[1]]) : "") + "</span>"; }).join("")) +
+        '<span class="res" data-l="RESULT">' + (on ? result(r) : up ? '<span class="muted">Upcoming</span>' : "") + "</span></div>";
     });
-    html += '<section class="section"><div class="bar"><h2>Game log</h2><span class="dateline gl-key"><span><i class="key-strong"></i>Standout game</span><span><u>Coach</u> saw a standout</span></span></div>' +
-      '<div class="table-scroll"><div class="rows gl stack">' + head + body + "</div></div></section>";
+    html += '<section class="section"><div class="bar"><h2>Game log</h2><span class="dateline gl-key"><button type="button" class="so-filter" id="soFilter" aria-pressed="' + soOnly + '" title="' + (soOnly ? "Show every game" : "Show only standout games") + '"><i class="key-strong"></i>Standout games' + (soOnly ? " only" : "") + "</button></span></div>" +
+      (soOnly && !body ? '<p class="empty">No standout games yet this season.</p>' : '<div class="table-scroll"><div class="rows gl stack">' + head + body + "</div></div>") + "</section>";
 
     // Standout games, with the coach on the other bench
     html += '<section class="section"><div class="bar"><h2>Standout games</h2><span class="dateline"><span>' + so.length + " this season</span></span></div>" + (so.length
@@ -243,6 +247,7 @@
   if (E && E.conferences) E.conferences().then(function (m) { confMap = m || {}; if (teamIdx) render(); }, function () {});
 
   main.addEventListener("click", function (e) {
+    if (e.target.closest("#soFilter")) { soOnly = !soOnly; render(); return; }
     var b = e.target.closest("button"); if (!b) return;
     if (b.id === "glPrev") go(idx - 1);
     if (b.id === "glNext") go(idx + 1);

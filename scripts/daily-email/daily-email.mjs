@@ -90,7 +90,7 @@ async function sheetGames(url) {
   return rows.slice(1).map((row) => {
     const stats = Object.fromEntries(SHEET_STATS.map((k) => [k, get(row, k)]));
     return { date: isoDate(get(row, "DATE")), opp: get(row, "OPPONENT"), site: get(row, "SITE").toLowerCase(), result: get(row, "RESULT").toUpperCase().charAt(0),
-      score: get(row, "SCORE").replace(/\s+/g, ""), stats, played: SHEET_STATS.some((k) => stats[k] !== "") };
+      score: get(row, "SCORE").replace(/\s+/g, ""), stats, dnp: SHEET_STATS.some((k) => /^DNP/i.test(stats[k])), played: SHEET_STATS.some((k) => stats[k] !== "") && !SHEET_STATS.some((k) => /^DNP/i.test(stats[k])) };
   }).filter((g) => g.date);
 }
 
@@ -155,12 +155,12 @@ export async function collect(day, data) {
     try { games = await sheetGames(p.statsSheet); } catch (err) { console.log("Sheet for", p.name, "did not load:", err.message); continue; }
     for (const g of games.filter((x) => x.date === day)) {
       sheetCount++;
-      if (!g.played) sheetMissing++;
+      if (!g.played && !g.dnp) sheetMissing++;
       const site = /^(at|@)\s/i.test(g.opp) ? "A" : /^vs\.?\s/i.test(g.opp) ? "N" : ({ home: "H", away: "A", neutral: "N" })[g.site] || "H";
       const sc = g.score.match(/(\d+)-(\d+)/);
       const res = g.result === "W" || g.result === "L" ? { won: g.result === "W", text: sc ? (g.result === "W" ? Math.max(sc[1], sc[2]) + "-" + Math.min(sc[1], sc[2]) : Math.min(sc[1], sc[2]) + "-" + Math.max(sc[1], sc[2])) : "" } : null;
       lines.push({ p, group: p.level === "High School" ? "hs" : "college", team: p.school, opp: g.opp.replace(/^(vs\.?|at|@)\s+/i, ""), site,
-        stats: g.played ? g.stats : null, note: g.played ? "" : "Stats not entered yet", final: res });
+        stats: g.played ? g.stats : null, note: g.played ? "" : g.dnp ? "DNP" : "Stats not entered yet", final: res });
     }
   }
   return { lines, pending, espnGames, sheetCount, sheetMissing };

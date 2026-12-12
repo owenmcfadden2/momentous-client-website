@@ -100,18 +100,20 @@
       var strong = standout(x);
       return '<div class="row play-row' + (open ? " open" : "") + (strong ? " strong" : "") + '" role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' + T.portrait(x.p.face, x.p.name) +
         '<span class="name"><span class="nm">' + (x.p.hidden ? esc(x.p.name) : '<a href="player.html?id=' + encodeURIComponent(x.p.slug) + '">' + esc(x.p.name) + "</a>") + "</span>" +
-        "<small>" + (x.logo ? '<img class="tl" src="' + esc(x.logo) + '" width="16" height="16" alt="" onerror="this.remove()">' : "") + esc(x.p.team) + " · " + (liveIds[x.game] ? '<span class="live-badge"><i></i>' + esc(x.status) + "</span>" : esc(x.status)) + "</small>" +
+        "<small>" + (x.logo ? '<img class="tl" src="' + esc(x.logo) + '" width="16" height="16" alt="" onerror="this.remove()">' : "") + esc(x.p.team) + " · " + (x.live || liveIds[x.game] ? '<span class="live-badge"><i></i>Live</span>' : esc(x.status)) + "</small>" +
         (strong ? '<span class="row-tags"><span class="pill so">Standout</span></span>' : "") +
         "</span>" +
         (function () { var oi = oppInfo(oppName(x)); return '<span class="school opp-cell"><span class="opp-nm" title="' + esc(oppName(x)) + '">' + (oi && oi.logo ? '<img class="ol" src="' + esc(oi.logo) + '" alt="" loading="lazy">' : "") + esc(oppName(x)) + "</span>" + "<small>" +
           (oi && oi.conf ? (oi.conf.logo ? '<img class="cl" src="' + esc(oi.conf.logo) + '" alt="" title="' + esc(oi.conf.label) + '">' : "") + '<span class="cn">' + esc(oi.conf.label) + "</span>" : "") +
           (x.site ? '<span class="site">(' + x.site + ")</span>" : ""); })() + '<span class="chev" aria-hidden="true">' + (open ? "▴" : "▾") + "</span></small></span>" +
+(x.status === "DNP" ? '<span class="dnp-cell" data-l="" style="grid-column: span ' + COLS.length + '"><span class="dnp-tag">DNP</span><span class="dnp-why">Did not play</span></span>' :
         COLS.map(function (c) {
           var k = c[1], f = byCol[k];
           return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + (f ? " ch-cell" : "") + '"' + (f ? ' title="' + (f.tie ? "Ties" : "New") + " career high in " + f.stat + " (previous best " + f.prior + ')"' : "") + ">" +
             esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + (f ? '<sup class="ch-mark">' + (f.tie ? "=" : "CH") + "</sup>" : "") + "</span>";
-        }).join("") +
-        '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : "") + '">' + (x.final ? '<b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text) : "") + "</span>" +
+        }).join("")) +
+        '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : "") + '" data-l="FINAL">' + (x.final ? '<b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text)
+          : x.live ? '<span class="live-score" title="Live"><i></i><span><b>' + esc(x.live.us + "-" + x.live.them) + "</b><small>" + esc(x.live.detail.replace(/\s+-\s+/, " ")) + "</small></span></span>" : "") + "</span>" +
         "</div>" + (open ? playLog(x) : "");
     }).join("") + "</div>";
   }
@@ -221,6 +223,7 @@
             return { p: p, game: e.id, status: statusText, stats: stats, opp: opp ? opp.team.location : "",
               logo: side.team.logo || teamLogo(p.team),
               final: final && opp ? finalText(side.score, opp.score) : null,
+              live: st.state === "in" && opp ? { us: side.score, them: opp.score, detail: st.shortDetail || "" } : null,
               site: c.neutralSite ? "N" : side.homeAway === "home" ? "H" : "A",
               plays: playsFor(plays, p, side, pre), ourHome: side.homeAway === "home" };
           }) };
@@ -249,7 +252,8 @@
           lines.push({ p: p, game: id, status: sl ? "Final" : played ? "Final, stats not on ESPN" : "Tips " + etTime(m.start), stats: st, opp: m.opp,
             logo: teamLogo(school), final: played ? finalText(sc[0], sc[1]) : null, site: SITE[m.site] || "" });
         });
-        notes.push({ school: school, division: info.division || "", names: players.map(function (p) { return p.name; }), box: m.boxScore || m.liveStats || "" });
+        // Sheet-fed schools (Washburn) already show their stats, so no "not on ESPN" note
+        if (!(window.SHEET && window.SHEET.lines[school] && window.SHEET.lines[school][date])) notes.push({ school: school, division: info.division || "", names: players.map(function (p) { return p.name; }), box: m.boxScore || m.liveStats || "" });
       });
     });
     return notes;

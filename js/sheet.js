@@ -54,7 +54,9 @@
         var g = { date: isoDate(get(r, "Date")), opp: get(r, "Opponent"), site: get(r, "Site").toLowerCase(),
           result: get(r, "Result").toUpperCase().charAt(0), score: get(r, "Score").replace(/\s+/g, ""), stats: {} };
         STATS.forEach(function (k) { g.stats[k] = get(r, k); });
-        g.played = STATS.some(function (k) { return g.stats[k] !== ""; });
+        // "DNP" typed in any stat cell marks a game he didn't play (not counted in averages)
+        g.dnp = STATS.some(function (k) { return /^DNP/i.test(g.stats[k]); });
+        g.played = !g.dnp && STATS.some(function (k) { return g.stats[k] !== ""; });
         return g;
       }).filter(function (g) { return g.date; });
     });

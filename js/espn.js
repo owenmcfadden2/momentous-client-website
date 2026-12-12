@@ -217,6 +217,39 @@
     });
   }
 
+  // Conference standings for every team, loaded once: id -> { conf: "3-1", place: 2, of: 11 }
+  // Place follows conference record once league play starts, ESPN's standings order before that.
+  var standingsP = null;
+  function standings() {
+    if (!standingsP) standingsP = fetch("https://site.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings")
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) {
+        var out = {};
+        (j.children || []).forEach(function (g) {
+          var rows = ((g.standings || {}).entries || []).map(function (e) {
+            var st = {}; (e.stats || []).forEach(function (x) { st[x.type || x.name] = x; });
+            var w = Number((st.vsconf_wins || {}).value) || 0, l = Number((st.vsconf_losses || {}).value) || 0;
+            return { id: String(e.team.id), w: w, l: l, pct: w + l ? w / (w + l) : 0, seed: Number((st.playoffseed || {}).value) || 999 };
+          });
+          var played = rows.filter(function (r) { return r.w + r.l; }).length;
+          // Before league play, ESPN's own order (by overall record); after, conference record, then ESPN's order
+          rows.slice().sort(function (a, b) { return played ? (b.pct - a.pct || b.w - a.w || a.l - b.l || a.seed - b.seed) : a.seed - b.seed; }).forEach(function (r, i) {
+            out[r.id] = { conf: r.w + "-" + r.l, place: i + 1, of: rows.length };
+          });
+        });
+        return out;
+      });
+    return standingsP;
+  }
+  // Team record ("10-1") from the schedule feed, plus the conference record and place
+  function teamRecord(teamId) {
+    var rec = siteJSON("teams/" + encodeURIComponent(teamId) + "/schedule").then(function (j) { return (j.team || {}).recordSummary || ""; });
+    return Promise.all([rec, standings().catch(function () { return {}; })]).then(function (r) {
+      var s = r[1][String(teamId)] || {};
+      return { record: r[0], conf: s.conf || "", place: s.place || 0, of: s.of || 0 };
+    });
+  }
+
   // Season-by-season totals plus the career total row.
   function totals(id) {
     return getJSON(encodeURIComponent(id) + "/stats").then(function (j) { return parseStats(j, "totals"); });
@@ -292,5 +325,5 @@
     return out;
   }
 
-  window.ESPN = { etDay: etDay, stats: stats, bio: bio, pool: pool, pick: pick, gamelog: gamelog, totals: totals, highs: highs, priorBest: priorBest, tracked: tracked, careerTotals: careerTotals, TRACKED: TRACKED, teamIdFor: teamIdFor, teamIndex: teamIndex, conferences: conferences, teamOf: teamOf, schedule: schedule };
+  window.ESPN = { teamRecord: teamRecord, etDay: etDay, stats: stats, bio: bio, pool: pool, pick: pick, gamelog: gamelog, totals: totals, highs: highs, priorBest: priorBest, tracked: tracked, careerTotals: careerTotals, TRACKED: TRACKED, teamIdFor: teamIdFor, teamIndex: teamIndex, conferences: conferences, teamOf: teamOf, schedule: schedule };
 })();

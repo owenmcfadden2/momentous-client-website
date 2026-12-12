@@ -101,9 +101,9 @@
   // Label each cell with its column heading, so tables can stack into cards on phones
   function labelRows(root) {
     [].forEach.call((root || document).querySelectorAll(".rows.stack"), function (rows) {
-      var head = rows.querySelector(".row.head"); if (!head) return;
+      var head = rows.querySelector(":scope > .row.head"); if (!head) return;
       var labels = [].map.call(head.children, function (c) { return c.textContent.replace(/[↑↓]/g, "").trim(); });
-      [].forEach.call(rows.querySelectorAll(".row:not(.head)"), function (row) {
+      [].forEach.call(rows.querySelectorAll(":scope > .row:not(.head)"), function (row) {
         [].forEach.call(row.children, function (c, i) { if (labels[i] && !c.hasAttribute("data-l")) c.setAttribute("data-l", labels[i]); });
       });
     });
@@ -126,4 +126,21 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   function set() { var h = document.querySelector("header.site"); if (h) document.documentElement.style.setProperty("--hdr", h.offsetHeight + "px"); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", set); else set();
   window.addEventListener("resize", set);
+})();
+
+// Back arrow in the top bar (shown on phones and in the installed app, where there's no browser back button)
+(function () {
+  function add() {
+    var h = document.querySelector("header.site"); if (!h || h.querySelector(".back-btn")) return;
+    var fromSite = false;
+    try { fromSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+    var home = /(^|\/)(index\.html)?$/.test(location.pathname);
+    if (home && !fromSite) return; // nothing to go back to
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "back-btn"; b.setAttribute("aria-label", "Back");
+    b.innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>';
+    b.addEventListener("click", function () { if (fromSite && history.length > 1) history.back(); else location.href = "index.html"; });
+    h.insertBefore(b, h.firstChild);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
 })();

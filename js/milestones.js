@@ -8,6 +8,19 @@
   var fmt = function (v) { return v == null || isNaN(v) ? "—" : Number(v).toLocaleString("en-US"); };
   var fmtDate = function (d) { var x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" }); };
 
+  var WORD = { PTS: "PTS", REB: "REB", AST: "AST", FG: "FG", "3PM": "3PM", FT: "FT", STL: "STL", BLK: "BLK" };
+  function isMajor(stat, t) { return !!(window.MILESTONE_IS_MAJOR && window.MILESTONE_IS_MAJOR(stat, t)); }
+  function school(p) { var lg = T.teamOf(p).logo; return (lg ? '<img class="tl" src="' + T.esc(lg) + '" alt="" loading="lazy" onerror="this.remove()">' : "") + T.esc(p.school || ""); }
+  function badge(stat, t) {
+    var big = isMajor(stat, t);
+    return '<span class="ms-badge' + (big ? " major" : "") + '">' + (big ? '<i aria-hidden="true">★</i>' : "") + fmt(t) + " " + T.esc(WORD[stat] || stat) + "</span>";
+  }
+  function progress(total, next, liveAdd) {
+    var pct = Math.max(2, Math.min(100, 100 * total / next));
+    return '<span class="ms-prog"><span class="ms-nums"><b>' + fmt(total) + "</b> / " + fmt(next) +
+      (liveAdd != null ? ' <span class="ms-live"><i></i>+' + fmt(liveAdd || 0) + " tonight</span>" : "") + '</span><span class="ms-bar"><i style="width:' + pct.toFixed(1) + '%"></i></span>' +
+      '<small>' + fmt(next - total) + " to go</small></span>";
+  }
   T.footer();
 
   // Collapsible sections remember whether they were open
@@ -36,7 +49,7 @@
   });
 
   function value(p, k) {
-    if (state.view === "totals") return totals[p.id] ? totals[p.id][k] : NaN;
+    if (state.view === "totals") { var cu = totals[p.id] && current(p.id); return cu ? cu.career[k] : NaN; }
     var h = highs[p.id]; if (!h) return NaN;
     var x = h.highs.filter(function (z) { return z.label === k; })[0];
     return x && x.best ? x.best.value : NaN;
@@ -47,13 +60,76 @@
     return x && x.best ? (x.best.atVs ? x.best.atVs + " " : "") + x.best.opp + ", " + fmtDate(x.best.date) : "";
   }
 
+  // ---- Live tracking
+  // ESPN's career and season totals only update the day after a game, but each player's game log
+  // and tonight's box score are current. So: career = (career - this season) + this season's game log
+  // + tonight's line when that game isn't in the log yet. A game is only ever counted once (by game id).
+  var teamIds = {}, tonight = {}, liveTimer = null;
+  function logIds(id) { var o = {}; (logs[id] || []).forEach(function (g) { o[g.id] = 1; }); return o; }
+  function tonightFor(id) { var t = tonight[id]; return t && logs[id] && !logIds(id)[t.id] ? t : null; } // needs the log, so a game is never counted twice
+  function addUp(a, b, sign) { var o = {}; KEYS.forEach(function (k) { var x = a[k], y = b ? b[k] : 0; o[k] = isNaN(x) ? x : x + (isNaN(y) ? 0 : y) * (sign || 1); }); return o; }
+  function seasonFromLog(id) {
+    var o = {}; KEYS.forEach(function (k) { o[k] = 0; });
+    (logs[id] || []).forEach(function (g) { var st = E.tracked(g.stats); KEYS.forEach(function (k) { if (!isNaN(st[k])) o[k] += st[k]; }); });
+    return o;
+  }
+  // { career, season, before } where before = career before tonight's game
+  function current(id) {
+    var c = totals[id], s0 = seasonNow[id]; if (!c) return null;
+    var season = s0, career = c;
+    if (logs[id] && s0) { season = seasonFromLog(id); career = addUp(addUp(c, s0, -1), season); }
+    var t = tonightFor(id);
+    return { before: career, season: t ? addUp(season, t.stats) : season, career: t ? addUp(career, t.stats) : career, live: t };
+  }
+  function scoreboardDay(d) { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(d).replace(/-/g, ""); }
+  function loadTonight() {
+    var SITE = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/";
+    var want = {}; Object.keys(teamIds).forEach(function (pid) { if (teamIds[pid]) want[String(teamIds[pid])] = 1; });
+    var days = [scoreboardDay(new Date()), scoreboardDay(new Date(Date.now() - 864e5))];
+    return Promise.all(days.map(function (d) {
+      return fetch(SITE + "scoreboard?groups=50&limit=500&dates=" + d).then(function (r) { return r.json(); }).then(function (j) { return j.events || []; }, function () { return []; });
+    })).then(function (lists) {
+      var evs = [].concat.apply([], lists).filter(function (e) {
+        var c = (e.competitions || [])[0] || {}, st = ((e.status || {}).type || {});
+        return st.state !== "pre" && (c.competitors || []).some(function (t) { return want[String(t.team && t.team.id)]; });
+      });
+      var anyLive = false;
+      return Promise.all(evs.map(function (e) {
+        var st = e.status.type;
+        if (st.state === "in") anyLive = true;
+        return fetch(SITE + "summary?event=" + e.id).then(function (r) { return r.json(); }).then(function (sum) {
+          var c = e.competitions[0];
+          ((sum.boxscore || {}).players || []).forEach(function (tb) {
+            var opp = (c.competitors || []).filter(function (t) { return String(t.team.id) !== String(tb.team.id); })[0] || {};
+            (tb.statistics || []).forEach(function (grp) {
+              (grp.athletes || []).forEach(function (a) {
+                var p = withId.filter(function (x) { return String(x.espnId) === String(a.athlete.id); })[0];
+                if (!p || !a.stats || !a.stats.length) return;
+                var raw = {}; (grp.labels || []).forEach(function (l, i) { raw[l] = a.stats[i]; });
+                tonight[p.id] = { id: String(e.id), live: st.state === "in", detail: st.shortDetail || "", date: e.date, stats: E.tracked(raw),
+                  opp: (opp.team || {}).location || (opp.team || {}).displayName || "", oppLogo: (opp.team || {}).logo || "",
+                  atVs: opp.homeAway === "home" ? "@" : "vs", final: !!st.completed };
+              });
+            });
+          });
+        }, function () {});
+      })).then(function () {
+        soon();
+        clearTimeout(liveTimer);
+        liveTimer = setTimeout(loadTonight, anyLive ? 60000 : 10 * 60000);
+      });
+    });
+  }
+  var liveDot = '<span class="ms-live"><i></i>Live</span>';
+
   function renderWatch() {
     var list = [];
     Object.keys(totals).forEach(function (id) {
       var p = all.filter(function (x) { return x.id === id; })[0]; if (!p || !games[id]) return;
-      window.MS.analyze(totals[id], seasonNow[id]).forEach(function (m) {
+      var cur = current(id);
+      window.MS.analyze(cur.career, cur.season).forEach(function (m) {
         var pj = window.MS.project(m, paces[id], games[id]);
-        if (pj && !pj.beyond) list.push({ p: p, m: m, pj: pj, t: new Date(pj.game.date).getTime() });
+        if (pj && !pj.beyond) list.push({ p: p, m: m, pj: pj, t: new Date(pj.game.date).getTime(), live: cur.live && cur.live.live });
       });
     });
     list.sort(function (a, b) { return a.t - b.t || a.m.remaining / a.m.next - b.m.remaining / b.m.next; });
@@ -61,16 +137,30 @@
     if (q) list = list.filter(function (x) { return (x.p.name + " " + (x.p.school || "")).toLowerCase().indexOf(q) !== -1; });
     var loading = loadedTotals < withId.length, total = list.length;
     if (!state.allProj) list = list.slice(0, 20);
+    var dayOf = function (g, opts) { return new Date(g.date).toLocaleDateString("en-US", Object.assign({ timeZone: "America/New_York" }, opts || { weekday: "short", month: "short", day: "numeric" })); };
+    var when = function (x) { return x.pj.n === 1 ? "Next game" : x.pj.n + " games out"; };
+    // Spotlight: the next big milestones, as cards
+    var big = list.filter(function (x) { return isMajor(x.m.stat, x.m.next); }).slice(0, 4);
+    document.getElementById("spot").innerHTML = big.length
+      ? '<div class="ms-spot">' + big.map(function (x) {
+          var g = x.pj.game;
+          return '<a class="ms-card" href="career.html?id=' + encodeURIComponent(x.p.id) + '">' +
+            '<div class="ms-card-top">' + T.portrait(x.p.photo, x.p.name, "md") + '<div><b>' + T.esc(x.p.name) + "</b><small>" + school(x.p) + "</small></div></div>" +
+            '<div class="ms-goal"><i aria-hidden="true">★</i>' + fmt(x.m.next) + "<span>" + T.esc(WORD[x.m.stat] || x.m.stat) + "</span></div>" +
+            progress(x.m.total, x.m.next, x.live ? tonight[x.p.id].stats[x.m.stat] : null) +
+            '<div class="ms-when"><span>' + T.esc(when(x)) + "</span>" + T.esc(dayOf(g) + " " + (g.home || g.neutral ? "vs " : "at ") + g.opp) + "</div></a>";
+        }).join("") + "</div>"
+      : "";
+    document.getElementById("spotWrap").hidden = !big.length;
     document.getElementById("near").innerHTML = list.length
-      ? '<div class="rows watch proj-list stack"><div class="row head"><span></span><span>PLAYER</span><span>MILESTONE</span><span>PROJECTED GAME</span><span>CAREER</span></div>' +
+      ? '<div class="rows watch proj-list stack"><div class="row head"><span></span><span>PLAYER</span><span>MILESTONE</span><span>WHERE HE IS</span><span>PROJECTED GAME</span></div>' +
         list.map(function (x) {
-          var g = x.pj.game, d = new Date(g.date);
-          var day = d.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" });
-          return '<a class="row" href="career.html?id=' + encodeURIComponent(x.p.id) + '">' + T.portrait(x.p.photo, x.p.name) +
-            '<span class="name">' + T.esc(x.p.name) + "<small>" + T.esc(x.p.school || "") + "</small></span>" +
-            "<span><strong>" + fmt(x.m.next) + " " + T.esc(x.m.stat) + '</strong><small class="proj">' + fmt(x.m.remaining) + " to go</small></span>" +
-            "<span>" + T.esc(day) + '<small class="proj">' + (g.home || g.neutral ? "vs " : "at ") + T.esc(g.opp) + " · " + (x.pj.n === 1 ? "next game" : x.pj.n + " games out") + "</small></span>" +
-            '<span class="muted">' + fmt(x.m.total) + "</span></a>";
+          var g = x.pj.game;
+          return '<a class="row' + (isMajor(x.m.stat, x.m.next) ? " major" : "") + '" href="career.html?id=' + encodeURIComponent(x.p.id) + '">' + T.portrait(x.p.photo, x.p.name) +
+            '<span class="name">' + T.esc(x.p.name) + "<small>" + school(x.p) + "</small></span>" +
+            '<span data-l="MILESTONE">' + badge(x.m.stat, x.m.next) + "</span>" +
+            '<span data-l="WHERE HE IS">' + progress(x.m.total, x.m.next, x.live ? tonight[x.p.id].stats[x.m.stat] : null) + "</span>" +
+            '<span data-l="PROJECTED GAME">' + T.esc(dayOf(g)) + '<small class="proj">' + (g.home || g.neutral ? "vs " : "at ") + T.esc(g.opp) + " · " + T.esc(when(x).toLowerCase()) + "</small></span></a>";
         }).join("") + "</div>" +
         (total > 20 ? '<div class="controls" style="margin-top:12px"><button type="button" class="btn" id="projMore">' + (state.allProj ? "Show fewer" : "Show all " + total) + "</button></div>" : "")
       : '<p class="empty">' + (loading ? "Loading…" : "No milestones projected for the rest of this season.") + "</p>";
@@ -85,11 +175,13 @@
       var p = all.filter(function (x) { return x.id === id; })[0], c = totals[id], s = seasonNow[id];
       if (!p || !c || !s) return;
       var games = logs[id].slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+      var tn = tonightFor(id);
+      if (tn) games.push({ id: tn.id, date: tn.date, opp: tn.opp, oppLogo: tn.oppLogo, atVs: tn.atVs, result: "", score: "", tracked: tn.stats, tonight: tn });
       Object.keys(window.MILESTONES || {}).forEach(function (k) {
         if (isNaN(c[k]) || isNaN(s[k])) return;
         var run = c[k] - s[k];
         games.forEach(function (g) {
-          var v = E.tracked(g.stats)[k]; if (isNaN(v)) return;
+          var v = (g.tracked || E.tracked(g.stats))[k]; if (isNaN(v)) return;
           var before = run; run += v;
           window.MILESTONES[k].forEach(function (t) { if (before < t && run >= t) list.push({ p: p, stat: k, t: t, g: g, ts: new Date(g.date).getTime() }); });
         });
@@ -103,13 +195,13 @@
     document.getElementById("recent").innerHTML = list.length
       ? '<div class="rows watch recent-list stack"><div class="row head"><span></span><span>PLAYER</span><span>MILESTONE</span><span>GAME</span><span>LINE</span></div>' +
         list.map(function (x) {
-          var g = x.g, st = E.tracked(g.stats), tm = teamByName(g.opp);
+          var g = x.g, st = g.tracked || E.tracked(g.stats), tm = teamByName(g.opp);
           var oppName = tm ? tm.short : g.opp, oppLogo = tm ? tm.logo : g.oppLogo, where = g.atVs === "@" ? "at" : (g.atVs || "vs");
           var day = new Date(g.date).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
-          return '<a class="row" href="career.html?id=' + encodeURIComponent(x.p.id) + '">' + T.portrait(x.p.photo, x.p.name) +
-            '<span class="name">' + T.esc(x.p.name) + "<small>" + T.esc(x.p.school || "") + "</small></span>" +
-            '<span><span class="ms-badge">' + fmt(x.t) + " " + T.esc(x.stat) + "</span></span>" +
-            '<span><span class="opp-l">' + (oppLogo ? '<img src="' + T.esc(oppLogo) + '" alt="" loading="lazy">' : "") + "<span>" + T.esc(where + " " + oppName) + "</span>" + "</span><small>" + T.esc(day) + (g.result ? " · " + T.esc(g.result) + " " + T.esc(g.score || "") : "") + "</small></span>" +
+          return '<a class="row' + (isMajor(x.stat, x.t) ? " major" : "") + (x.g.tonight ? " tonight" : "") + '" href="career.html?id=' + encodeURIComponent(x.p.id) + '">' + T.portrait(x.p.photo, x.p.name) +
+            '<span class="name">' + T.esc(x.p.name) + "<small>" + school(x.p) + "</small></span>" +
+            "<span>" + badge(x.stat, x.t) + "</span>" +
+            '<span><span class="opp-l">' + (oppLogo ? '<img src="' + T.esc(oppLogo) + '" alt="" loading="lazy">' : "") + "<span>" + T.esc(where + " " + oppName) + "</span>" + "</span><small>" + (g.tonight ? (g.tonight.live ? liveDot + " " + T.esc(g.tonight.detail) : "Tonight · Final") : T.esc(day) + (g.result ? " · " + T.esc(g.result) + " " + T.esc(g.score || "") : "")) + "</small></span>" +
             '<span class="muted">' + fmt(st[x.stat]) + " " + T.esc(x.stat) + "</span></a>";
         }).join("") + "</div>" +
         (total > 10 ? '<div class="controls" style="margin-top:12px"><button type="button" class="btn" id="recentMore">' + (state.allRecent ? "Show fewer" : "Show all " + total) + "</button></div>" : "")
@@ -138,7 +230,7 @@
     }).join("") + "</div>";
     document.getElementById("table").innerHTML = '<div class="rows mt stack">' + head + list.map(function (p) {
       return '<a class="row" href="career.html?id=' + encodeURIComponent(p.id) + '">' + T.portrait(p.photo, p.name) +
-        '<span class="name">' + T.esc(p.name) + "</span>" + '<span class="school">' + T.esc(p.school || "") + "</span>" +
+        '<span class="name">' + T.esc(p.name) + "</span>" + '<span class="school ms-school">' + school(p) + "</span>" +
         KEYS.map(function (k) { var t = title(p, k); return '<span class="stat' + (k === state.sort ? " pts" : "") + '"' + (t ? ' title="' + T.esc(t) + '"' : "") + ">" + fmt(value(p, k)) + "</span>"; }).join("") + "</a>";
     }).join("") + "</div>";
     document.getElementById("viewNote").textContent = state.view === "totals"
@@ -156,6 +248,7 @@
   }
 
   render();
+  setTimeout(loadTonight, 6000);
   E.pool(withId, 6, function (p) {
     return E.totals(p.espnId).then(function (t) {
       loadedTotals++;
@@ -169,13 +262,14 @@
         paces[p.id] = pc;
         logsPending++;
         E.gamelog(p.espnId).then(function (gl) { logs[p.id] = (gl && gl.games) || []; }, function () {}).then(function () { logsPending--; soon(); });
-        return (pc.teamId ? Promise.resolve(pc.teamId) : E.teamIdFor(p.school)).then(window.MS.upcoming).then(function (g) {
+        return (pc.teamId ? Promise.resolve(pc.teamId) : E.teamIdFor(p.school)).then(function (tid) { teamIds[p.id] = tid; return tid; }).then(window.MS.upcoming).then(function (g) {
           games[p.id] = g; if (!g.length) why[p.name] = "no remaining games on the ESPN schedule"; soon();
         });
       }).catch(function (e) { why[p.name] = "projection error: " + (e && e.message); });
     }, function () { loadedTotals++; failed++; failedNames.push(p.name); });
   }).then(function () {
     render();
+    loadTonight();
     // Failures stay off the page; they're listed in the console for debugging.
     if (failed && window.console) console.info("ESPN did not return career stats for:", failedNames.join(", "));
     if (window.console && Object.keys(why).length) console.info("Milestone projections skipped:", why);
