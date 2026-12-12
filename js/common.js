@@ -170,6 +170,34 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   var DEFAULT = ["standout", "milestone", "birthday"];
   function chosen() { try { var v = JSON.parse(localStorage.getItem("alertTypes")); if (Array.isArray(v)) return v; } catch (e) {} return DEFAULT.slice(); }
   function remember(v) { try { localStorage.setItem("alertTypes", JSON.stringify(v)); } catch (e) {} }
+  // Players this device follows closely: tip-off, half-time and full-game alerts for just them
+  function following() { try { var v = JSON.parse(localStorage.getItem("alertFollow")); if (Array.isArray(v)) return v; } catch (e) {} return []; }
+  function saveFollowing(v) { try { localStorage.setItem("alertFollow", JSON.stringify(v)); } catch (e) {} }
+  function save(sub) { return api("subscribe", "POST", { subscription: sub.toJSON(), types: chosen(), follow: following(), device: navigator.userAgent }); }
+  function signUp() {
+    return Notification.requestPermission().then(function (perm) {
+      if (perm !== "granted") throw new Error("Notifications weren't allowed.");
+      return reg().then(function (r) { return r.pushManager.getSubscription().then(function (s) { return s || r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key() }); }); });
+    });
+  }
+  function why() {
+    if (!supported) return iOS && !standalone ? "On iPhone, alerts work in the app. Tap Share, then Add to Home Screen, then open Momentous from your home screen." : "This browser can't get alerts. Try the installed app on your phone.";
+    if (Notification.permission === "denied") return "Alerts are blocked for this site. Allow notifications for Momentous in your phone's settings.";
+    return "";
+  }
+  // Used by player pages: follow or unfollow one player on this device
+  window.MSP_ALERTS = {
+    isFollowing: function (id) { return following().indexOf(id) !== -1; },
+    blocked: why,
+    follow: function (id, on) {
+      var f = following().filter(function (x) { return x !== id; }); if (on) f.push(id);
+      var w = why(); if (w) return Promise.reject(new Error(w));
+      return current().then(function (sub) {
+        if (sub || !on) { saveFollowing(f); return sub ? save(sub) : null; }
+        return signUp().then(function (s) { saveFollowing(f); return save(s); });
+      }).then(function () { document.dispatchEvent(new CustomEvent("msp-alerts")); });
+    }
+  };
   var BELL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
 
   function add() {
@@ -196,6 +224,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
           (sub ? '<button type="button" class="btn" data-a="test">Send a test alert</button><button type="button" class="btn ghost" data-a="off">Turn off alerts</button>'
                : '<button type="button" class="btn" data-a="on">Turn on alerts</button>');
       }
+      var fl = following().map(function (id) { var x = (window.TP && TP.players ? TP.players() : []).filter(function (q) { return q.id === id; })[0]; return x ? '<a href="player.html?id=' + encodeURIComponent(id) + '">' + x.name.replace(/</g, "&lt;") + "</a>" : ""; }).filter(Boolean);
+      if (sub && fl.length) html += '<p class="alerts-follow">Following closely (every tip-off, half and final): ' + fl.join(", ") + ". Use the bell on a player's page to change this.</p>";
       if (msg) html += '<p class="alerts-msg">' + msg + "</p>";
       menu.innerHTML = html;
     }
@@ -217,7 +247,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       saveTimer = setTimeout(function () {
         current().then(function (sub) {
           if (!sub) return;
-          return api("subscribe", "POST", { subscription: sub.toJSON(), types: v, device: navigator.userAgent }).then(function () {
+          return save(sub).then(function () {
             var m = menu.querySelector(".alerts-msg") || menu.appendChild(document.createElement("p")); m.className = "alerts-msg"; m.textContent = v.length ? "Saved." : "Saved. Nothing is ticked, so no alerts will come.";
           });
         }).catch(function (err) { var m = menu.querySelector(".alerts-msg") || menu.appendChild(document.createElement("p")); m.className = "alerts-msg"; m.textContent = err.message; });
@@ -232,7 +262,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
           if (perm !== "granted") throw new Error("Notifications weren't allowed.");
           return reg().then(function (r) { return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key() }); });
         }).then(function (sub) {
-          return api("subscribe", "POST", { subscription: sub.toJSON(), types: chosen(), device: navigator.userAgent }).then(function () { return api("test", "POST", { endpoint: sub.endpoint }); });
+          return save(sub).then(function () { return api("test", "POST", { endpoint: sub.endpoint }); });
         }).then(function () { return say("You're set. A test alert is on its way."); }, function (err) { return say(err.message); });
       } else if (act === "test") {
         current().then(function (sub) { return api("test", "POST", { endpoint: sub.endpoint }); })

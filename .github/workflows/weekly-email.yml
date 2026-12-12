@@ -1,10 +1,8 @@
 name: Weekly birthdays and milestones email
 
 on:
-  schedule:
-    # Every Monday at 6:00 AM Pacific. The timezone field follows PST/PDT automatically.
-    - cron: "0 6 * * 1"
-      timezone: "America/Los_Angeles"
+  # Started on a timer by the Cloudflare Worker in workers/scheduler (GitHub's own timer never fired here).
+  # It can also be run by hand from the Actions tab.
   workflow_dispatch:
     inputs:
       week_of:

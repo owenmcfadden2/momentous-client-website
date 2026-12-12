@@ -380,7 +380,10 @@
         var extra = [["STL", 7], ["BLK", 8]].filter(function (k) { return statNum(x.stats[k[1]]) > 0; })
           .map(function (k) { return "<span><b>" + esc(statNum(x.stats[k[1]])) + "</b> " + k[0] + mark(k[1]) + "</span>"; }).join("");
         var res = x.final ? ' <span class="final ' + (x.final.won ? "won" : "lost") + '"><b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text) + "</span>" : "";
-        return '<div class="tile standout"><div class="so-head">' + T.portrait(x.p.face, x.p.name, "md") + '<div class="so-id"><span class="so-name">' + esc(x.p.name) + "</span>" +
+        var prof = x.p.slug && !x.p.hidden ? "player.html?id=" + encodeURIComponent(x.p.slug) : "";
+        var face = T.portrait(x.p.face, x.p.name, "md"), nm = esc(x.p.name);
+        return '<div class="tile standout"><div class="so-head">' + (prof ? '<a class="so-face" href="' + prof + '" title="Open client profile">' + face + "</a>" : face) +
+          '<div class="so-id">' + (prof ? '<a class="so-name" href="' + prof + '" title="Open client profile">' + nm + "</a>" : '<span class="so-name">' + nm + "</span>") +
           '<span class="so-sub">' + (x.site === "A" ? "at " : "vs ") + esc(oppName(x)) + res + "</span></div></div>" +
           '<div class="so-bigs">' + big + "</div>" +
           '<div class="so-shoot">' + shoot + "</div>" + (extra ? '<div class="so-shoot so-extra">' + extra + "</div>" : "") +

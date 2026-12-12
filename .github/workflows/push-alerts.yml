@@ -3,8 +3,8 @@ name: Phone alerts
 # Every 10 minutes: checks for standout games, milestones and birthdays and sends each new one
 # once to every phone that turned alerts on in the app. Run it by hand with "test" to send a test alert.
 on:
-  schedule:
-    - cron: "*/10 * * * *"
+  # Started on a timer by the Cloudflare Worker in workers/scheduler (GitHub's own timer never fired here).
+  # It can also be run by hand from the Actions tab.
   workflow_dispatch:
     inputs:
       test:

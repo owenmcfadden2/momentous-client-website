@@ -8,8 +8,9 @@ export async function onRequestPost({ request, env }) {
   if (!sub || !/^https:\/\//.test(sub.endpoint || "") || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return json({ error: "Missing subscription" }, 400);
   const id = await idFor(sub.endpoint);
   const types = Array.isArray(body.types) ? body.types.filter((t) => TYPES.includes(t)) : DEFAULT_TYPES;
+  const follow = Array.isArray(body.follow) ? body.follow.filter((x) => typeof x === "string" && /^[a-z0-9-]{1,60}$/.test(x)).slice(0, 100) : [];
   const rec = {
-    id, subscription: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, types,
+    id, subscription: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, types, follow,
     email: request.headers.get("Cf-Access-Authenticated-User-Email") || "", device: String(body.device || "").slice(0, 120), created: new Date().toISOString()
   };
   await env.PUSH_KV.put("sub:" + id, JSON.stringify(rec));

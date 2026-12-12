@@ -91,7 +91,7 @@ function finalAlerts(day, lines) {
     if (!l.final || (!l.stats && l.note !== "DNP")) continue;
     if (l.stats && isNaN(parseFloat(l.stats.PTS))) continue; // stats not entered on the sheet yet
     out.push({
-      key: `final:${day}:${slugOf(l.p)}`, type: "final",
+      key: `final:${day}:${slugOf(l.p)}`, type: "final", player: l.p.id,
       title: "Final: " + l.p.name + (l.stats && isStandout(l.stats) ? " ★" : ""),
       body: (l.stats ? lineText(l.stats) : "Did not play") + " · " + (l.final.won ? "W " : "L ") + l.final.text + " " + siteWord(l.site) + l.opp,
       url: "player.html?id=" + encodeURIComponent(l.p.id)
@@ -107,7 +107,7 @@ function standoutAlerts(day, lines) {
     if (!l.stats || !l.final) continue;
     if (!isStandout(l.stats)) continue;
     out.push({
-      key: `standout:${day}:${slugOf(l.p)}`, type: "standout",
+      key: `standout:${day}:${slugOf(l.p)}`, type: "standout", player: l.p.id,
       title: "Standout: " + l.p.name,
       body: lineText(l.stats) + " · " + (l.final.won ? "W " : "L ") + l.final.text + " " + siteWord(l.site) + l.opp,
       url: "player.html?id=" + encodeURIComponent(l.p.id)
@@ -170,13 +170,13 @@ async function liveAlerts(day, data) {
         const vs = (us.homeAway === "away" ? "at " : "vs ") + ((them.team && them.team.location) || "");
         if (tipped && !tipSeen.has(p.id)) {
           tipSeen.add(p.id);
-          out.push({ key: `tipoff:${e.id}:${p.id}`, type: "tipoff", title: "Tip-off: " + p.name, body: ((us.team && us.team.location) || p.school) + " " + vs + " is underway.",
+          out.push({ key: `tipoff:${e.id}:${p.id}`, type: "tipoff", player: p.id, title: "Tip-off: " + p.name, body: ((us.team && us.team.location) || p.school) + " " + vs + " is underway.",
             url: "index.html" });
         }
         if (!a.stats || !a.stats.length) continue;
         const raw = Object.fromEntries((g.labels || []).map((l, i) => [l, a.stats[i]]));
         if (atHalf) {
-          out.push({ key: `halftime:${e.id}:${p.id}`, type: "halftime", title: "Half-time: " + p.name, body: lineText(raw) + " · " + scoreLine(tb.team.id) + " " + vs,
+          out.push({ key: `halftime:${e.id}:${p.id}`, type: "halftime", player: p.id, title: "Half-time: " + p.name, body: lineText(raw) + " · " + scoreLine(tb.team.id) + " " + vs,
             url: "player.html?id=" + encodeURIComponent(p.id) });
         }
         const tonight = tracked(raw);
@@ -191,7 +191,7 @@ async function liveAlerts(day, data) {
           for (const t of data.milestones[k] || []) {
             if (b < t && after >= t) {
               out.push({
-                key: `milestone:${p.id}:${k}:${t}`, type: "milestone",
+                key: `milestone:${p.id}:${k}:${t}`, type: "milestone", player: p.id,
                 title: (data.isMajor(k, t) ? "★ " : "") + p.name + ": " + fmtN(t) + " career " + k,
                 body: when + " " + (opp.homeAway === "home" ? "at " : "vs ") + ((opp.team && opp.team.location) || "") + ". " + fmtN(after) + " " + k + " for his career.",
                 url: "player.html?id=" + encodeURIComponent(p.id) + "#career"
@@ -228,7 +228,9 @@ async function subscribers() {
 async function deliver(alert, subs) {
   let sent = 0;
   for (const s of subs) {
-    if (alert.type && s.types && !s.types.includes(alert.type)) continue;
+    // A phone gets an alert when it ticked that type, or when it follows that player closely
+    const wants = !alert.type || !s.types || s.types.includes(alert.type) || (alert.player && (s.follow || []).includes(alert.player));
+    if (!wants) continue;
     try {
       const r = await sendPush(s.subscription, { title: alert.title, body: alert.body, url: alert.url, tag: alert.key }, { privateKey: process.env.VAPID_PRIVATE_KEY });
       if (r.ok) sent++;

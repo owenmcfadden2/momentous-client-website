@@ -886,3 +886,18 @@ a.row:hover::after { opacity: .8; transform: translate(0, -50%); }
   .hi-cell b { order: 1; font-size: 1.7rem; }
   .hi-cell span { order: 3; grid-column: 1 / -1; white-space: normal; font-size: .76rem; }
 }
+
+/* Player page: switcher next to the breadcrumbs, follow bell by the name */
+.p-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.p-nav .crumbs { margin: 0; }
+.p-name { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.p-name h1 { margin: 0; }
+.follow-bell { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px 0 11px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--control); color: #fff; font: 700 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.follow-bell:hover { border-color: #fff; }
+.follow-bell.on { background: #fff; color: #000; border-color: #fff; }
+.follow-msg { margin: 6px 0 0; color: var(--soft); font-size: .85rem; max-width: 520px; }
+.alerts-follow a { color: #fff; }
+a.so-name { color: #fff; text-decoration: none; display: block; }
+a.so-name:hover { text-decoration: underline; }
+.so-face { display: block; flex: none; border-radius: 50%; }
+@media (max-width: 640px) { .p-nav .gl-pick { width: 100%; } .p-nav .gl-pick .datestep { width: 100%; } .p-nav .gl-pick select { flex: 1; min-width: 0; } }

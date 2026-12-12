@@ -169,7 +169,43 @@
     }
     render();
   }
+  // ---- Player switcher (A to Z, like Client Game Logs)
+  var ALL = T.players().filter(function (x) { return !x.hidden; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  var at = ALL.map(function (x) { return x.id; }).indexOf(p.id);
+  function picker() {
+    return '<div class="controls gl-pick"><div class="datestep"><button type="button" id="pPrev" aria-label="Previous player">‹</button>' +
+      '<select id="pPick" aria-label="Player">' + ALL.map(function (x, i) { return '<option value="' + T.esc(x.id) + '"' + (i === at ? " selected" : "") + ">" + T.esc(x.name) + "</option>"; }).join("") + "</select>" +
+      '<button type="button" id="pNext" aria-label="Next player">›</button></div></div>';
+  }
+  function goTo(pid) { if (pid && pid !== p.id) location.href = "player.html?id=" + encodeURIComponent(pid); }
+  function step(d) { goTo(ALL[(at + d + ALL.length) % ALL.length].id); }
+  main.addEventListener("change", function (e) { if (e.target.id === "pPick") goTo(e.target.value); });
+  document.addEventListener("keydown", function (e) {
+    if (e.target.closest && e.target.closest("input, select, textarea")) return;
+    if (e.key === "ArrowLeft") step(-1);
+    if (e.key === "ArrowRight") step(1);
+  });
+
+  // ---- Follow bell: tip-off, half-time and full-game alerts for just this player on this device
+  var followMsg = "", BELL_ON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" fill="none"/></svg>';
+  function followBell() {
+    var A = window.MSP_ALERTS; if (!A) return "";
+    var on = A.isFollowing(p.id);
+    return '<button type="button" class="follow-bell' + (on ? " on" : "") + '" id="followBell" aria-pressed="' + on + '" title="' + (on ? "Following: tap to stop" : "Get tip-off, half-time and full-game alerts for " + T.esc(p.name)) + '">' +
+      (on ? BELL_ON : BELL_ON.replace('fill="currentColor"', 'fill="none"')) + "<span>" + (on ? "Following" : "Follow") + "</span></button>";
+  }
   main.addEventListener("click", function (e) {
+    if (e.target.closest("#pPrev")) return step(-1);
+    if (e.target.closest("#pNext")) return step(1);
+    var fb = e.target.closest("#followBell");
+    if (fb) {
+      var A = window.MSP_ALERTS, on = !A.isFollowing(p.id), first = p.name.split(" ")[0];
+      fb.disabled = true;
+      A.follow(p.id, on).then(function () {
+        followMsg = on ? "Following " + p.name + ". You'll get tip-off, half-time and full-game alerts for " + first + " on this device." : "Stopped following " + p.name + ".";
+      }, function (err) { followMsg = err.message; }).then(render);
+      return;
+    }
     var r = e.target.closest(".season-row"); if (r && !e.target.closest("a")) toggleSeason(r.getAttribute("data-season"));
   });
   main.addEventListener("keydown", function (e) {
@@ -253,11 +289,11 @@
     // Hero: big headshot over the team's colors, with the four headline numbers
     var tm = T.teamOf(p), cf = T.confOf(p), sa = !last && p.statsSheet ? T.sheetAvg(p) : null, cur = last || sa;
     var nums = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["FG%", ["FG%"]]];
-    var html = T.crumbs(p) +
+    var html = '<div class="p-nav">' + T.crumbs(p) + picker() + "</div>" +
       '<section class="p-hero"' + (tm.color ? ' style="--team:#' + T.esc(tm.color) + '"' : "") + ">" +
         (tm.logo ? '<img class="gl-watermark" src="' + T.esc(tm.logo) + '" alt="">' : "") +
         '<div class="p-top"><div class="p-id">' + T.portrait(p.photo, p.name, "xl") + "<div>" +
-          "<h1>" + T.esc(p.name) + "</h1>" +
+          '<div class="p-name"><h1>' + T.esc(p.name) + "</h1>" + followBell() + "</div>" + (followMsg ? '<p class="follow-msg">' + T.esc(followMsg) + "</p>" : "") +
           '<div class="gl-team">' + (tm.logo ? '<img class="tl" src="' + T.esc(tm.logo) + '" alt="">' : "") + "<span>" + T.esc(p.school || "") + "</span>" +
             (cf && cf.logo ? '<img class="conf-logo big" src="' + T.esc(cf.logo) + '" alt="' + T.esc(cf.label) + '" title="' + T.esc(cf.label) + '">' : p.level === "High School" ? '<span class="conf-tag hs">High School</span>' : "") +
             (p.status ? '<span class="yr">' + T.esc(p.status) + "</span>" : "") + "</div>" +

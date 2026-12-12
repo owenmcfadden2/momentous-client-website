@@ -3,8 +3,8 @@ name: Daily stats email
 # Checks every 30 minutes from 7 PM to 3:30 AM Eastern (00:00 to 08:30 UTC) and sends the day's
 # PDF once every client game is final. Each day is sent once (remembered in the Actions cache).
 on:
-  schedule:
-    - cron: "*/30 0-8 * * *"
+  # Started on a timer by the Cloudflare Worker in workers/scheduler (GitHub's own timer never fired here).
+  # It can also be run by hand from the Actions tab.
   workflow_dispatch:
     inputs:
       day:
