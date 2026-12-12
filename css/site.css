@@ -1206,3 +1206,23 @@ body.tonight .notice { font-size: .78rem; padding: 8px 12px; margin-bottom: 10px
 .gb .stat.pm-pos { color: #3fbf6f !important; font-weight: 700; }
 .gb .stat.pm-neg { color: #ff6b70 !important; font-weight: 700; }
 @media (max-width: 640px) { .gb.stack > .play-row > .card-tv { display: flex !important; justify-content: flex-end !important; text-align: right !important; } }
+
+/* Schools outside the live feed (Washburn): the note and live stats link sit on the player's own card */
+.gb .ext-cell { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: .82rem; line-height: 1.35; }
+.gb .ext-cell .ext-why { flex: 1 1 220px; min-width: 0; }
+.gb .ext-cell .ext-link { flex: none; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line-2, #3a3a44); color: #fff; font-weight: 700; font-size: .78rem; text-decoration: none; white-space: nowrap; }
+.gb .ext-cell .ext-link:hover { background: #fff; color: #000; }
+@media (max-width: 640px) { .gb.stack > .play-row > .ext-cell { flex-basis: 100% !important; padding-top: 8px !important; } }
+
+/* On the court right now: green ring on the photo and a small pulsing tag */
+.gb .play-row.on-court .portrait { box-shadow: 0 0 0 2px #3fbf6f; }
+.gb .oc-tag { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; color: #3fbf6f; font: 700 .66rem/1 var(--mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; }
+.gb .oc-tag i { width: 6px; height: 6px; border-radius: 50%; background: #3fbf6f; animation: ocPulse 1.6s ease-in-out infinite; }
+@keyframes ocPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.gb .name .oc-tag { display: flex; width: max-content; }
+
+/* Standout cards: both team logos across the top */
+.so-match { display: flex; align-items: center; justify-content: center; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line-2, #2c2c36); }
+.so-match img, .so-match .so-ml { width: 34px; height: 34px; object-fit: contain; }
+.so-match .so-ml { display: grid; place-items: center; border-radius: 50%; background: #2a2a34; color: #fff; font: 700 .62rem/1 var(--mono, monospace); }
+.so-match .so-at { color: var(--muted); font: 700 .7rem/1 var(--mono, monospace); letter-spacing: .08em; text-transform: uppercase; }

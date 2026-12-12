@@ -111,6 +111,8 @@
       var m = /^(.*) subbing (in|out) for /.exec(p.text || "");
       if (m && who[m[1]]) { var w = who[m[1]]; if (m[2] === "in") on[w.t][w.id] = 1; else delete on[w.t][w.id]; }
     });
+    var now = {}; Object.keys(on).forEach(function (t) { Object.keys(on[t]).forEach(function (id) { now[id] = 1; }); });
+    pm.__on = now; // who is on the floor as of the last logged play
     return pm;
   }
   function render() {
@@ -225,16 +227,17 @@
       var key = x.p.slug + "@" + x.game, open = !!expanded[key];
       var flags = careerFlags(x), byCol = {}; flags.forEach(function (f) { byCol[f.col] = f; });
       var strong = standout(x), tc = teamColor(x), pf = Number(x.stats && x.stats[10]), fouls = x.live && pf >= 4 ? (pf >= 5 ? "Fouled out" : "4 fouls") : "";
-      return '<div class="row play-row' + (open ? " open" : "") + (strong ? " strong" : "") + (tc ? " tc" : "") + (fouls ? " foul-trouble" : "") + '"' + (tc ? ' style="--tc:#' + esc(tc) + '"' : "") + ' role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' +
+      return '<div class="row play-row' + (open ? " open" : "") + (strong ? " strong" : "") + (tc ? " tc" : "") + (fouls ? " foul-trouble" : "") + (x.onCourt ? " on-court" : "") + '"' + (tc ? ' style="--tc:#' + esc(tc) + '"' : "") + ' role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' +
         T.portrait(x.p.face, x.p.name) +
         '<span class="name"><span class="nm">' + (x.p.hidden ? esc(x.p.name) : '<a href="player.html?id=' + encodeURIComponent(x.p.slug) + '">' + esc(x.p.name) + "</a>") + "</span>" +
         "<small>" + (x.logo ? '<img class="tl" src="' + esc(x.logo) + '" width="16" height="16" alt="" onerror="this.remove()">' : "") + '<span class="tm">' + esc(x.p.team) + '</span><span class="dot">·</span>' + (x.live || liveIds[x.game] ? '<span class="live-badge"><i></i>Live</span>' : '<span class="st">' + esc(x.status) + "</span>") + "</small>" +
-        (strong || fouls ? '<span class="row-tags">' + (strong ? '<span class="pill so">Standout</span>' : "") + (fouls ? '<span class="pill foul" title="Personal fouls">' + fouls + "</span>" : "") + "</span>" : "") +
+        (x.onCourt ? '<span class="oc-tag" title="On the court right now"><i></i>On court</span>' : "") + (strong || fouls ? '<span class="row-tags">' + (strong ? '<span class="pill so">Standout</span>' : "") + (fouls ? '<span class="pill foul" title="Personal fouls">' + fouls + "</span>" : "") + "</span>" : "") +
         "</span>" +
         (function () { var oi = oppInfo(oppName(x)); return '<span class="school opp-cell"><span class="opp-nm" title="' + esc(oppName(x)) + '">' + (oi && oi.logo ? '<img class="ol" src="' + esc(oi.logo) + '" alt="" loading="lazy">' : "") + esc(oppName(x)) + "</span>" + "<small>" +
           (oi && oi.conf ? (oi.conf.logo ? '<img class="cl" src="' + esc(oi.conf.logo) + '" alt="" title="' + esc(oi.conf.label) + '">' : "") + '<span class="cn">' + esc(oi.conf.label) + "</span>" : "") +
           (x.site ? '<span class="site">(' + x.site + ")</span>" : ""); })() + '<span class="chev" aria-hidden="true">' + (open ? "▴" : "▾") + "</span></small></span>" +
-(x.status === "DNP" ? '<span class="dnp-cell" data-l="" style="grid-column: span ' + COLS.length + '"><span class="dnp-tag">DNP</span><span class="dnp-why">Did not play</span></span>' :
+(x.ext ? '<span class="dnp-cell ext-cell" data-l="" style="grid-column: span ' + COLS.length + '"><span class="ext-why">' + esc(x.ext.text) + "</span>" + (x.ext.link ? '<a class="ext-link" href="' + esc(x.ext.link) + '" target="_blank" rel="noopener">' + esc(x.ext.label) + " ↗</a>" : "") + "</span>" :
+ x.status === "DNP" ? '<span class="dnp-cell" data-l="" style="grid-column: span ' + COLS.length + '"><span class="dnp-tag">DNP</span><span class="dnp-why">Did not play</span></span>' :
         COLS.map(function (c) {
           var k = c[1], f = byCol[k];
           var pmv = k === PM && points(x) >= 0 ? Number(x.stats[k]) : NaN;
@@ -340,17 +343,17 @@
             var p = cl.p, side = cl.side;
             var teamBox = box && box.players ? box.players.filter(function (t) { return String(t.team.id) === String(side.team.id); })[0] : null;
             var groups = (teamBox && teamBox.statistics) || [];
-            var stats = [], statusText = pre ? status : "Awaiting stats";
+            var stats = [], onCourt = false, statusText = pre ? status : "Awaiting stats";
             for (var gi = 0; gi < groups.length; gi++) {
               var g = groups[gi];
               var a = (g.athletes || []).filter(function (a) { return (p.id && a.athlete.id === p.id) || sameName(a, p); })[0];
               if (!a) continue;
               learnId(p, a.athlete.id);
               if (a.didNotPlay) { statusText = final ? "DNP" : "Yet to play"; break; }
-              if (a.stats && a.stats.length) { stats = labels.map(function (k) { var ix = (g.labels || []).indexOf(k); return ix >= 0 && a.stats[ix] != null ? a.stats[ix] : "—"; }); stats[PM] = pmMap && pmMap[a.athlete.id] != null ? (pmMap[a.athlete.id] > 0 ? "+" : "") + pmMap[a.athlete.id] : "—"; statusText = status; break; }
+              if (a.stats && a.stats.length) { stats = labels.map(function (k) { var ix = (g.labels || []).indexOf(k); return ix >= 0 && a.stats[ix] != null ? a.stats[ix] : "—"; }); stats[PM] = pmMap && pmMap[a.athlete.id] != null ? (pmMap[a.athlete.id] > 0 ? "+" : "") + pmMap[a.athlete.id] : "—"; statusText = status; onCourt = !!(pmMap && pmMap.__on[a.athlete.id]); break; }
             }
             var opp = sides.filter(function (t) { return t !== side; })[0];
-            return { p: p, game: e.id, status: statusText, stats: stats, opp: opp ? opp.team.location : "",
+            return { p: p, game: e.id, status: statusText, stats: stats, onCourt: st.state === "in" && onCourt, opp: opp ? opp.team.location : "",
               logo: side.team.logo || teamLogo(p.team), color: side.team.color || "",
               final: final && opp ? finalText(side.score, opp.score) : null,
               live: st.state === "in" && opp ? { us: side.score, them: opp.score, detail: st.shortDetail || "", usAb: side.team.abbreviation || "", themAb: opp.team.abbreviation || "" } : null,
@@ -380,7 +383,8 @@
           var sl = window.SHEET && window.SHEET.lines[school] && window.SHEET.lines[school][date];
           var st = sl ? [sl.MIN, sl.PTS, sl.FG, sl["3PT"], sl.FT, sl.REB, sl.AST, sl.STL, sl.BLK, sl.TO, null] : [];
           lines.push({ p: p, game: id, status: sl ? "Final" : played ? "Final, stats not in our feed" : "Tips " + etTime(m.start), stats: st, opp: m.opp,
-            logo: teamLogo(school), final: played ? finalText(sc[0], sc[1]) : null, site: SITE[m.site] || "" });
+            logo: teamLogo(school), final: played ? finalText(sc[0], sc[1]) : null, site: SITE[m.site] || "",
+            ext: sl ? null : { text: school + (info.division ? " (" + info.division + ")" : "") + " isn't covered by our live stats feed, so live stats don't show here.", link: m.liveStats || m.boxScore || "", label: m.liveStats ? "Live stats" : "Box score" } });
         });
         // Sheet-fed schools (Washburn) already show their stats, so no "not on ESPN" note
         if (!(window.SHEET && window.SHEET.lines[school] && window.SHEET.lines[school][date])) notes.push({ school: school, division: info.division || "", names: players.map(function (p) { return p.name; }), box: m.boxScore || m.liveStats || "" });
@@ -389,6 +393,7 @@
     return notes;
   }
   function manualNotice(notes) {
+    return ""; // the note now sits on the player's own card (x.ext)
     return notes.map(function (n) {
       return esc(n.school) + (n.division ? " (" + esc(n.division) + ")" : "") + " isn't covered by our live stats feed, so " + esc(n.names.join(" and ")) + "'s stats don't show here." +
         (n.box ? ' <a href="' + esc(n.box) + '" target="_blank" rel="noopener">Box score</a>' : "");
@@ -512,7 +517,9 @@
         var res = x.final ? ' <span class="final ' + (x.final.won ? "won" : "lost") + '"><b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text) + "</span>" : "";
         var prof = x.p.slug && !x.p.hidden ? "player.html?id=" + encodeURIComponent(x.p.slug) : "";
         var face = T.portrait(x.p.face, x.p.name, "md"), nm = esc(x.p.name);
-        return '<div class="tile standout"><div class="so-head">' + (prof ? '<a class="so-face" href="' + prof + '" title="Open client profile">' + face + "</a>" : face) +
+        var oi = oppInfo(oppName(x)), lg = function (src, t) { return src ? '<img src="' + esc(src) + '" alt="" title="' + esc(t) + '" onerror="this.style.visibility=\'hidden\'">' : '<span class="so-ml">' + esc(String(t || "").slice(0, 3).toUpperCase()) + "</span>"; };
+        var match = '<div class="so-match">' + lg(x.logo, x.p.team) + '<span class="so-at">' + (x.site === "A" ? "at" : "vs") + "</span>" + lg(oi && oi.logo, oppName(x)) + "</div>";
+        return '<div class="tile standout">' + match + '<div class="so-head">' + (prof ? '<a class="so-face" href="' + prof + '" title="Open client profile">' + face + "</a>" : face) +
           '<div class="so-id">' + (prof ? '<a class="so-name" href="' + prof + '" title="Open client profile">' + nm + "</a>" : '<span class="so-name">' + nm + "</span>") +
           '<span class="so-sub">' + (x.site === "A" ? "at " : "vs ") + esc(oppName(x)) + res + "</span></div></div>" +
           '<div class="so-bigs">' + big + "</div>" +
