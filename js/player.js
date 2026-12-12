@@ -2,8 +2,11 @@
   var T = window.TP, E = window.ESPN, D = window.PORTAL;
   var params = new URLSearchParams(location.search), id = params.get("id");
   // view=log shows the Game Log + HC under the same banner as the profile
-  var GLOG = window.GAMELOG, LOGVIEW = params.get("view") === "log" && !!GLOG;
+  var GLOG = window.GAMELOG, HSLOG = window.HSLOG;
   var p = T.players().filter(function (x) { return x.id === id; })[0];
+  // High school clients get their sheet's game log here too
+  var HASLOG = function (x) { return (GLOG && GLOG.has(x.id)) || (HSLOG && HSLOG.has(x)); };
+  var LOGVIEW = params.get("view") === "log" && !!p && HASLOG(p), LOGNAME = p && HSLOG && HSLOG.has(p) ? "Game Log" : "Game Log + HC";
   var main = document.getElementById("main");
   T.footer();
 
@@ -12,9 +15,9 @@
     return;
   }
   if (LOGVIEW) [].forEach.call(document.querySelectorAll("header.site nav a"), function (a) {
-    if (/gamelogs\.html/.test(a.getAttribute("href"))) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    if ((HSLOG && HSLOG.has(p) ? /hsgames\.html/ : /gamelogs\.html/).test(a.getAttribute("href"))) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
-  document.title = p.name + (LOGVIEW ? " · Game Log + HC" : "") + " · Momentous Sports Partners";
+  document.title = p.name + (LOGVIEW ? " · " + LOGNAME : "") + " · Momentous Sports Partners";
 
   var bio = { position: p.position, height: p.height, weight: p.weight, hometown: p.hometown };
   var stats = null;
@@ -175,7 +178,7 @@
     render();
   }
   // ---- Player switcher (A to Z, like Client Game Logs)
-  var ALL = T.players().filter(function (x) { return !x.hidden && (!LOGVIEW || GLOG.has(x.id)); }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  var ALL = T.players().filter(function (x) { return !x.hidden && (!LOGVIEW || HASLOG(x)); }).sort(function (a, b) { return a.name.localeCompare(b.name); });
   var at = ALL.map(function (x) { return x.id; }).indexOf(p.id);
   function picker() {
     return '<div class="controls gl-pick"><div class="datestep"><button type="button" id="pPrev" aria-label="Previous player">‹</button>' +
@@ -402,28 +405,29 @@
     // Hero: big headshot over the team's colors, with the four headline numbers
     var tm = T.teamOf(p), cf = T.confOf(p), sa = !last && p.statsSheet ? T.sheetAvg(p) : null, cur = last || sa;
     var nums = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["FG%", ["FG%"]]];
-    var logBtn = GLOG && GLOG.has(p.id) && !LOGVIEW ? '<a class="log-btn" href="player.html?id=' + encodeURIComponent(p.id) + '&view=log">Game Log + HC</a>' : "";
-    var html = '<div class="p-nav">' + T.crumbs(p, LOGVIEW ? "Game Log + HC" : "") + picker() + "</div>" +
+    var logBtn = !HASLOG(p) ? "" : LOGVIEW ? '<a class="log-btn" href="player.html?id=' + encodeURIComponent(p.id) + '">‹ Profile</a>'
+      : '<a class="log-btn" href="player.html?id=' + encodeURIComponent(p.id) + '&view=log">' + LOGNAME + "</a>";
+    var html = '<div class="p-nav">' + T.crumbs(p, LOGVIEW ? LOGNAME : "") + picker() + "</div>" +
       '<section class="p-hero"' + (tm.color ? ' style="--team:#' + T.esc(tm.color) + '"' : "") + ">" +
         (tm.logo ? '<img class="gl-watermark" src="' + T.esc(tm.logo) + '" alt="">' : "") +
         '<div class="p-top"><div class="p-id">' + T.portrait(p.photo, p.name, "xl") + "<div>" +
-          '<div class="p-name"><h1>' + T.esc(p.name) + "</h1>" + followBell() + (LOGVIEW ? "" : shareBtn()) + logBtn + "</div>" + (followMsg ? '<p class="follow-msg">' + T.esc(followMsg) + "</p>" : "") +
+          '<div class="p-name"><h1>' + T.esc(p.name) + "</h1></div>" + '<div class="p-actions">' + followBell() + shareBtn() + logBtn + "</div>" + (followMsg ? '<p class="follow-msg">' + T.esc(followMsg) + "</p>" : "") +
           '<div class="gl-team">' + (tm.logo ? '<img class="tl" src="' + T.esc(tm.logo) + '" alt="">' : "") + "<span>" + T.esc(p.school || "") + "</span>" +
             (cf && cf.logo ? '<img class="conf-logo big" src="' + T.esc(cf.logo) + '" alt="' + T.esc(cf.label) + '" title="' + T.esc(cf.label) + '">' : p.level === "High School" ? '<span class="conf-tag hs">High School</span>' : "") +
             (p.status ? '<span class="yr">' + T.esc(p.status) + "</span>" : "") + "</div>" +
           (teamRec && teamRec.record ? '<div class="p-rec"><b>' + T.esc(teamRec.record) + "</b> overall" +
             (teamRec.conf ? '<span class="sep">·</span><b>' + T.esc(teamRec.conf) + "</b>" + (teamRec.place ? " " + ordinal(teamRec.place) : "") + " " + T.esc((T.confOf(p) || {}).label || "conference") : "") + "</div>" : "") +
-          (p.committed ? '<div class="gl-team hs-commit"><small>Committed</small><span>' + T.esc(p.committed) + "</span></div>" : "") +
+          (p.committed ? (function () { var cl = T.teamOf({ school: p.committed }).logo; return '<div class="gl-team hs-commit"><small>Committed</small>' + (cl ? '<img class="tl" src="' + T.esc(cl) + '" alt="" onerror="this.remove()">' : "") + "<span>" + T.esc(p.committed) + "</span></div>"; })() : "") +
           (arch ? '<div class="pills">' + arch + "</div>" : "") +
           '<div class="vitals">' + vitals + "</div>" +
         "</div></div>" + gameCard() + "</div>" +
-        (cur ? '<div class="gl-tiles p-nums">' + nums.map(function (t) { return "<div><small>" + t[0] + "</small><b>" + T.esc(E.pick(cur.stats, t[1])) + "</b></div>"; }).join("") +
+        (cur ? '<div class="gl-tiles p-nums">' + nums.map(function (t) { var v = E.pick(cur.stats, t[1]); if (sa && /%/.test(t[0]) && !Number(v)) v = "—"; return "<div><small>" + t[0] + "</small><b>" + T.esc(v) + "</b></div>"; }).join("") +
           '</div><p class="p-cap">' + T.esc(cur.season || "") + " · Per game" + "</p>"
           : p.espnId && !espnFailed ? '<p class="p-cap">Loading season stats…</p>' : "") +
       "</section>";
 
     // Game Log + HC view: the banner above, then the game log instead of the profile sections
-    if (LOGVIEW) { main.innerHTML = html + GLOG.section(p.id); return; }
+    if (LOGVIEW) { main.innerHTML = html + (HSLOG && HSLOG.has(p) ? HSLOG.section(p, render) : GLOG.section(p.id)); return; }
 
     // Scouting summary
     if (p.blurb || (p.highlights && p.highlights.length)) {

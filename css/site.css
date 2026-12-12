@@ -1118,3 +1118,36 @@ body.tonight .notice { font-size: .78rem; padding: 8px 12px; margin-bottom: 10px
 
 #recap.busy { opacity: .5; }
 .bar .controls #recap { margin-right: 8px; }
+
+/* Milestone share buttons and milestones passed today */
+.proj-list .row:not(.head), .ms-card { position: relative; }
+.proj-list .row:not(.head) { padding-right: 60px; }
+.ms-share { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--line-2, #303037); background: rgba(255,255,255,.04); color: #fff; cursor: pointer; padding: 0; }
+.ms-share:hover { background: rgba(255,255,255,.12); }
+.ms-share.busy { opacity: .5; }
+.ms-card .ms-share { top: 12px; right: 12px; transform: none; }
+.ms-card .ms-card-top { padding-right: 44px; }
+@media (max-width: 640px) { .proj-list.stack .row:not(.head) .ms-share { top: 14px; transform: none; } }
+.row.passed, .ms-card.passed { border-color: rgba(63, 191, 111, .55) !important; background: linear-gradient(90deg, rgba(63, 191, 111, .10), transparent 60%), var(--panel, #111117); }
+.ms-card.passed { background: linear-gradient(160deg, rgba(63, 191, 111, .16), #0f0f14 70%); }
+.ms-prog.done .ms-bar i { background: #3fbf6f; }
+.ms-prog.done b { color: #3fbf6f; }
+.ms-passed { color: #3fbf6f; font-weight: 700; font-size: .78rem; margin-left: 4px; white-space: nowrap; }
+.row.passed .ms-badge { border-color: rgba(63, 191, 111, .6); color: #3fbf6f; }
+
+/* Share buttons on HS game rows and cards */
+.rows.hs .row:not(.head), .gl-card { position: relative; }
+.rows.hs .row:not(.head):has(.hs-share) { padding-right: 60px; }
+.hs-share { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--line-2, #303037); background: rgba(255,255,255,.04); color: #fff; cursor: pointer; padding: 0; z-index: 1; }
+.hs-share:hover { background: rgba(255,255,255,.12); }
+.hs-share.busy { opacity: .5; }
+.gl-card .hs-share { top: 10px; right: 10px; transform: none; }
+.gl-card:has(.hs-share) header { padding-right: 48px; }
+@media (max-width: 640px) { .rows.hs.stack .row .hs-share { top: 12px; transform: none; } }
+
+/* Follow, Share and Game Log sit together in one row under the name on every player page */
+.p-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 14px; }
+.p-actions .follow-bell, .p-actions .log-btn { margin: 0; }
+@media (max-width: 640px) { .p-actions { justify-content: center; gap: 8px; } }

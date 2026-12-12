@@ -88,7 +88,8 @@ async function sheetGames(url) {
   const head = rows[0].map((h) => String(h).trim().toUpperCase());
   const get = (row, k) => { const i = head.indexOf(k); return i === -1 ? "" : String(row[i] ?? "").trim(); };
   return rows.slice(1).map((row) => {
-    const stats = Object.fromEntries(SHEET_STATS.map((k) => [k, get(row, k)]));
+    // "--" or "N/A" placeholders mean no stats yet
+    const stats = Object.fromEntries(SHEET_STATS.map((k) => { const v = get(row, k); return [k, /^([-\u2013\u2014.\s]*|N\/?A)$/i.test(v) ? "" : v]; }));
     return { date: isoDate(get(row, "DATE")), opp: get(row, "OPPONENT"), site: get(row, "SITE").toLowerCase(), result: get(row, "RESULT").toUpperCase().charAt(0),
       score: get(row, "SCORE").replace(/\s+/g, ""), stats, dnp: SHEET_STATS.some((k) => /^DNP/i.test(stats[k])), played: SHEET_STATS.some((k) => stats[k] !== "") && !SHEET_STATS.some((k) => /^DNP/i.test(stats[k])) };
   }).filter((g) => g.date);
