@@ -12,7 +12,8 @@
   var ARCH = window.GAMEBOARD_ARCHIVE || { date: "", rows: [] };
   var labels = ["MIN", "PTS", "FG", "3PT", "FT", "REB", "AST", "STL", "BLK", "TO", "PF", "OREB", "DREB"];
   // Gameday columns: [header, index into labels]
-  var COLS = [["MIN", 0], ["PTS", 1], ["FG", 2], ["3PM", 3], ["FT", 4], ["REB", 5], ["AST", 6], ["STL", 7], ["BLK", 8], ["TOV", 9], ["PF", 10]];
+  var COLS = [["MIN", 0], ["PTS", 1], ["FG", 2], ["3PM", 3], ["FT", 4], ["REB", 5], ["AST", 6], ["STL", 7], ["BLK", 8], ["TOV", 9], ["PF", 10], ["+/-", 13]];
+  var PM = 13; // +/- is worked out from the play-by-play (who was on the floor for each point), slot 13 of a line
   var MANUAL = window.MANUAL_SCHEDULES || {};
   // Tip times in the viewer's own time zone (7:00 PM PST for the West Coast, 10:00 PM EST in the East)
   var etTime = function (iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" }); };
@@ -87,6 +88,31 @@
   var TV_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><rect x="2" y="5" width="20" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8" stroke="currentColor" stroke-width="2"/></svg>';
   function gameTv(x) { var g = games.filter(function (y) { return y.id === x.game; })[0]; return g && g.tv || ""; }
   function tvTag(tv) { return tv ? '<span class="tv-tag" title="Where to watch">' + TV_ICON + esc(tv) + "</span>" : ""; }
+  // On-court +/-: start from the starters, follow every "X subbing in/out", and credit each scoring
+  // change to the five on the floor. Returns { athleteId: number } or null when the game has no subs logged.
+  function plusMinus(s) {
+    var box = s.boxscore && s.boxscore.players, plays = s.plays || [];
+    if (!box || !box.length || !plays.some(function (p) { return / subbing (in|out) for /.test(p.text || ""); })) return null;
+    var comp = s.header && s.header.competitions && s.header.competitions[0], home = null;
+    ((comp && comp.competitors) || []).forEach(function (c) { if (c.homeAway === "home") home = String(c.id); });
+    if (!home) return null;
+    var who = {}, on = {}, pm = {};
+    box.forEach(function (tb) {
+      var t = String(tb.team.id); on[t] = {};
+      (tb.statistics || []).forEach(function (g) { (g.athletes || []).forEach(function (a) { who[a.athlete.displayName] = { id: a.athlete.id, t: t }; pm[a.athlete.id] = 0; if (a.starter) on[t][a.athlete.id] = 1; }); });
+    });
+    var lh = 0, la = 0;
+    plays.forEach(function (p) {
+      var h = Number(p.homeScore), a = Number(p.awayScore);
+      if (isFinite(h) && isFinite(a) && (h !== lh || a !== la)) {
+        Object.keys(on).forEach(function (t) { var d = t === home ? (h - lh) - (a - la) : (a - la) - (h - lh); Object.keys(on[t]).forEach(function (id) { pm[id] += d; }); });
+        lh = h; la = a;
+      }
+      var m = /^(.*) subbing (in|out) for /.exec(p.text || "");
+      if (m && who[m[1]]) { var w = who[m[1]]; if (m[2] === "in") on[w.t][w.id] = 1; else delete on[w.t][w.id]; }
+    });
+    return pm;
+  }
   function render() {
     games.sort(byStage);
     var gameRank = {}; games.forEach(function (g, i) { gameRank[g.id] = i; });
@@ -211,7 +237,8 @@
 (x.status === "DNP" ? '<span class="dnp-cell" data-l="" style="grid-column: span ' + COLS.length + '"><span class="dnp-tag">DNP</span><span class="dnp-why">Did not play</span></span>' :
         COLS.map(function (c) {
           var k = c[1], f = byCol[k];
-          return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + (f ? " ch-cell" : "") + (fouls && k === 10 ? " foul-cell" : "") + '"' + (f ? ' title="' + (f.tie ? "Ties" : "New") + " career high in " + f.stat + " (previous best " + f.prior + ')"' : "") + ">" +
+          var pmv = k === PM && points(x) >= 0 ? Number(x.stats[k]) : NaN;
+          return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + (k === PM ? " pm" + (pmv > 0 ? " pm-pos" : pmv < 0 ? " pm-neg" : "") : "") + (f ? " ch-cell" : "") + (fouls && k === 10 ? " foul-cell" : "") + '"' + (f ? ' title="' + (f.tie ? "Ties" : "New") + " career high in " + f.stat + " (previous best " + f.prior + ')"' : "") + ">" +
             (f ? '<span class="ch-box">' : "") + esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + (f ? '<sup class="ch-mark">' + (f.tie ? "=" : "CH") + "</sup></span>" : "") + "</span>";
         }).join("")) +
         '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : x.live ? " is-live" + (liveLead(x).ahead > 0 ? " up" : liveLead(x).ahead < 0 ? " down" : " tie") : "") + '" data-l="' + (x.final ? "FINAL" : x.live ? "LIVE" : "") + '">' + (x.final ? '<b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text)
@@ -305,6 +332,7 @@
         var boxP = pre ? Promise.resolve(null) : get("summary?event=" + encodeURIComponent(e.id)).then(function (s) { return s; }, function () { return null; });
         return boxP.then(function (summary) {
           if (summary) boxes[e.id] = summary;
+          var pmMap = summary ? plusMinus(summary) : null;
           var box = summary && summary.boxscore;
           var plays = (summary && summary.plays) || [];
           var failed = !pre && !(box && box.players && box.players.length);
@@ -319,7 +347,7 @@
               if (!a) continue;
               learnId(p, a.athlete.id);
               if (a.didNotPlay) { statusText = final ? "DNP" : "Yet to play"; break; }
-              if (a.stats && a.stats.length) { stats = labels.map(function (k) { var ix = (g.labels || []).indexOf(k); return ix >= 0 && a.stats[ix] != null ? a.stats[ix] : "—"; }); statusText = status; break; }
+              if (a.stats && a.stats.length) { stats = labels.map(function (k) { var ix = (g.labels || []).indexOf(k); return ix >= 0 && a.stats[ix] != null ? a.stats[ix] : "—"; }); stats[PM] = pmMap && pmMap[a.athlete.id] != null ? (pmMap[a.athlete.id] > 0 ? "+" : "") + pmMap[a.athlete.id] : "—"; statusText = status; break; }
             }
             var opp = sides.filter(function (t) { return t !== side; })[0];
             return { p: p, game: e.id, status: statusText, stats: stats, opp: opp ? opp.team.location : "",
@@ -652,7 +680,7 @@
       c.textAlign = "left";
       // stats
       var dnp = x.status === "DNP", val = function (k) { return points(x) >= 0 && x.stats[k] != null && x.stats[k] !== "" ? String(x.stats[k]) : "—"; };
-      var big = [["PTS", 1], ["REB", 5], ["AST", 6]], small = [["MIN", 0], ["FG", 2], ["3PM", 3], ["FT", 4], ["STL", 7], ["BLK", 8], ["TOV", 9], ["PF", 10]];
+      var big = [["PTS", 1], ["REB", 5], ["AST", 6]], small = [["MIN", 0], ["FG", 2], ["3PM", 3], ["FT", 4], ["STL", 7], ["BLK", 8], ["TOV", 9], ["PF", 10], ["+/-", 13]];
       if (dnp) { c.fillStyle = "#fff"; c.font = "800 64px " + SF; c.fillText("DNP", 96, 850); }
       else {
         var bw = (W - 192) / 3;
@@ -664,11 +692,11 @@
           c.fillStyle = "#fff"; c.font = "800 104px " + SF; c.fillText(val(b[1]), bx + 30, by + 166);
           if (f) { var vw = c.measureText(val(b[1])).width; c.fillStyle = "#f4f4f4"; rr(c, bx + 42 + vw, by + 96, 64, 36, 6); c.fill(); c.fillStyle = "#000"; c.font = "700 22px " + MONO; c.fillText(f.tie ? "=" : "CH", bx + 54 + vw, by + 122); }
         });
-        var sw2 = (W - 192) / 4;
+        var sw2 = (W - 192) / 5;
         small.forEach(function (b, i) {
-          var sx = 96 + (i % 4) * sw2, sy = 1000 + Math.floor(i / 4) * 120, f = byCol[b[1]];
-          c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText(b[0], sx + 8, sy + 30);
-          c.fillStyle = "#fff"; c.font = "700 46px " + SF; c.fillText(val(b[1]) + (f ? " CH" : ""), sx + 8, sy + 86);
+          var sx = 96 + (i % 5) * sw2, sy = 990 + Math.floor(i / 5) * 110, f = byCol[b[1]], v = val(b[1]), n = Number(v);
+          c.fillStyle = "#aaaab0"; c.font = "700 22px " + MONO; c.fillText(b[0], sx + 8, sy + 26);
+          c.fillStyle = b[1] === PM && n > 0 ? "#3fbf6f" : b[1] === PM && n < 0 ? "#e5484d" : "#fff"; c.font = "700 40px " + SF; c.fillText(v + (f ? " CH" : ""), sx + 8, sy + 72);
         });
       }
       c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.textAlign = "center";
