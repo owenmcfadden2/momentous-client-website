@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const TZ = "America/New_York"; // the site shows Eastern; the week and game dates use it too
 const STRETCH = parseFloat(process.env.STRETCH || "1.5");
-const SITE_URL = process.env.SITE_URL || "";
+const SITE_URL = (process.env.SITE_URL || "https://momentous-client-website.pages.dev/").replace(/\/?$/, "/");
 
 // ---------- site data files (they assign to window.*)
 export function loadData(root = ROOT) {

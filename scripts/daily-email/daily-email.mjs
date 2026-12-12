@@ -35,7 +35,7 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
 const TZ = "America/New_York";
-const SITE_URL = (process.env.SITE_URL || "https://owenmcfadden2.github.io/momentous-client-website/").replace(/\/?$/, "/");
+const SITE_URL = (process.env.SITE_URL || "https://momentous-client-website.pages.dev/").replace(/\/?$/, "/");
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/";
 
 // ---------- site data (files assign to window.*)

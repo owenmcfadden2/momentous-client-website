@@ -56,7 +56,7 @@ jobs:
           DAY: ${{ steps.day.outputs.day }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
           FORCE: ${{ inputs.force && '1' || '' }}
-          SITE_URL: ${{ vars.SITE_URL }}
+          SITE_URL: https://momentous-client-website.pages.dev/
       - if: hashFiles('scripts/daily-email/sent') != ''
         uses: actions/cache/save@v4
         with:
