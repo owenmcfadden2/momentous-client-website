@@ -1,6 +1,8 @@
 (function () {
   var T = window.TP, E = window.ESPN, D = window.PORTAL;
-  var id = new URLSearchParams(location.search).get("id");
+  var params = new URLSearchParams(location.search), id = params.get("id");
+  // view=log shows the Game Log + HC under the same banner as the profile
+  var GLOG = window.GAMELOG, LOGVIEW = params.get("view") === "log" && !!GLOG;
   var p = T.players().filter(function (x) { return x.id === id; })[0];
   var main = document.getElementById("main");
   T.footer();
@@ -9,7 +11,10 @@
     main.innerHTML = '<nav class="crumbs"><a href="profiles.html">Client Profiles</a></nav><p class="empty">We couldn\'t find that player. Try the search box above.</p>';
     return;
   }
-  document.title = p.name + " · Momentous Sports Partners";
+  if (LOGVIEW) [].forEach.call(document.querySelectorAll("header.site nav a"), function (a) {
+    if (/gamelogs\.html/.test(a.getAttribute("href"))) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  document.title = p.name + (LOGVIEW ? " · Game Log + HC" : "") + " · Momentous Sports Partners";
 
   var bio = { position: p.position, height: p.height, weight: p.weight, hometown: p.hometown };
   var stats = null;
@@ -170,14 +175,14 @@
     render();
   }
   // ---- Player switcher (A to Z, like Client Game Logs)
-  var ALL = T.players().filter(function (x) { return !x.hidden; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  var ALL = T.players().filter(function (x) { return !x.hidden && (!LOGVIEW || GLOG.has(x.id)); }).sort(function (a, b) { return a.name.localeCompare(b.name); });
   var at = ALL.map(function (x) { return x.id; }).indexOf(p.id);
   function picker() {
     return '<div class="controls gl-pick"><div class="datestep"><button type="button" id="pPrev" aria-label="Previous player">‹</button>' +
       '<select id="pPick" aria-label="Player">' + ALL.map(function (x, i) { return '<option value="' + T.esc(x.id) + '"' + (i === at ? " selected" : "") + ">" + T.esc(x.name) + "</option>"; }).join("") + "</select>" +
       '<button type="button" id="pNext" aria-label="Next player">›</button></div></div>';
   }
-  function goTo(pid) { if (pid && pid !== p.id) location.href = "player.html?id=" + encodeURIComponent(pid); }
+  function goTo(pid) { if (pid && pid !== p.id) location.href = "player.html?id=" + encodeURIComponent(pid) + (LOGVIEW ? "&view=log" : ""); }
   function step(d) { goTo(ALL[(at + d + ALL.length) % ALL.length].id); }
   main.addEventListener("change", function (e) { if (e.target.id === "pPick") goTo(e.target.value); });
   document.addEventListener("keydown", function (e) {
@@ -215,7 +220,7 @@
 
   // ---- Career and Milestones (moved here from the old per-player career page)
   var tot = null, totMsg = "Loading career totals…", hi = null, hiMsg = "Loading career highs from every game log…", hiStarted = false;
-  var careerOpen = location.hash === "#career";
+  var careerOpen = true; // starts open; #career also scrolls to it
   var CCOLS = ["GP", "PTS", "REB", "AST", "FG", "3PM", "FT", "STL", "BLK"];
   var fmtLong = function (d) { var x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" }); };
   var nf = function (v) { return isNaN(v) ? "—" : Number(v).toLocaleString("en-US"); };
@@ -289,11 +294,12 @@
     // Hero: big headshot over the team's colors, with the four headline numbers
     var tm = T.teamOf(p), cf = T.confOf(p), sa = !last && p.statsSheet ? T.sheetAvg(p) : null, cur = last || sa;
     var nums = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["FG%", ["FG%"]]];
-    var html = '<div class="p-nav">' + T.crumbs(p) + picker() + "</div>" +
+    var logBtn = GLOG && GLOG.has(p.id) && !LOGVIEW ? '<a class="log-btn" href="player.html?id=' + encodeURIComponent(p.id) + '&view=log">Game Log + HC</a>' : "";
+    var html = '<div class="p-nav">' + T.crumbs(p, LOGVIEW ? "Game Log + HC" : "") + picker() + "</div>" +
       '<section class="p-hero"' + (tm.color ? ' style="--team:#' + T.esc(tm.color) + '"' : "") + ">" +
         (tm.logo ? '<img class="gl-watermark" src="' + T.esc(tm.logo) + '" alt="">' : "") +
         '<div class="p-top"><div class="p-id">' + T.portrait(p.photo, p.name, "xl") + "<div>" +
-          '<div class="p-name"><h1>' + T.esc(p.name) + "</h1>" + followBell() + "</div>" + (followMsg ? '<p class="follow-msg">' + T.esc(followMsg) + "</p>" : "") +
+          '<div class="p-name"><h1>' + T.esc(p.name) + "</h1>" + followBell() + logBtn + "</div>" + (followMsg ? '<p class="follow-msg">' + T.esc(followMsg) + "</p>" : "") +
           '<div class="gl-team">' + (tm.logo ? '<img class="tl" src="' + T.esc(tm.logo) + '" alt="">' : "") + "<span>" + T.esc(p.school || "") + "</span>" +
             (cf && cf.logo ? '<img class="conf-logo big" src="' + T.esc(cf.logo) + '" alt="' + T.esc(cf.label) + '" title="' + T.esc(cf.label) + '">' : p.level === "High School" ? '<span class="conf-tag hs">High School</span>' : "") +
             (p.status ? '<span class="yr">' + T.esc(p.status) + "</span>" : "") + "</div>" +
@@ -307,6 +313,9 @@
           '</div><p class="p-cap">' + T.esc(cur.season || "") + " · Per game" + "</p>"
           : p.espnId && !espnFailed ? '<p class="p-cap">Loading season stats…</p>' : "") +
       "</section>";
+
+    // Game Log + HC view: the banner above, then the game log instead of the profile sections
+    if (LOGVIEW) { main.innerHTML = html + GLOG.section(p.id); return; }
 
     // Scouting summary
     if (p.blurb || (p.highlights && p.highlights.length)) {
@@ -324,7 +333,7 @@
     }
     if (seasons.length) {
       if (latestKey == null) latestKey = seasons[0].key;
-      if (openSeasons == null) { openSeasons = {}; openSeasons[latestKey] = true; }
+      if (openSeasons == null) openSeasons = {}; // every season starts closed
       var head = '<div class="row head"><span>SEASON</span><span>SCHOOL</span>' + HIST.map(function (h) { return '<span class="stat">' + h[0] + "</span>"; }).join("") + "</div>";
       var rows = seasons.map(function (sn, i) {
         var open = !!openSeasons[sn.key];
@@ -375,6 +384,7 @@
   }
   var teamRec = p.espnId ? null : manualRecord();
   if (!p.espnId && window.SHEET) window.SHEET.ready.then(function () { var r = manualRecord(); if (r) { teamRec = r; render(); } });
+  if (LOGVIEW) GLOG.onUpdate(function () { render(); });
   render();
   if (p.statsSheet && window.SHEET) window.SHEET.ready.then(render);
   if (p.espnId) {
@@ -385,7 +395,8 @@
     }, function () {});
     E.stats(p.espnId).then(function (s) { stats = s; render(); }, function () { espnFailed = true; render(); });
     E.totals(p.espnId).then(function (t) { tot = t || { rows: [], labels: [] }; if (careerOpen) render(); }, function () { totMsg = "Career totals are unavailable from ESPN right now."; if (careerOpen) render(); });
-    if (careerOpen) { loadHighs(); setTimeout(function () { var f = document.getElementById("careerFold"); if (f) f.scrollIntoView({ behavior: "smooth" }); }, 600); }
+    if (careerOpen) loadHighs();
+    if (location.hash === "#career") setTimeout(function () { var f = document.getElementById("careerFold"); if (f) f.scrollIntoView({ behavior: "smooth" }); }, 600);
     loadLog("");
   }
 

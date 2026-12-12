@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Momentous">
   <meta name="application-name" content="Momentous">
-  <link rel="stylesheet" href="css/site.css?v=98">
+  <link rel="stylesheet" href="css/site.css?v=100">
 </head>
 <body>
   <header class="site">
@@ -24,13 +24,22 @@
   </header>
   <main id="main"></main>
   <div id="footer"></div>
-  <script src="data/players.js?v=98"></script>
-  <script src="data/game-logs.js?v=98"></script>
-  <script src="data/conferences.js?v=98"></script>
-  <script src="js/sheet.js?v=98"></script>
-  <script src="js/common.js?v=98"></script>
-  <script src="data/teams.js?v=98"></script>
-  <script src="js/espn.js?v=98"></script>
-  <script src="js/gamelogs.js?v=98"></script>
+  <script src="data/players.js?v=100"></script>
+  <script src="data/game-logs.js?v=100"></script>
+  <script src="data/conferences.js?v=100"></script>
+  <script src="js/sheet.js?v=100"></script>
+  <script src="js/common.js?v=100"></script>
+  <script src="data/teams.js?v=100"></script>
+  <script src="js/espn.js?v=100"></script>
+  <script src="js/gamelogs.js?v=100"></script>
+  <script>
+    // Game logs now live on each player's page (Client Profiles / Conference / Name / Game Log + HC).
+    // This tab opens the first client A to Z, or the one asked for with ?player=
+    (function () {
+      var ids = window.GAMELOG ? window.GAMELOG.ids() : [], want = new URLSearchParams(location.search).get("player");
+      var id = ids.indexOf(want) !== -1 ? want : ids[0];
+      location.replace(id ? "player.html?id=" + encodeURIComponent(id) + "&view=log" : "profiles.html");
+    })();
+  </script>
 </body>
 </html>

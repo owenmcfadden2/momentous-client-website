@@ -1,12 +1,11 @@
 /*
- * Client Game Logs: one client at a time, every game on the 2026-27 schedule with the
- * opponent's head coach, the stat line and result. Standout games are highlighted
- * so the staff can see which coaches watched each client's best nights.
+ * Game Log + HC: every game on a client's 2026-27 schedule with the opponent's head coach,
+ * the stat line and result. Shown on the player page (player.html?id=...&view=log) under
+ * the same banner as the profile. Standout games are highlighted.
  * Data: data/game-logs.js (Owen's workbook), with newer games filled in from ESPN.
  */
 (function () {
   var T = window.TP, E = window.ESPN, esc = T.esc;
-  var main = document.getElementById("main");
   var LOGS = ((window.GAME_LOGS && window.GAME_LOGS.players) || []).slice()
     .sort(function (a, b) { return a.name.localeCompare(b.name); });
   var roster = (window.PORTAL && window.PORTAL.players) || [];
@@ -23,11 +22,8 @@
   LOGS.forEach(function (l) { l.p = client(l.name); l.slug = l.p ? l.p.id : slug(l.name); if (l.p) l.name = l.p.name; });
   LOGS.sort(function (a, b) { return a.name.localeCompare(b.name); });
 
-  T.footer();
-  if (!LOGS.length) { main.innerHTML = '<p class="empty">No game logs yet.</p>'; return; }
-
-  var params = new URLSearchParams(location.search);
-  var idx = Math.max(0, LOGS.map(function (l) { return l.slug; }).indexOf(params.get("player")));
+  var onUpdate = function () {};
+  function find(id) { return LOGS.filter(function (l) { return l.slug === id; })[0] || null; }
 
   function pair(v) { var m = String(v == null ? "" : v).match(/^(\d+)\s*-\s*(\d+)$/); return m ? [Number(m[1]), Number(m[2])] : null; }
   function n(v) { var x = parseFloat(v); return isNaN(x) ? 0 : x; }
@@ -144,30 +140,10 @@
   function monthOf(d) { return isDate(d) ? new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "long" }) : ""; }
 
   var soOnly = false;
-  function render() {
-    var l = LOGS[idx], p = l.p || {}, rows = rowsFor(l);
+  function section(l) {
+    var p = l.p || {}, rows = rowsFor(l);
     var today = new Date().toISOString().slice(0, 10);
-    var done = rows.filter(played), so = rows.filter(standout);
-    var w = done.filter(function (r) { return r[17] === 1; }).length, lo = done.filter(function (r) { return r[17] === 0; }).length;
-    var team = schoolLogo(p.school || "") || (p.teamLogo ? { logo: p.teamLogo } : {}), ck = (CONF.schools || {})[p.school] || "";
-
-    var picker = '<div class="controls gl-pick"><div class="datestep"><button type="button" id="glPrev" aria-label="Previous client">‹</button>' +
-      '<select id="glPlayer" aria-label="Client">' + LOGS.map(function (x, i) { return "<option value=\"" + i + "\"" + (i === idx ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select>" +
-      '<button type="button" id="glNext" aria-label="Next client">›</button></div></div>';
-
-    var html = '<div class="bar page-head"><div><h1>Client Game Logs</h1><div class="dateline"><span>Every game on each client\'s schedule</span></div></div>' + picker + "</div>";
-
-    // Hero: photo, name, school and conference, then the season at a glance
-    var tiles = [["GP", done.length], ["Record", w + lo ? w + "-" + lo : "—"], ["PPG", avg(done, 4)], ["RPG", avg(done, 8)], ["APG", avg(done, 9)], ["Standouts", so.length]];
-    var prof = p.id && !p.hidden ? "player.html?id=" + encodeURIComponent(p.id) : "";
-    html += '<section class="gl-hero"' + (team.color ? ' style="--team:#' + esc(team.color) + '"' : "") + ">" +
-      (team.logo ? '<img class="gl-watermark" src="' + esc(team.logo) + '" alt="">' : "") +
-      '<div class="gl-id">' + (prof ? '<a class="gl-face" href="' + prof + '" title="Open client profile">' + T.portrait(p.photo || "", l.name, "lg") + "</a>" : T.portrait(p.photo || "", l.name, "lg")) + "<div>" +
-        "<h1>" + (prof ? '<a class="gl-name" href="' + prof + '" title="Open client profile">' + esc(l.name) + "</a>" : esc(l.name)) + "</h1>" +
-        '<div class="gl-team">' + (team.logo ? '<img class="tl" src="' + esc(team.logo) + '" alt="">' : "") + "<span>" + esc(p.school || "") + "</span>" +
-          (ck ? confBadge(ck, "", true) : "") + (p.year ? '<span class="yr">Year ' + esc(p.year) + "</span>" : "") + "</div>" +
-      "</div></div>" +
-      '<div class="gl-tiles">' + tiles.map(function (t) { return "<div><small>" + t[0] + "</small><b>" + esc(t[1]) + "</b></div>"; }).join("") + "</div></section>";
+    var so = rows.filter(standout), html = "";
 
     // Game log, one continuous list
     var head = '<div class="row head"><span>DATE</span><span>OPPONENT</span><span>HEAD COACH</span>' + COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + '<span class="res">RESULT</span></div>';
@@ -200,14 +176,7 @@
         }).join("") + "</div>"
       : '<p class="empty">No standout games yet this season.</p>') + "</section>";
 
-    main.innerHTML = html;
-    document.title = l.name + " game log · Momentous Sports Partners";
-  }
-
-  function go(i) {
-    idx = (i + LOGS.length) % LOGS.length;
-    var u = new URL(location.href); u.searchParams.set("player", LOGS[idx].slug); history.replaceState(null, "", u.href);
-    render(); loadEspn(LOGS[idx]);
+    return html;
   }
 
   // Fill games played since the import from the client's ESPN game log.
@@ -224,7 +193,7 @@
             res: sc ? sc[1] + "-" + sc[2] : "", won: g.result === "W" ? 1 : g.result === "L" ? 0 : null };
         });
         espnRows[l.slug] = map;
-        if (LOGS[idx] === l) render();
+        onUpdate();
       });
       return;
     }
@@ -239,26 +208,22 @@
           res: sc ? sc[1] + "-" + sc[2] : "", won: x.result === "W" ? 1 : x.result === "L" ? 0 : null };
       });
       espnRows[l.slug] = map;
-      if (LOGS[idx] === l) render();
+      onUpdate();
     }, function () {});
   }
 
-  if (E && E.teamIndex) E.teamIndex().then(function (m) { teamIdx = m; render(); }, function () {});
-  if (E && E.conferences) E.conferences().then(function (m) { confMap = m || {}; if (teamIdx) render(); }, function () {});
+  if (E && E.teamIndex) E.teamIndex().then(function (m) { teamIdx = m; onUpdate(); }, function () {});
+  if (E && E.conferences) E.conferences().then(function (m) { confMap = m || {}; if (teamIdx) onUpdate(); }, function () {});
 
-  main.addEventListener("click", function (e) {
-    if (e.target.closest("#soFilter")) { soOnly = !soOnly; render(); return; }
-    var b = e.target.closest("button"); if (!b) return;
-    if (b.id === "glPrev") go(idx - 1);
-    if (b.id === "glNext") go(idx + 1);
-  });
-  main.addEventListener("change", function (e) { if (e.target.id === "glPlayer") go(Number(e.target.value)); });
-  document.addEventListener("keydown", function (e) {
-    if (e.target.closest && e.target.closest("input, select, textarea")) return;
-    if (e.key === "ArrowLeft") go(idx - 1);
-    if (e.key === "ArrowRight") go(idx + 1);
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("#soFilter")) { soOnly = !soOnly; onUpdate(); }
   });
 
-  render();
-  loadEspn(LOGS[idx]);
+  window.GAMELOG = {
+    ids: function () { return LOGS.filter(function (l) { return l.p && !l.p.hidden; }).map(function (l) { return l.slug; }); },
+    has: function (id) { return !!find(id); },
+    // HTML for the game log and standout cards; calls back when newer games or logos arrive
+    section: function (id) { var l = find(id); if (!l) return '<p class="empty">No game log for this client yet.</p>'; loadEspn(l); return section(l); },
+    onUpdate: function (fn) { onUpdate = fn; }
+  };
 })();

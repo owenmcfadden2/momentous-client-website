@@ -901,3 +901,5 @@ a.so-name { color: #fff; text-decoration: none; display: block; }
 a.so-name:hover { text-decoration: underline; }
 .so-face { display: block; flex: none; border-radius: 50%; }
 @media (max-width: 640px) { .p-nav .gl-pick { width: 100%; } .p-nav .gl-pick .datestep { width: 100%; } .p-nav .gl-pick select { flex: 1; min-width: 0; } }
+.log-btn { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--control); color: #fff; font: 700 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; }
+.log-btn:hover { border-color: #fff; }
