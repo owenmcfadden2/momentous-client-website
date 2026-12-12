@@ -30,6 +30,8 @@
     try { store.setItem(k, s); } catch (e) { evict(); try { store.setItem(k, s); } catch (e2) {} }
   }
   // Serve the saved copy now and fetch a new one quietly; returns null when there is nothing usable
+  // Offline or ESPN down: any saved copy, however old, beats an error
+  function lastResort(key, err) { var v = cacheRead(key); if (v) { window.MSP_STALE = true; return v.d; } throw err; }
   function staleThen(key, refetch) { var old = cacheStale(key); if (old) { refetch().catch(function () {}); return Promise.resolve(old); } return null; }
 
   function getJSON(suffix) {
@@ -40,7 +42,7 @@
     function fetchIt() { i = 0; return attempt(); }
     var i = 0;
     function attempt() {
-      if (i >= HOSTS.length) return Promise.reject(new Error("ESPN unavailable"));
+      if (i >= HOSTS.length) { try { return Promise.resolve(lastResort(key, new Error("ESPN unavailable"))); } catch (e) { return Promise.reject(e); } }
       var url = HOSTS[i++] + PATH + suffix;
       var ctl = window.AbortController ? new AbortController() : null;
       var timer = ctl ? setTimeout(function () { ctl.abort(); }, 12000) : null;
@@ -147,7 +149,7 @@
       return fetch(SITE + path).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
         .then(function (d) { if (path.indexOf("teams?") !== 0) cacheSet(key, d); return d; });
     }
-    return staleThen(key, fetchIt) || fetchIt();
+    return staleThen(key, fetchIt) || fetchIt().catch(function (err) { return lastResort(key, err); });
   }
   var ALIASES = { "Miami": ["Miami (FL)"], "Saint Mary's": ["Saint Mary's (CA)", "St. Mary's"], "UC San Diego": ["UCSD"], "Charleston": ["College of Charleston"], "UConn": ["Connecticut"], "Mississippi State": ["Mississippi St."], "San José State": ["San Jose State"] };
   var norm = function (s) { return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); };

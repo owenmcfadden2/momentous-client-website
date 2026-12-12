@@ -319,3 +319,15 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
 })();
+
+// Offline note: a small pill while the phone has no signal (pages show their saved data)
+(function () {
+  function set() {
+    var el = document.querySelector(".offline-pill");
+    if (navigator.onLine === false) {
+      if (!el) { el = document.createElement("div"); el.className = "offline-pill"; el.setAttribute("role", "status"); el.textContent = "Offline · showing saved data"; document.body.appendChild(el); }
+    } else if (el) el.remove();
+  }
+  window.addEventListener("online", set); window.addEventListener("offline", set);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", set); else set();
+})();

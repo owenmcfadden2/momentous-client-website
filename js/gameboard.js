@@ -150,7 +150,7 @@
           return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + (f ? " ch-cell" : "") + '"' + (f ? ' title="' + (f.tie ? "Ties" : "New") + " career high in " + f.stat + " (previous best " + f.prior + ')"' : "") + ">" +
             esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + (f ? '<sup class="ch-mark">' + (f.tie ? "=" : "CH") + "</sup>" : "") + "</span>";
         }).join("")) +
-        '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : "") + '" data-l="FINAL">' + (x.final ? '<b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text)
+        '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : x.live ? " is-live" : "") + '" data-l="' + (x.final ? "FINAL" : x.live ? "LIVE" : "") + '">' + (x.final ? '<b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text)
           : x.live ? '<span class="live-score" title="Live"><i></i><span><b>' + esc(x.live.us + "-" + x.live.them) + "</b><small>" + esc(x.live.detail.replace(/\s+-\s+/, " ")) + "</small></span></span>" : "") + "</span>" +
         '<button type="button" class="card-share" data-l="" data-share="' + esc(key) + '" aria-label="Share ' + esc(x.p.name) + '\'s line" title="Share">' + SHARE_ICON + "</button>" +
         "</div>" + (open ? playLog(x) : "");
@@ -434,14 +434,16 @@
   function saveDay(date, results) {
     try {
       var slim = JSON.stringify(results, function (k, v) { return k === "p" && v && v.slug ? { slug: v.slug } : v; });
-      localStorage.setItem("gb:" + date, slim);
+      localStorage.setItem("gb:" + date, '{"t":' + Date.now() + ',"r":' + slim + "}");
       var keys = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^gb:\d{4}/.test(k)) keys.push(k); }
       keys.sort().slice(0, Math.max(0, keys.length - 3)).forEach(function (k) { localStorage.removeItem(k); });
     } catch (e) {}
   }
+  var savedAt = 0;
   function savedDay(date) {
     try {
-      var r = JSON.parse(localStorage.getItem("gb:" + date)); if (!Array.isArray(r)) return null;
+      var o = JSON.parse(localStorage.getItem("gb:" + date)), r = o && (Array.isArray(o) ? o : o.r); if (!Array.isArray(r)) return null;
+      savedAt = o && o.t || 0;
       var bySlug = {}; roster.forEach(function (p) { bySlug[p.slug] = p; });
       var ok = true;
       r.forEach(function (x) { (x.lines || []).forEach(function (l) { l.p = bySlug[l.p && l.p.slug]; if (!l.p) ok = false; }); });
@@ -517,6 +519,10 @@
       $("notice").innerHTML = (espnGames ? (results.some(function (x) { return x.failed; }) ? "Some box scores are pending. " : "") : "") + manualNotice(notes);
     }, function () {
       if (v !== version) return;
+      if (saved) {
+        var when = savedAt ? new Date(savedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
+        $("notice").textContent = (navigator.onLine === false ? "You're offline. " : "Couldn't reach ESPN. ") + "Showing the scores saved" + (when ? " at " + when : "") + "."; return;
+      }
       var notes = addManual(date);
       $("notice").innerHTML = 'The ESPN feed is unavailable. <button id="retry">Retry</button>' + (ARCH.date ? ' <button id="archive">Open ' + esc(ARCH.date) + " recap</button>" : "") + " " + manualNotice(notes);
     }).then(function () { if (v === version) { loading = false; render(); } });
@@ -541,6 +547,7 @@
       c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
       c.fillStyle = "#16161e"; rr(c, 48, 170, W - 96, H - 290, 36); c.fill();
       c.strokeStyle = "#303037"; c.lineWidth = 2; c.stroke();
+      if (im[2]) { c.save(); c.globalAlpha = .07; var wk = 380 / Math.max(im[2].width, im[2].height); c.drawImage(im[2], W - 96 - im[2].width * wk + 20, 150, im[2].width * wk, im[2].height * wk); c.restore(); }
       if (im[0]) { var lh = 74, lw = im[0].width * lh / im[0].height; c.drawImage(im[0], 60, 54, lw, lh); }
       c.textAlign = "right"; c.fillStyle = "#aaaab0"; c.font = "700 26px " + MONO;
       c.fillText(new Date($("date").value + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase(), W - 60, 102);
@@ -558,11 +565,17 @@
       c.fillStyle = "#bbbbbb"; c.font = "600 36px " + SF; c.fillText(fit(c, x.p.team, tw - 52), tx + (im[2] ? 52 : 0), ty);
       if (standout(x)) { c.font = "700 24px " + MONO; var sw = c.measureText("STANDOUT").width + 36; c.fillStyle = "#a8961c"; rr(c, tx, py + 150, sw, 44, 22); c.fill(); c.fillStyle = "#000"; c.fillText("STANDOUT", tx + 18, py + 181); }
       // matchup + score
-      var my = 470; c.fillStyle = "#22222c"; rr(c, 96, my, W - 192, 170, 24); c.fill();
-      if (im[3]) c.drawImage(im[3], 126, my + 38, 60, 60);
-      var ox = im[3] ? 206 : 126;
-      c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText((x.site === "A" ? "AT" : "VS") + (x.site ? " (" + x.site + ")" : ""), ox, my + 58);
-      c.fillStyle = "#fff"; c.font = "700 40px " + SF; c.fillText(fit(c, oppName(x), 520), ox, my + 104);
+      var my = 470; c.fillStyle = "#22222c"; rr(c, 96, my, W - 192, 220, 24); c.fill();
+      // both team logos, ours first
+      var badge = function (img, name, bx) {
+        c.fillStyle = "#fff"; rr(c, bx, my + 24, 112, 112, 20); c.fill();
+        if (img) { var k = Math.min(88 / img.width, 88 / img.height); c.drawImage(img, bx + (112 - img.width * k) / 2, my + 24 + (112 - img.height * k) / 2, img.width * k, img.height * k); }
+        else { c.fillStyle = "#000"; c.font = "800 34px " + SF; c.textAlign = "center"; c.fillText(String(name).split(" ").map(function (w) { return w[0]; }).join("").slice(0, 3), bx + 56, my + 92); c.textAlign = "left"; }
+      };
+      badge(im[2], x.p.team, 126);
+      c.fillStyle = "#aaaab0"; c.font = "800 30px " + MONO; c.textAlign = "center"; c.fillText(x.site === "A" ? "AT" : "VS", 290, my + 92); c.textAlign = "left";
+      badge(im[3], oppName(x), 342);
+      c.fillStyle = "#fff"; c.font = "700 34px " + SF; c.fillText(fit(c, oppName(x) + (x.site ? " (" + x.site + ")" : ""), 520), 126, my + 186);
       c.textAlign = "right";
       if (x.final) { c.fillStyle = x.final.won ? "#3fbf6f" : "#e5484d"; c.font = "800 64px " + SF; c.fillText((x.final.won ? "W " : "L ") + x.final.text, W - 126, my + 100); c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText("FINAL", W - 126, my + 140); }
       else if (x.live) { c.fillStyle = "#fff"; c.font = "800 64px " + SF; c.fillText(x.live.us + "-" + x.live.them, W - 126, my + 100); c.fillStyle = "#e5484d"; c.font = "700 24px " + MONO; c.fillText("● LIVE  " + String(x.live.detail).replace(/\s+-\s+/, " ").toUpperCase(), W - 126, my + 140); }
@@ -571,11 +584,11 @@
       // stats
       var dnp = x.status === "DNP", val = function (k) { return points(x) >= 0 && x.stats[k] != null && x.stats[k] !== "" ? String(x.stats[k]) : "—"; };
       var big = [["PTS", 1], ["REB", 5], ["AST", 6]], small = [["MIN", 0], ["FG", 2], ["3PM", 3], ["FT", 4], ["STL", 7], ["BLK", 8], ["TOV", 9], ["PF", 10]];
-      if (dnp) { c.fillStyle = "#fff"; c.font = "800 64px " + SF; c.fillText("DNP", 96, 800); }
+      if (dnp) { c.fillStyle = "#fff"; c.font = "800 64px " + SF; c.fillText("DNP", 96, 850); }
       else {
         var bw = (W - 192) / 3;
         big.forEach(function (b, i) {
-          var bx = 96 + i * bw, by = 690, f = byCol[b[1]];
+          var bx = 96 + i * bw, by = 740, f = byCol[b[1]];
           c.fillStyle = f ? "#2a2a36" : "#1c1c25"; rr(c, bx + (i ? 10 : 0), by, bw - 10, 210, 22); c.fill();
           if (f) { c.strokeStyle = "rgba(255,255,255,.5)"; c.lineWidth = 2; c.stroke(); }
           c.fillStyle = "#aaaab0"; c.font = "700 26px " + MONO; c.fillText(b[0], bx + 34, by + 54);
@@ -584,7 +597,7 @@
         });
         var sw2 = (W - 192) / 4;
         small.forEach(function (b, i) {
-          var sx = 96 + (i % 4) * sw2, sy = 950 + Math.floor(i / 4) * 120, f = byCol[b[1]];
+          var sx = 96 + (i % 4) * sw2, sy = 1000 + Math.floor(i / 4) * 120, f = byCol[b[1]];
           c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText(b[0], sx + 8, sy + 30);
           c.fillStyle = "#fff"; c.font = "700 46px " + SF; c.fillText(val(b[1]) + (f ? " CH" : ""), sx + 8, sy + 86);
         });
