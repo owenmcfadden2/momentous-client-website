@@ -175,10 +175,16 @@ async function liveAlerts(day, data) {
         if (!p) continue;
         const us = sideOf(tb.team.id), them = (c.competitors || []).find((t) => t !== us) || {};
         const vs = (us.homeAway === "away" ? "at " : "vs ") + ((them.team && them.team.location) || "");
+        // Tip-off: one alert per team per game, naming every client on that team
         if (tipped && !tipSeen.has(p.id)) {
           tipSeen.add(p.id);
-          out.push({ key: `tipoff:${e.id}:${p.id}`, type: "tipoff", player: p.id, title: "Tip-off: " + p.name, body: ((us.team && us.team.location) || p.school) + " " + vs + " is underway.",
-            url: "index.html" });
+          const tk = `tipoff:${e.id}:team${tb.team.id}`;
+          let t = out.find((x) => x.key === tk);
+          if (!t) { t = { key: tk, type: "tipoff", players: [], names: [], altKeys: [], team: (us.team && us.team.location) || p.school, vs, url: "index.html" }; out.push(t); }
+          t.players.push(p.id); t.names.push(p.name); t.altKeys.push(`tipoff:${e.id}:${p.id}`); // older per-player keys, so a game already alerted isn't sent again
+          const list = t.names.length === 1 ? t.names[0] : t.names.length === 2 ? t.names.join(" and ") : t.names.slice(0, -1).join(", ") + " and " + t.names[t.names.length - 1];
+          t.title = "Tip-off: " + (t.names.length === 1 ? t.names[0] : t.team);
+          t.body = t.team + " " + vs + " is underway" + (t.names.length > 1 ? " with " + list : "") + ".";
         }
         if (!a.stats || !a.stats.length) continue;
         const raw = Object.fromEntries((g.labels || []).map((l, i) => [l, a.stats[i]]));
@@ -331,7 +337,7 @@ async function deliver(alert, subs) {
   for (const s of subs) {
     // A phone gets an alert when it ticked that type, or when it follows that player closely
     // HS game-day and tip-off alerts only go to phones that follow that player
-    const follows = alert.player && (s.follow || []).includes(alert.player);
+    const follows = (alert.players || (alert.player ? [alert.player] : [])).some((id) => (s.follow || []).includes(id));
     const wants = alert.followersOnly ? follows : !alert.type || !s.types || s.types.includes(alert.type) || follows;
     if (!wants) continue;
     try {
@@ -372,7 +378,12 @@ async function main() {
 
   if (DRY) { for (const a of alerts) console.log(`[${a.type}] ${a.title} | ${a.bodyFor ? a.bodyFor("America/Los_Angeles") : a.body} | ${a.url}`); return; }
   const fresh = [];
-  for (const a of alerts) if (!(await kvGet("sent:" + a.key))) fresh.push(a);
+  for (const a of alerts) {
+    if (await kvGet("sent:" + a.key)) continue;
+    let old = false; for (const k of a.altKeys || []) if (await kvGet("sent:" + k)) { old = true; break; }
+    if (old) { await kvPut("sent:" + a.key, new Date().toISOString(), 60 * 60 * 24 * 400); continue; }
+    fresh.push(a);
+  }
   if (!fresh.length) { console.log("Nothing new to send."); return; }
   const subs = await subscribers();
   console.log(`${fresh.length} new alert(s), ${subs.length} phone(s).`);
