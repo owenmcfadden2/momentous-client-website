@@ -1226,3 +1226,65 @@ body.tonight .notice { font-size: .78rem; padding: 8px 12px; margin-bottom: 10px
 .so-match img, .so-match .so-ml { width: 34px; height: 34px; object-fit: contain; }
 .so-match .so-ml { display: grid; place-items: center; border-radius: 50%; background: #2a2a34; color: #fff; font: 700 .62rem/1 var(--mono, monospace); }
 .so-match .so-at { color: var(--muted); font: 700 .7rem/1 var(--mono, monospace); letter-spacing: .08em; text-transform: uppercase; }
+
+
+/* Profile season schedule: thin rows with a PTS/REB/AST preview; tap for the full line */
+.gl-list { display: flex; flex-direction: column; }
+.gl-game { border-bottom: 1px solid var(--line-2, #2a2a34); }
+.gl-game[data-game] { cursor: pointer; }
+.gl-game[data-game]:hover .gl-line, .gl-game.open .gl-line { background: #15151c; }
+.gl-line { display: grid; grid-template-columns: 52px minmax(0, 1fr) 92px 132px 14px; align-items: center; column-gap: 10px; padding: 8px 6px; min-height: 40px; }
+.gl-date { display: flex; flex-direction: column; line-height: 1.15; }
+.gl-date b { font-size: .86rem; } .gl-date small { color: var(--muted); font: 600 .62rem/1.2 var(--mono, monospace); text-transform: uppercase; letter-spacing: .05em; }
+.gl-opp { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; font-size: .9rem; }
+.gl-opp > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.gl-opp img { flex: none; object-fit: contain; }
+.gl-so { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .15); }
+.gl-res { font-size: .86rem; white-space: nowrap; } .gl-res b.w { color: #3fbf6f; } .gl-res b.l { color: #ff6b70; }
+.gl-prev { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.gl-prev > span { display: flex; flex-direction: column; line-height: 1.1; }
+.gl-prev b { font-size: .95rem; } .gl-prev small { color: var(--muted); font: 600 .56rem/1.2 var(--mono, monospace); letter-spacing: .06em; }
+.gl-prev .dnp-tag, .gl-prev .gl-tv { grid-column: 1 / -1; justify-self: center; }
+.gl-chev { color: var(--muted); font-size: .7rem; text-align: right; }
+.gl-game.strong .gl-line { box-shadow: inset 3px 0 0 #fff; }
+.gl-game.upcoming { opacity: .8; }
+.gl-full { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 10px 8px; padding: 10px 6px 14px 68px; background: #15151c; }
+.gl-full > span { display: flex; flex-direction: column; gap: 2px; }
+.gl-full small { color: var(--muted); font: 700 .6rem/1 var(--mono, monospace); letter-spacing: .06em; } .gl-full b { font-size: .95rem; }
+@media (max-width: 640px) {
+  .gl-line { grid-template-columns: 40px minmax(0, 1fr) 62px 84px 10px; column-gap: 6px; padding: 7px 2px; }
+  .gl-opp { font-size: .84rem; gap: 6px; } .gl-opp img { width: 18px; height: 18px; }
+  .gl-res { font-size: .78rem; } .gl-prev b { font-size: .86rem; }
+  .gl-full { grid-template-columns: repeat(4, 1fr); padding: 10px 4px 12px 4px; }
+}
+
+/* Career totals: a summary strip, then one aligned row per season (rules, not boxes) */
+.ct-sum { padding: 4px 0 14px; border-bottom: 1px solid var(--line-2, #2a2a34); margin-bottom: 6px; }
+.ct-big { display: grid; grid-template-columns: repeat(3, 1fr); }
+.ct-big > span { display: flex; flex-direction: column; gap: 2px; }
+.ct-big b { font-size: 2rem; line-height: 1; } .ct-big small { color: var(--muted); font: 700 .68rem/1.2 var(--mono, monospace); letter-spacing: .08em; }
+.ct-big em { font-style: normal; color: var(--muted); font-size: .78rem; }
+.ct-rest { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; color: var(--muted); font: 600 .74rem/1.2 var(--mono, monospace); letter-spacing: .04em; }
+.ct-rest b { color: #fff; font-size: .9rem; font-family: inherit; }
+.ct-table { display: flex; flex-direction: column; }
+.ct-row { display: grid; grid-template-columns: minmax(150px, 2.4fr) repeat(var(--n), minmax(0, 1fr)); align-items: center; column-gap: 8px; padding: 9px 4px; border-bottom: 1px solid var(--line-2, #2a2a34); font-variant-numeric: tabular-nums; }
+.ct-row > span:not(.ct-sn) { text-align: right; }
+.ct-row .pts { font-weight: 700; }
+.ct-sn { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ct-sn img { flex: none; object-fit: contain; }
+.ct-school { color: var(--muted); font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ct-head { color: var(--muted); font: 700 .64rem/1 var(--mono, monospace); letter-spacing: .06em; padding-top: 4px; }
+.ct-career { border-bottom: 0; border-top: 1px solid #fff; font-weight: 700; }
+@media (max-width: 640px) {
+  .ct-row { grid-template-columns: 58px repeat(var(--n), minmax(0, 1fr)); column-gap: 3px; padding: 9px 0; font-size: .8rem; }
+  .ct-head { font-size: .54rem; letter-spacing: .02em; }
+  .ct-school { display: none; } .ct-sn { gap: 4px; } .ct-sn img { width: 16px; height: 16px; }
+  .ct-big b { font-size: 1.6rem; }
+}
+.gl-date b { white-space: nowrap; }
+@media (max-width: 640px) { .gl-line { grid-template-columns: 44px minmax(0, 1fr) 60px 82px 10px; } .gl-date b { font-size: .8rem; } }
+@media (max-width: 640px) { .ct-rest { gap: 6px 12px; } }
+@media (min-width: 761px) { .gl-list { max-width: 860px; } }
+
+/* Games that haven't started: no empty score box on phone cards */
+@media (max-width: 640px) { .gb.stack > .play-row > .final.pre { display: none !important; } }

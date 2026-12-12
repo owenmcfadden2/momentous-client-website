@@ -152,22 +152,29 @@
     out = Object.keys(byDay).sort().map(function (k) { return byDay[k]; });
     return out;
   }
+  // Season schedule: one thin row per game (date, opponent, result, PTS/REB/AST); tap a row for the full line
+  var openGames = {};
+  var FULL = [["MIN", ["MIN"]], ["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["STL", ["STL"]], ["BLK", ["BLK"]], ["TO", ["TO", "TOV"]], ["PF", ["PF"]],
+    ["FG", ["FG"]], ["3PT", ["3PT", "3PM"]], ["FT", ["FT"]], ["OREB", ["OREB"]], ["DREB", ["DREB"]]];
   function seasonGames(key) {
     var list = gameRows(key);
     if (!list) return '<p class="empty">' + (logErr[key] ? "This season's games are unavailable right now." : "Loading schedule…") + "</p>";
     if (!list.length) return '<p class="empty">No games on the schedule yet.</p>';
-    var head = '<div class="row head"><span>DATE</span><span>OPPONENT</span><span class="school">RESULT</span>' + GL.map(function (h) { return '<span class="stat">' + h[0] + "</span>"; }).join("") + "</div>";
-    return '<div class="rows glog sg stack">' + head + list.map(function (g) {
-      var so = !g.upcoming && !g.dnp && isStandout(g.stats, g.day);
-      var date = T.esc(fmtDate(g.date || g.day + "T12:00:00", { weekday: "short", month: "short", day: "numeric" }));
+    var val = function (g, k) { var v = g.stats ? E.pick(g.stats, k) : "—"; return v === "" || v == null ? "—" : v; };
+    return '<div class="gl-list">' + list.map(function (g, i) {
+      var id = key + ":" + i, open = !!openGames[id], played = !g.upcoming && !g.dnp && !!g.stats;
+      var so = played && isStandout(g.stats, g.day);
+      var d = new Date(g.date || g.day + "T12:00:00");
+      var date = '<span class="gl-date"><b>' + T.esc(fmtDate(d, { month: "short", day: "numeric" })) + "</b><small>" + T.esc(fmtDate(d, { weekday: "short" })) + "</small></span>";
       var res = g.upcoming ? (g.live ? '<span class="live-badge"><i></i>' + T.esc(g.live) + "</span>" : '<span class="muted">' + T.esc(g.date ? fmtTime(g.date) : "Upcoming") + "</span>")
         : g.result === "W" || g.result === "L" ? '<b class="' + (g.result === "W" ? "w" : "l") + '">' + T.esc(g.result) + "</b> " + T.esc(g.score || "") : "";
-      var cells = g.upcoming ? '<span class="sg-note" data-l="" style="grid-column: span ' + GL.length + '">' + T.esc(g.tv || "") + "</span>"
-        : g.dnp ? '<span class="dnp-cell" data-l="" style="grid-column: span ' + GL.length + '"><span class="dnp-tag">DNP</span><span class="dnp-why">Did not play</span></span>'
-        : GL.map(function (h) { var v = g.stats ? E.pick(g.stats, h[1]) : "—"; return '<span class="stat' + (h[0] === "PTS" ? " pts" : "") + '" data-l="' + h[0] + '">' + T.esc(v === "" ? "—" : v) + "</span>"; }).join("");
-      return '<div class="row' + (so ? " strong" : "") + (g.upcoming ? " upcoming" : "") + (g.dnp ? " dnp" : "") + '"><span data-l="DATE">' + date + '</span><span class="opp">' +
-        (g.logo ? '<img src="' + T.esc(g.logo) + '" width="24" height="24" alt="" onerror="this.remove()">' : "") + "<span>" + T.esc(g.pre + g.opp) + "</span>" + (so ? soTag : "") + "</span>" +
-        '<span class="school" data-l="' + (g.upcoming ? "TIP" : "RESULT") + '">' + res + "</span>" + cells + "</div>";
+      var prev = played ? [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]]].map(function (h) { return "<span><b>" + T.esc(val(g, h[1])) + "</b><small>" + h[0] + "</small></span>"; }).join("")
+        : g.dnp ? '<span class="dnp-tag">DNP</span>' : g.upcoming && g.tv ? '<span class="muted gl-tv">' + T.esc(g.tv) + "</span>" : "";
+      var full = open && played ? '<div class="gl-full">' + FULL.map(function (h) { var v = val(g, h[1]); return v === "—" && !/^(MIN|PTS|REB|AST|STL|BLK|FG|3PT|FT)$/.test(h[0]) ? "" : "<span><small>" + h[0] + "</small><b>" + T.esc(v) + "</b></span>"; }).join("") + "</div>" : "";
+      return '<div class="gl-game' + (so ? " strong" : "") + (g.upcoming ? " upcoming" : "") + (g.dnp ? " dnp" : "") + (open ? " open" : "") + '"' + (played ? ' role="button" tabindex="0" aria-expanded="' + open + '" data-game="' + T.esc(id) + '"' : "") + ">" +
+        '<div class="gl-line">' + date + '<span class="gl-opp">' + (g.logo ? '<img src="' + T.esc(g.logo) + '" width="22" height="22" alt="" onerror="this.remove()">' : "") +
+        "<span>" + T.esc(g.pre + g.opp) + "</span>" + (so ? '<i class="gl-so" title="Standout"></i>' : "") + "</span>" +
+        '<span class="gl-res">' + res + "</span>" + '<span class="gl-prev">' + prev + "</span>" + '<span class="gl-chev" aria-hidden="true">' + (played ? (open ? "▴" : "▾") : "") + "</span></div>" + full + "</div>";
     }).join("") + "</div>";
   }
   function toggleSeason(key) {
@@ -217,11 +224,14 @@
       }, function (err) { followMsg = err.message; }).then(render);
       return;
     }
+    var gr = e.target.closest(".gl-game[data-game]"); if (gr && !e.target.closest("a")) { var gid = gr.getAttribute("data-game"); openGames[gid] = !openGames[gid]; render(); return; }
     var r = e.target.closest(".season-row"); if (r && !e.target.closest("a")) toggleSeason(r.getAttribute("data-season"));
   });
   main.addEventListener("keydown", function (e) {
     var r = e.target.closest && e.target.closest(".season-row");
     if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleSeason(r.getAttribute("data-season")); }
+    var gk = e.target.closest && e.target.closest(".gl-game[data-game]");
+    if (gk && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); var k2 = gk.getAttribute("data-game"); openGames[k2] = !openGames[k2]; render(); }
   });
 
   // ---- Career and Milestones (moved here from the old per-player career page)
@@ -270,16 +280,24 @@
     // Career totals by season
     out += '<h3 class="cm-h">Career totals</h3>';
     if (tot && tot.rows.length) {
-      var head = '<div class="row head"><span>SEASON</span><span>SCHOOL</span>' + CCOLS.map(function (c) { return '<span class="stat">' + c + "</span>"; }).join("") + "</div>";
+      var gp = tot.rows.reduce(function (a, r) { return a + (gpOf(r) || 0); }, 0);
+      var per = function (v) { var n = Number(v); return gp && isFinite(n) ? (n / gp).toFixed(1) : "—"; };
+      // Career at a glance: the big three with per-game averages, then the rest on one line
+      out += '<div class="ct-sum"><div class="ct-big">' + ["PTS", "REB", "AST"].map(function (c) {
+        return '<span><b>' + T.esc(nf(career[c])) + "</b><small>" + c + "</small><em>" + per(career[c]) + " per game</em></span>"; }).join("") + "</div>" +
+        '<div class="ct-rest"><span><b>' + T.esc(nf(gp)) + "</b> GP</span>" + ["FG", "3PM", "FT", "STL", "BLK"].map(function (c) { return "<span><b>" + T.esc(nf(career[c])) + "</b> " + c + "</span>"; }).join("") + "</div></div>";
+      // Season by season, one aligned row each, newest first, career line at the bottom
+      var cols = CCOLS;
+      var head = '<div class="ct-row ct-head"><span class="ct-sn">SEASON</span>' + cols.map(function (c) { return "<span>" + c + "</span>"; }).join("") + "</div>";
       var rows = tot.rows.slice().reverse().map(function (r) {
         var t = E.tracked(r.stats); t.GP = gpOf(r);
         var tm = E.teamOf(r, teamIdx, p.school);
-        return '<div class="row"><span>' + T.esc(r.season) + '</span><span class="school team-cell">' + (tm.logo ? '<img src="' + T.esc(tm.logo) + '" width="26" height="26" alt="" onerror="this.remove()">' : "") + "<span>" + T.esc(tm.name) + "</span></span>" +
-          CCOLS.map(function (c) { return '<span class="stat' + (c === "PTS" ? " pts" : "") + '">' + T.esc(nf(t[c])) + "</span>"; }).join("") + "</div>";
+        return '<div class="ct-row"><span class="ct-sn">' + (tm.logo ? '<img src="' + T.esc(tm.logo) + '" width="18" height="18" alt="" title="' + T.esc(tm.name) + '" onerror="this.remove()">' : "") +
+          "<b>" + T.esc(String(r.season).replace(/^20(\d\d)-/, "$1-")) + '</b><small class="ct-school">' + T.esc(tm.name) + "</small></span>" +
+          cols.map(function (c) { return '<span' + (c === "PTS" ? ' class="pts"' : "") + ">" + T.esc(nf(t[c])) + "</span>"; }).join("") + "</div>";
       }).join("");
-      var gp = tot.rows.reduce(function (a, r) { return a + (gpOf(r) || 0); }, 0);
-      out += '<div class="table-scroll"><div class="rows totals stack" style="--cols:' + CCOLS.length + '">' + head + rows +
-        '<div class="row focus"><span>Career</span><span class="school"></span>' + CCOLS.map(function (c) { return '<span class="stat">' + T.esc(nf(c === "GP" ? gp : career[c])) + "</span>"; }).join("") + "</div></div></div>";
+      out += '<div class="ct-table" style="--n:' + cols.length + '">' + head + rows +
+        '<div class="ct-row ct-career"><span class="ct-sn"><b>Career</b></span>' + cols.map(function (c) { return "<span>" + T.esc(nf(c === "GP" ? gp : career[c])) + "</span>"; }).join("") + "</div></div>";
     } else out += '<p class="empty">' + T.esc(tot ? "No season totals yet." : totMsg) + "</p>";
     return out;
   }
