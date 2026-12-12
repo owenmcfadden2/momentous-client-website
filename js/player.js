@@ -138,7 +138,7 @@
     if (!lg) return null;
     var byDay = {};
     lg.games.forEach(function (g) {
-      byDay[etDayOf(g.date)] = { day: etDayOf(g.date), date: g.date, opp: g.opp, logo: g.oppLogo, pre: g.atVs === "@" ? "@ " : "vs ", result: g.result, score: g.score, stats: g.stats };
+      byDay[etDayOf(g.date)] = { eid: g.id, day: etDayOf(g.date), date: g.date, opp: g.opp, logo: g.oppLogo, pre: g.atVs === "@" ? "@ " : "vs ", result: g.result, score: g.score, stats: g.stats };
     });
     if (isLatest && sched) {
       sched.forEach(function (g) {
@@ -153,7 +153,18 @@
     return out;
   }
   // Season schedule: one thin row per game (date, opponent, result, PTS/REB/AST); tap a row for the full line
-  var openGames = {};
+  var openGames = {}, rebSplit = {};
+  // The season log has no OREB/DREB, so fetch that game's box score once when its row is opened
+  function loadSplit(eid) {
+    if (rebSplit[eid]) return; rebSplit[eid] = ["—", "—"];
+    fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event=" + encodeURIComponent(eid)).then(function (r) { return r.json(); }).then(function (s) {
+      ((s.boxscore && s.boxscore.players) || []).forEach(function (tb) { (tb.statistics || []).forEach(function (st) {
+        var a = (st.athletes || []).filter(function (x) { return x.athlete && String(x.athlete.id) === String(p.espnId); })[0]; if (!a) return;
+        var L = st.labels || [], o = a.stats[L.indexOf("OREB")], d = a.stats[L.indexOf("DREB")];
+        if (o != null && d != null) { rebSplit[eid] = [o, d]; render(); }
+      }); });
+    }).catch(function () {});
+  }
   var FULL = [["MIN", ["MIN"]], ["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["STL", ["STL"]], ["BLK", ["BLK"]], ["TO", ["TO", "TOV"]], ["PF", ["PF"]],
     ["FG", ["FG"]], ["3PT", ["3PT", "3PM"]], ["FT", ["FT"]], ["OREB", ["OREB"]], ["DREB", ["DREB"]]];
   function seasonGames(key) {
@@ -170,7 +181,14 @@
         : g.result === "W" || g.result === "L" ? '<b class="' + (g.result === "W" ? "w" : "l") + '">' + T.esc(g.result) + "</b> " + T.esc(g.score || "") : "";
       var prev = played ? [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]]].map(function (h) { return "<span><b>" + T.esc(val(g, h[1])) + "</b><small>" + h[0] + "</small></span>"; }).join("")
         : g.dnp ? '<span class="dnp-tag">DNP</span>' : g.upcoming && g.tv ? '<span class="muted gl-tv">' + T.esc(g.tv) + "</span>" : "";
-      var full = open && played ? '<div class="gl-full">' + FULL.map(function (h) { var v = val(g, h[1]); return v === "—" && !/^(MIN|PTS|REB|AST|STL|BLK|FG|3PT|FT)$/.test(h[0]) ? "" : "<span><small>" + h[0] + "</small><b>" + T.esc(v) + "</b></span>"; }).join("") + "</div>" : "";
+      var orb = val(g, ["OREB"]), drb = val(g, ["DREB"]);
+      if (orb === "—" && g.eid && rebSplit[g.eid]) { orb = rebSplit[g.eid][0]; drb = rebSplit[g.eid][1]; }
+      if (open && played && orb === "—" && g.eid && p.espnId) loadSplit(g.eid);
+      var full = open && played ? '<div class="gl-full">' + FULL.map(function (h) {
+        if (h[0] === "OREB" || h[0] === "DREB") return "";
+        var v = val(g, h[1]); if (v === "—" && !/^(MIN|PTS|REB|AST|STL|BLK|FG|3PT|FT)$/.test(h[0])) return "";
+        return "<span><small>" + h[0] + "</small><b>" + T.esc(v) + "</b>" + (h[0] === "REB" && orb !== "—" && drb !== "—" ? '<small class="reb-split">' + T.esc(orb) + " OR · " + T.esc(drb) + " DR</small>" : "") + "</span>";
+      }).join("") + "</div>" : "";
       return '<div class="gl-game' + (so ? " strong" : "") + (g.upcoming ? " upcoming" : "") + (g.dnp ? " dnp" : "") + (open ? " open" : "") + '"' + (played ? ' role="button" tabindex="0" aria-expanded="' + open + '" data-game="' + T.esc(id) + '"' : "") + ">" +
         '<div class="gl-line">' + date + '<span class="gl-opp">' + (g.logo ? '<img src="' + T.esc(g.logo) + '" width="22" height="22" alt="" onerror="this.remove()">' : "") +
         "<span>" + T.esc(g.pre + g.opp) + "</span>" + (so ? '<i class="gl-so" title="Standout"></i>' : "") + "</span>" +
@@ -282,10 +300,6 @@
     if (tot && tot.rows.length) {
       var gp = tot.rows.reduce(function (a, r) { return a + (gpOf(r) || 0); }, 0);
       var per = function (v) { var n = Number(v); return gp && isFinite(n) ? (n / gp).toFixed(1) : "—"; };
-      // Career at a glance: the big three with per-game averages, then the rest on one line
-      out += '<div class="ct-sum"><div class="ct-big">' + ["PTS", "REB", "AST"].map(function (c) {
-        return '<span><b>' + T.esc(nf(career[c])) + "</b><small>" + c + "</small><em>" + per(career[c]) + " per game</em></span>"; }).join("") + "</div>" +
-        '<div class="ct-rest"><span><b>' + T.esc(nf(gp)) + "</b> GP</span>" + ["FG", "3PM", "FT", "STL", "BLK"].map(function (c) { return "<span><b>" + T.esc(nf(career[c])) + "</b> " + c + "</span>"; }).join("") + "</div></div>";
       // Season by season, one aligned row each, newest first, career line at the bottom
       var cols = CCOLS;
       var head = '<div class="ct-row ct-head"><span class="ct-sn">SEASON</span>' + cols.map(function (c) { return "<span>" + c + "</span>"; }).join("") + "</div>";

@@ -223,6 +223,12 @@
     }
     return col;
   }
+  // Offensive / defensive split, shown small under the REB number
+  function rebSplit(x) {
+    var o = x.stats && x.stats[11], d = x.stats && x.stats[12];
+    if (points(x) < 0 || o == null || d == null || o === "—" || d === "—") return "";
+    return '<small class="reb-split">' + esc(o) + " OR · " + esc(d) + " DR</small>";
+  }
   function cardHtml(x) {
       var key = x.p.slug + "@" + x.game, open = !!expanded[key];
       var flags = careerFlags(x), byCol = {}; flags.forEach(function (f) { byCol[f.col] = f; });
@@ -242,7 +248,7 @@
           var k = c[1], f = byCol[k];
           var pmv = k === PM && points(x) >= 0 ? Number(x.stats[k]) : NaN;
           return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + (k === PM ? " pm" + (pmv > 0 ? " pm-pos" : pmv < 0 ? " pm-neg" : "") : "") + (f ? " ch-cell" : "") + (fouls && k === 10 ? " foul-cell" : "") + '"' + (f ? ' title="' + (f.tie ? "Ties" : "New") + " career high in " + f.stat + " (previous best " + f.prior + ')"' : "") + ">" +
-            (f ? '<span class="ch-box">' : "") + esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + (f ? '<sup class="ch-mark">' + (f.tie ? "=" : "CH") + "</sup></span>" : "") + "</span>";
+            (f ? '<span class="ch-box">' : "") + esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + (f ? '<sup class="ch-mark">' + (f.tie ? "=" : "CH") + "</sup></span>" : "") + (k === 5 ? rebSplit(x) : "") + "</span>";
         }).join("")) +
         '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : x.live ? " is-live" + (liveLead(x).ahead > 0 ? " up" : liveLead(x).ahead < 0 ? " down" : " tie") : " pre") + '" data-l="' + (x.final ? "FINAL" : x.live ? "LIVE" : "") + '">' + (x.final ? '<b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text)
           : x.live ? '<span class="live-score' + (liveLead(x).ahead > 0 ? " up" : liveLead(x).ahead < 0 ? " down" : " tie") + '" title="Live"><i></i><span><b>' + esc(liveLead(x).score) + "</b><small>" + esc((liveLead(x).who ? liveLead(x).who + " · " : "") + x.live.detail.replace(/\s+-\s+/, " ")) + "</small></span></span>" : "") + (!x.final ? tvTag(gameTv(x)) : "") + "</span>" +
