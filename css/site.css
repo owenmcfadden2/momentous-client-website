@@ -878,3 +878,11 @@ a.row:hover::after { opacity: .8; transform: translate(0, -50%); }
 .alerts-opt input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: #fff; flex: none; }
 .alerts-opt b { display: block; font-size: .9rem; color: #fff; }
 .alerts-opt small { display: block; color: var(--muted); font-size: .78rem; margin-top: 1px; }
+/* Career highs on phones: two per row, the stat named in a clear tag beside the number */
+@media (max-width: 640px) {
+  .hi-grid { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hi-cell { grid-template-columns: auto 1fr; align-items: center; align-content: start; column-gap: 10px; row-gap: 6px; padding: 10px 12px; }
+  .hi-cell small { order: 2; justify-self: start; font-size: .72rem; letter-spacing: .06em; color: #fff; background: #26262f; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px 9px; }
+  .hi-cell b { order: 1; font-size: 1.7rem; }
+  .hi-cell span { order: 3; grid-column: 1 / -1; white-space: normal; font-size: .76rem; }
+}
