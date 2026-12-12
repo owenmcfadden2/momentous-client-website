@@ -942,3 +942,23 @@ a.so-name:hover { text-decoration: underline; }
   .gb .stat.ch-cell .ch-mark { position: static; margin-left: 5px; vertical-align: 2px; }
   .rows.stack > .row > .stat.ch-cell { background: #24242e; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); padding: 6px 8px !important; margin-top: -6px; }
 }
+
+/* Gameboard cards: share button, smoother taps and updates */
+.card-share { display: none; }
+.plays { transition: opacity .2s ease, transform .2s ease; }
+.plays.opening, .plays.closing { opacity: 0; transform: translateY(-6px); }
+@keyframes cardBump { 0% { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); } 100% { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0); } }
+.play-row.bumped { animation: cardBump 1.2s ease-out; }
+@media (max-width: 640px) {
+  .gb.stack > .play-row { position: relative; transition: transform .14s ease, background-color .2s ease; -webkit-tap-highlight-color: transparent; border: 1px solid var(--line); }
+  .gb.stack > .play-row:active { transform: scale(.985); }
+  .gb.stack > .play-row.open { box-shadow: none; border-color: #55555e; }
+  .gb.stack > .play-row > .name { padding-right: 44px; }
+  .card-share { display: grid; place-items: center; position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; padding: 0 !important; flex: none !important; border-radius: 50%; border: 1px solid var(--line-2); background: var(--control); color: #fff; cursor: pointer; z-index: 2; }
+  .card-share::before { display: none !important; }
+  .card-share:active { background: #fff; color: #000; }
+  .card-share.busy { opacity: .5; pointer-events: none; }
+  .gb.stack > .plays { border-radius: 12px; margin-top: -4px; }
+}
+@media (hover: none) { .play-row:hover { background: var(--panel); } .play-row.strong:hover { background: #1e1e29; } .play-row.open:hover { background: #22222c; } }
+@media (prefers-reduced-motion: reduce) { .plays, .gb.stack > .play-row { transition: none; } .play-row.bumped { animation: none; } }

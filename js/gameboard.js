@@ -100,12 +100,43 @@
     var day = $("date").value, isToday = day === pacificDate();
     var emptyMsg = loading ? '<div class="empty-state"><b>Loading games…</b></div>'
       : !games.length ? '<div class="empty-state"><b>' + (isToday ? "No games today" : "No client games on this date") + "</b><span>Use the arrows to check another day.</span></div>" : "";
-    var liveIds = {}; games.forEach(function (g) { var pre = g.teams.every(function (t) { return t.score === "—" || t.score === "" || t.score == null; }); if (g.status !== "Final" && !pre && !g.manual) liveIds[g.id] = 1; });
-    $("leaderboard").innerHTML = !list.length ? emptyMsg : '<div class="rows gb stack">' + head + list.map(function (x) {
+    liveIds = {}; games.forEach(function (g) { var pre = g.teams.every(function (t) { return t.score === "—" || t.score === "" || t.score == null; }); if (g.status !== "Final" && !pre && !g.manual) liveIds[g.id] = 1; });
+    shown = list;
+    if (!list.length) { $("leaderboard").innerHTML = emptyMsg; cardCache = {}; return; }
+    paintCards(head, list);
+  }
+
+  // ---- Player cards. Only cards whose numbers changed are redrawn, so live updates don't flicker
+  var liveIds = {}, shown = [], cardCache = {};
+  var SHARE_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+  function paintCards(head, list) {
+    var box = $("leaderboard"), wrap = box.querySelector(".rows.gb");
+    var keys = list.map(function (x) { return x.p.slug + "@" + x.game; });
+    var htmls = list.map(cardHtml);
+    var same = wrap && wrap.getAttribute("data-keys") === keys.join(",");
+    if (!same) {
+      box.innerHTML = '<div class="rows gb stack" data-keys="' + esc(keys.join(",")) + '">' + head + htmls.join("") + "</div>";
+    } else {
+      keys.forEach(function (k, i) {
+        if (cardCache[k] === htmls[i]) return;
+        var old = wrap.querySelector('.play-row[data-line="' + cssEsc(k) + '"]'); if (!old) return;
+        var next = old.nextElementSibling && old.nextElementSibling.classList.contains("plays") ? old.nextElementSibling : null;
+        var t = document.createElement("template"); t.innerHTML = htmls[i];
+        if (next) next.remove();
+        var nodes = [].slice.call(t.content.childNodes);
+        old.replaceWith.apply(old, nodes);
+        if (nodes[0] && nodes[0].classList) { nodes[0].classList.add("bumped"); setTimeout(function () { nodes[0].classList.remove("bumped"); }, 1300); }
+      });
+    }
+    cardCache = {}; keys.forEach(function (k, i) { cardCache[k] = htmls[i]; });
+  }
+  function cssEsc(v) { return window.CSS && CSS.escape ? CSS.escape(v) : String(v).replace(/["\\]/g, "\\$&"); }
+  function cardHtml(x) {
       var key = x.p.slug + "@" + x.game, open = !!expanded[key];
       var flags = careerFlags(x), byCol = {}; flags.forEach(function (f) { byCol[f.col] = f; });
       var strong = standout(x);
-      return '<div class="row play-row' + (open ? " open" : "") + (strong ? " strong" : "") + '" role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' + T.portrait(x.p.face, x.p.name) +
+      return '<div class="row play-row' + (open ? " open" : "") + (strong ? " strong" : "") + '" role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' +
+        T.portrait(x.p.face, x.p.name) +
         '<span class="name"><span class="nm">' + (x.p.hidden ? esc(x.p.name) : '<a href="player.html?id=' + encodeURIComponent(x.p.slug) + '">' + esc(x.p.name) + "</a>") + "</span>" +
         "<small>" + (x.logo ? '<img class="tl" src="' + esc(x.logo) + '" width="16" height="16" alt="" onerror="this.remove()">' : "") + esc(x.p.team) + " · " + (x.live || liveIds[x.game] ? '<span class="live-badge"><i></i>Live</span>' : esc(x.status)) + "</small>" +
         (strong ? '<span class="row-tags"><span class="pill so">Standout</span></span>' : "") +
@@ -121,8 +152,8 @@
         }).join("")) +
         '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : "") + '" data-l="FINAL">' + (x.final ? '<b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text)
           : x.live ? '<span class="live-score" title="Live"><i></i><span><b>' + esc(x.live.us + "-" + x.live.them) + "</b><small>" + esc(x.live.detail.replace(/\s+-\s+/, " ")) + "</small></span></span>" : "") + "</span>" +
+        '<button type="button" class="card-share" data-l="" data-share="' + esc(key) + '" aria-label="Share ' + esc(x.p.name) + '\'s line" title="Share">' + SHARE_ICON + "</button>" +
         "</div>" + (open ? playLog(x) : "");
-    }).join("") + "</div>";
   }
 
   // ---- Box score panel for the selected game (ESPN summary already fetched for the leaderboard)
@@ -491,11 +522,109 @@
     }).then(function () { if (v === version) { loading = false; render(); } });
   }
 
-  function toggleRow(r) { var k = r.getAttribute("data-line"); expanded[k] = !expanded[k]; render(); }
+  // ---- Share one card as a picture (score and stats), using the phone's share sheet when it has one
+  function loadImg(src) {
+    return new Promise(function (ok) {
+      if (!src) return ok(null);
+      var im = new Image(); im.crossOrigin = "anonymous";
+      im.onload = function () { ok(im); }; im.onerror = function () { ok(null); };
+      im.src = src; setTimeout(function () { ok(null); }, 4000);
+    });
+  }
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function fit(c, text, max) { var t = String(text); if (c.measureText(t).width <= max) return t; while (t.length > 1 && c.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; }
+  function drawCard(x) {
+    var W = 1080, H = 1350, SF = '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif', MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
+    var oi = oppInfo(oppName(x)), flags = careerFlags(x), byCol = {}; flags.forEach(function (f) { byCol[f.col] = f; });
+    return Promise.all([loadImg(new URL("assets/logo.png", location.href).href), loadImg(x.p.face), loadImg(x.logo), loadImg(oi && oi.logo)]).then(function (im) {
+      c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+      c.fillStyle = "#16161e"; rr(c, 48, 170, W - 96, H - 290, 36); c.fill();
+      c.strokeStyle = "#303037"; c.lineWidth = 2; c.stroke();
+      if (im[0]) { var lh = 74, lw = im[0].width * lh / im[0].height; c.drawImage(im[0], 60, 54, lw, lh); }
+      c.textAlign = "right"; c.fillStyle = "#aaaab0"; c.font = "700 26px " + MONO;
+      c.fillText(new Date($("date").value + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase(), W - 60, 102);
+      c.textAlign = "left";
+      // photo
+      var px = 96, py = 222, ps = 170;
+      c.save(); c.beginPath(); c.arc(px + ps / 2, py + ps / 2, ps / 2, 0, Math.PI * 2); c.closePath(); c.fillStyle = "#22222c"; c.fill(); c.clip();
+      if (im[1]) { var r = Math.max(ps / im[1].width, ps / im[1].height); c.drawImage(im[1], px + (ps - im[1].width * r) / 2, py, im[1].width * r, im[1].height * r); }
+      else { c.fillStyle = "#fff"; c.font = "700 64px " + SF; c.textAlign = "center"; c.fillText(x.p.name.split(" ").map(function (w) { return w[0]; }).join("").slice(0, 2), px + ps / 2, py + ps / 2 + 22); c.textAlign = "left"; }
+      c.restore();
+      c.strokeStyle = "#fff"; c.lineWidth = 4; c.beginPath(); c.arc(px + ps / 2, py + ps / 2, ps / 2, 0, Math.PI * 2); c.stroke();
+      var tx = px + ps + 40, tw = W - 96 - tx;
+      c.fillStyle = "#fff"; c.font = "800 62px " + SF; c.fillText(fit(c, x.p.name, tw), tx, py + 70);
+      var ty = py + 126; if (im[2]) { c.drawImage(im[2], tx, ty - 34, 40, 40); }
+      c.fillStyle = "#bbbbbb"; c.font = "600 36px " + SF; c.fillText(fit(c, x.p.team, tw - 52), tx + (im[2] ? 52 : 0), ty);
+      if (standout(x)) { c.font = "700 24px " + MONO; var sw = c.measureText("STANDOUT").width + 36; c.fillStyle = "#a8961c"; rr(c, tx, py + 150, sw, 44, 22); c.fill(); c.fillStyle = "#000"; c.fillText("STANDOUT", tx + 18, py + 181); }
+      // matchup + score
+      var my = 470; c.fillStyle = "#22222c"; rr(c, 96, my, W - 192, 170, 24); c.fill();
+      if (im[3]) c.drawImage(im[3], 126, my + 38, 60, 60);
+      var ox = im[3] ? 206 : 126;
+      c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText((x.site === "A" ? "AT" : "VS") + (x.site ? " (" + x.site + ")" : ""), ox, my + 58);
+      c.fillStyle = "#fff"; c.font = "700 40px " + SF; c.fillText(fit(c, oppName(x), 520), ox, my + 104);
+      c.textAlign = "right";
+      if (x.final) { c.fillStyle = x.final.won ? "#3fbf6f" : "#e5484d"; c.font = "800 64px " + SF; c.fillText((x.final.won ? "W " : "L ") + x.final.text, W - 126, my + 100); c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText("FINAL", W - 126, my + 140); }
+      else if (x.live) { c.fillStyle = "#fff"; c.font = "800 64px " + SF; c.fillText(x.live.us + "-" + x.live.them, W - 126, my + 100); c.fillStyle = "#e5484d"; c.font = "700 24px " + MONO; c.fillText("● LIVE  " + String(x.live.detail).replace(/\s+-\s+/, " ").toUpperCase(), W - 126, my + 140); }
+      else { c.fillStyle = "#fff"; c.font = "700 34px " + SF; c.fillText(fit(c, x.status, 360), W - 126, my + 100); }
+      c.textAlign = "left";
+      // stats
+      var dnp = x.status === "DNP", val = function (k) { return points(x) >= 0 && x.stats[k] != null && x.stats[k] !== "" ? String(x.stats[k]) : "—"; };
+      var big = [["PTS", 1], ["REB", 5], ["AST", 6]], small = [["MIN", 0], ["FG", 2], ["3PM", 3], ["FT", 4], ["STL", 7], ["BLK", 8], ["TOV", 9], ["PF", 10]];
+      if (dnp) { c.fillStyle = "#fff"; c.font = "800 64px " + SF; c.fillText("DNP", 96, 800); }
+      else {
+        var bw = (W - 192) / 3;
+        big.forEach(function (b, i) {
+          var bx = 96 + i * bw, by = 690, f = byCol[b[1]];
+          c.fillStyle = f ? "#2a2a36" : "#1c1c25"; rr(c, bx + (i ? 10 : 0), by, bw - 10, 210, 22); c.fill();
+          if (f) { c.strokeStyle = "rgba(255,255,255,.5)"; c.lineWidth = 2; c.stroke(); }
+          c.fillStyle = "#aaaab0"; c.font = "700 26px " + MONO; c.fillText(b[0], bx + 34, by + 54);
+          c.fillStyle = "#fff"; c.font = "800 104px " + SF; c.fillText(val(b[1]), bx + 30, by + 166);
+          if (f) { var vw = c.measureText(val(b[1])).width; c.fillStyle = "#f4f4f4"; rr(c, bx + 42 + vw, by + 96, 64, 36, 6); c.fill(); c.fillStyle = "#000"; c.font = "700 22px " + MONO; c.fillText(f.tie ? "=" : "CH", bx + 54 + vw, by + 122); }
+        });
+        var sw2 = (W - 192) / 4;
+        small.forEach(function (b, i) {
+          var sx = 96 + (i % 4) * sw2, sy = 950 + Math.floor(i / 4) * 120, f = byCol[b[1]];
+          c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText(b[0], sx + 8, sy + 30);
+          c.fillStyle = "#fff"; c.font = "700 46px " + SF; c.fillText(val(b[1]) + (f ? " CH" : ""), sx + 8, sy + 86);
+        });
+      }
+      c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.textAlign = "center";
+      c.fillText("MOMENTOUS SPORTS PARTNERS", W / 2, H - 60); c.textAlign = "left";
+      return new Promise(function (ok) { cv.toBlob(function (b) { ok(b); }, "image/png"); });
+    });
+  }
+  function shareCard(key, btn) {
+    var x = shown.filter(function (l) { return l.p.slug + "@" + l.game === key; })[0]; if (!x) return;
+    var line = x.p.name + (x.final ? " (" + (x.final.won ? "W " : "L ") + x.final.text + ")" : x.live ? " (live " + x.live.us + "-" + x.live.them + ")" : "") + ": " +
+      [["PTS", 1], ["REB", 5], ["AST", 6]].map(function (k) { return (x.stats[k[1]] == null ? "—" : x.stats[k[1]]) + " " + k[0]; }).join(", ") + " vs " + oppName(x);
+    btn.classList.add("busy");
+    drawCard(x).then(function (blob) {
+      btn.classList.remove("busy");
+      var name = x.p.slug + "-" + $("date").value + ".png";
+      var file = blob && window.File ? new File([blob], name, { type: "image/png" }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: x.p.name, text: line }).catch(function () {});
+      if (blob) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); $("notice").textContent = "Saved a picture of " + x.p.name + "'s line."; return; }
+      if (navigator.share) return navigator.share({ title: x.p.name, text: line }).catch(function () {});
+    }, function () { btn.classList.remove("busy"); $("notice").textContent = "Couldn't make the picture. Try again."; });
+  }
+  function toggleRow(r) {
+    var k = r.getAttribute("data-line"); expanded[k] = !expanded[k];
+    var x = shown.filter(function (l) { return l.p.slug + "@" + l.game === k; })[0];
+    if (!x) { render(); return; }
+    var open = expanded[k], next = r.nextElementSibling && r.nextElementSibling.classList.contains("plays") ? r.nextElementSibling : null;
+    r.classList.toggle("open", open); r.setAttribute("aria-expanded", open);
+    var chev = r.querySelector(".chev"); if (chev) chev.textContent = open ? "▴" : "▾";
+    if (open && !next) { var t = document.createElement("template"); t.innerHTML = playLog(x); var el = t.content.firstElementChild; if (el) { el.classList.add("opening"); r.after(el); el.getBoundingClientRect(); setTimeout(function () { el.classList.remove("opening"); }, 16); } }
+    if (!open && next) { next.classList.add("closing"); setTimeout(function () { next.remove(); }, 180); }
+    cardCache[k] = cardHtml(x);
+  }
   $("leaderboard").addEventListener("keydown", function (e) {
     var r = e.target.closest(".play-row"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleRow(r); }
   });
   document.addEventListener("click", function (e) {
+    var sh = e.target.closest(".card-share");
+    if (sh) { e.stopPropagation(); shareCard(sh.getAttribute("data-share"), sh); return; }
     var r = e.target.closest(".play-row");
     if (r && !e.target.closest("a")) { toggleRow(r); return; }
     var b = e.target.closest("button"); if (!b) return;
