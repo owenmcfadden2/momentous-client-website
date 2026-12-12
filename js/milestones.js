@@ -357,13 +357,15 @@
       va = isNaN(va) ? -1 : va; vb = isNaN(vb) ? -1 : vb;
       return vb - va || a.name.localeCompare(b.name);
     });
-    var head = '<div class="row head"><span></span><span>PLAYER</span><span class="school">SCHOOL</span>' + KEYS.map(function (k) {
-      return '<button type="button" class="stat sort-btn' + (k === state.sort ? " on" : "") + '" data-sort="' + k + '">' + k + (k === state.sort ? " ↓" : "") + "</button>";
-    }).join("") + "</div>";
-    document.getElementById("table").innerHTML = '<div class="rows mt stack">' + head + list.map(function (p) {
-      return '<a class="row" href="player.html?id=' + encodeURIComponent(p.id) + '#career">' + T.portrait(p.photo, p.name) +
-        '<span class="name">' + T.esc(p.name) + "</span>" + '<span class="school ms-school">' + school(p) + "</span>" +
-        KEYS.map(function (k) { var t = title(p, k); return '<span class="stat' + (k === state.sort ? " pts" : "") + '"' + (t ? ' title="' + T.esc(t) + '"' : "") + ">" + fmt(value(p, k)) + "</span>"; }).join("") + "</a>";
+    // Leaderboard: one row per player. Name and school on the left, the eight stats in aligned columns
+    // (on phones the stats drop to a second line under the name, lined up with the sort buttons)
+    var head = '<div class="lb-row lb-head"><span class="lb-player">PLAYER</span><span class="lb-stats">' + KEYS.map(function (k) {
+      return '<button type="button" class="sort-btn' + (k === state.sort ? " on" : "") + '" data-sort="' + k + '">' + k + (k === state.sort ? " ↓" : "") + "</button>";
+    }).join("") + "</span></div>";
+    document.getElementById("table").innerHTML = '<div class="lb">' + head + list.map(function (p, i) {
+      return '<a class="lb-row" href="player.html?id=' + encodeURIComponent(p.id) + '#career"><span class="lb-player"><span class="lb-rank">' + (i + 1) + "</span>" + T.portrait(p.photo, p.name) +
+        '<span class="lb-id"><b>' + T.esc(p.name) + '</b><small class="ms-school">' + school(p) + "</small></span></span>" +
+        '<span class="lb-stats">' + KEYS.map(function (k) { var t = title(p, k); return '<span' + (k === state.sort ? ' class="on"' : "") + (t ? ' title="' + T.esc(t) + '"' : "") + ">" + fmt(value(p, k)) + "</span>"; }).join("") + "</span></a>";
     }).join("") + "</div>";
     document.getElementById("viewNote").textContent = state.view === "totals"
       ? "Career totals across every college season. FG, 3PM and FT are makes."

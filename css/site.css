@@ -1307,3 +1307,32 @@ body.tonight .notice { font-size: .78rem; padding: 8px 12px; margin-bottom: 10px
 .gl-game.dnp .gl-res:empty + .gl-prev { grid-column: 3 / 5; }
 .gl-prev .dnp-tag { justify-self: center; text-align: center; }
 .gl-prev .gl-tv { font: 600 .66rem/1.2 var(--mono, monospace); letter-spacing: .04em; }
+
+/* Milestones leaderboard (career totals / highs): rules, aligned numbers, no boxes */
+.lb { display: flex; flex-direction: column; }
+.lb-row { display: grid; grid-template-columns: minmax(240px, 1.6fr) 3fr; align-items: center; column-gap: 16px; padding: 10px 6px; border-bottom: 1px solid var(--line-2, #2a2a34); color: inherit; text-decoration: none; font-variant-numeric: tabular-nums; }
+a.lb-row:hover { background: #15151c; }
+.lb-player { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lb-rank { width: 22px; flex: none; color: var(--muted); font: 700 .72rem/1 var(--mono, monospace); text-align: right; }
+.lb-player .portrait { width: 36px; height: 36px; flex: none; }
+.lb-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lb-id b { font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-id small { color: var(--muted); font-size: .76rem; min-width: 0; overflow: hidden; white-space: nowrap; }
+.lb-stats { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); text-align: right; }
+.lb-stats > span { font-size: .95rem; }
+.lb-stats > span.on { font-weight: 800; color: #fff; }
+.lb-head { position: sticky; top: var(--hdr, 73px); z-index: 4; background: #0b0b0f; padding-top: 8px; padding-bottom: 8px; }
+.lb-head .lb-player { color: var(--muted); font: 700 .66rem/1 var(--mono, monospace); letter-spacing: .08em; padding-left: 32px; }
+.lb-head .sort-btn { background: none; border: 0; padding: 4px 0; color: var(--muted); font: 700 .66rem/1 var(--mono, monospace); letter-spacing: .04em; text-align: right; cursor: pointer; }
+.lb-head .sort-btn.on { color: #fff; }
+@media (max-width: 760px) {
+  .lb-row { grid-template-columns: 1fr; row-gap: 8px; padding: 10px 2px; }
+  .lb-head { row-gap: 0; top: var(--hdr, 60px); }
+  .lb-head .lb-player { display: none; }
+  .lb-player .portrait { width: 30px; height: 30px; }
+  .lb-rank { width: 18px; }
+  .lb-stats > span { font-size: .84rem; }
+  .lb-head .sort-btn { font-size: .58rem; letter-spacing: 0; }
+}
+@media (max-width: 760px) { .lb-head { position: static; padding-top: 4px; } }
+.lb-head { position: static !important; }
