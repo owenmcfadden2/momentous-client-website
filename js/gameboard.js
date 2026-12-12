@@ -140,7 +140,7 @@
       var line = x.status === "DNP" ? '<span class="tn-dnp">Did not play</span>'
         : played ? stat(1, "PTS") + stat(5, "REB") + stat(6, "AST") + (standout(x) ? '<span class="tn-so">Standout</span>' : "")
         : '<span class="tn-wait">' + esc(isLive ? "Hasn't checked in yet" : x.status.indexOf("Final") === 0 ? x.status : "Stats at tip-off") + "</span>";
-      return '<a class="tn-row' + (isLive ? " is-live" : "") + '" href="' + (x.p.hidden ? "#" : "player.html?id=" + encodeURIComponent(x.p.slug)) + '">' +
+      return '<a class="tn-row' + (isLive ? " is-live" + (x.live && liveLead(x).ahead > 0 ? " up" : x.live && liveLead(x).ahead < 0 ? " down" : "") : "") + '" href="' + (x.p.hidden ? "#" : "player.html?id=" + encodeURIComponent(x.p.slug)) + '">' +
         T.portrait(x.p.face, x.p.name) +
         '<span class="tn-mid"><span class="tn-name">' + esc(x.p.name) + "</span>" +
         '<span class="tn-opp">' + (x.logo ? '<img src="' + esc(x.logo) + '" alt="" width="14" height="14" onerror="this.remove()">' : "") + esc(x.p.team) + " " + (x.site === "A" ? "at" : "vs") + " " + esc(oppName(x)) + "</span>" +
@@ -192,7 +192,7 @@
           return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + (f ? " ch-cell" : "") + '"' + (f ? ' title="' + (f.tie ? "Ties" : "New") + " career high in " + f.stat + " (previous best " + f.prior + ')"' : "") + ">" +
             esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + (f ? '<sup class="ch-mark">' + (f.tie ? "=" : "CH") + "</sup>" : "") + "</span>";
         }).join("")) +
-        '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : x.live ? " is-live" : "") + '" data-l="' + (x.final ? "FINAL" : x.live ? "LIVE" : "") + '">' + (x.final ? '<b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text)
+        '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : x.live ? " is-live" + (liveLead(x).ahead > 0 ? " up" : liveLead(x).ahead < 0 ? " down" : "") : "") + '" data-l="' + (x.final ? "FINAL" : x.live ? "LIVE" : "") + '">' + (x.final ? '<b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text)
           : x.live ? '<span class="live-score' + (liveLead(x).ahead > 0 ? " up" : liveLead(x).ahead < 0 ? " down" : "") + '" title="Live"><i></i><span><b>' + esc(liveLead(x).score) + "</b><small>" + esc((liveLead(x).who ? liveLead(x).who + " · " : "") + x.live.detail.replace(/\s+-\s+/, " ")) + "</small></span></span>" : "") + "</span>" +
         '<button type="button" class="card-share" data-l="" data-share="' + esc(key) + '" aria-label="Share ' + esc(x.p.name) + '\'s line" title="Share">' + SHARE_ICON + "</button>" +
         "</div>" + (open ? playLog(x) : "");

@@ -1086,3 +1086,15 @@ body.tonight .notice { font-size: .78rem; padding: 8px 12px; margin-bottom: 10px
 .gb .name small .dot { flex: none; }
 .gb .name small .live-badge { flex: none; }
 .gb .name small .st { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Live score box: green outline and text when our client's team leads, red when it trails */
+@media (max-width: 640px) {
+  .gb.stack > .play-row > .final.is-live.up { border-color: rgba(63, 191, 111, .7); background: rgba(63, 191, 111, .08); }
+  .gb.stack > .play-row > .final.is-live.up::before, .gb.stack > .play-row > .final.is-live.up small { color: #3fbf6f; }
+  .gb.stack > .play-row > .final.is-live.up .live-score i { background: #3fbf6f; }
+  .gb.stack > .play-row > .final.is-live.down { border-color: rgba(255, 59, 59, .7); background: rgba(255, 59, 59, .07); }
+  .gb.stack > .play-row > .final.is-live.down small { color: #ff8a8f; }
+}
+.tn-row.is-live.up { border-color: rgba(63, 191, 111, .6); }
+.tn-row.is-live.up .tn-score small { color: #3fbf6f; }
+.tn-row.is-live.up .tn-score small i { background: #3fbf6f; }
