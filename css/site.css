@@ -1151,3 +1151,24 @@ body.tonight .notice { font-size: .78rem; padding: 8px 12px; margin-bottom: 10px
 .p-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 14px; }
 .p-actions .follow-bell, .p-actions .log-btn { margin: 0; }
 @media (max-width: 640px) { .p-actions { justify-content: center; gap: 8px; } }
+
+/* Where to watch */
+.tv-tag { display: inline-flex; align-items: center; gap: 5px; font: 700 .68rem var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--soft); white-space: nowrap; }
+.tv-tag svg { flex: none; opacity: .8; }
+.tile-tv { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line, #26262e); text-align: left; }
+.gb .final .tv-tag { display: flex; margin-top: 4px; }
+@media (max-width: 640px) {
+  .gb.stack > .play-row > .final { flex-wrap: wrap; min-width: 0; }
+  .gb.stack > .play-row > .final .tv-tag { flex-basis: 100%; margin: 6px 0 0; }
+  .gb.stack > .play-row > .final .live-score small { white-space: normal; }
+}
+
+/* Career-high cell on phones: a slim outline that stays inside its own column */
+@media (max-width: 640px) {
+  .rows.stack > .row > .stat.ch-cell { padding: 2px 6px !important; margin: -2px 6px 0 -6px; border-radius: 6px; box-sizing: border-box; max-width: calc(100% - 6px); overflow: hidden; }
+  .gb .stat.ch-cell .ch-mark { font-size: .5rem; padding: 0 3px; margin-left: 3px; vertical-align: 1px; line-height: 1.4; }
+}
+.tile-game:has(.tile-tv) { height: auto; min-height: 132px; }
+.tile-tv { margin-top: auto; padding-top: 6px; }
+.row-tags .pill.foul { font-size: .72rem; padding: 2px 9px; line-height: inherit; }
+.row-tags .pill { white-space: nowrap; flex: none; }

@@ -77,6 +77,16 @@
   function stage(g) { return g.status === "Final" ? 2 : isPre(g) ? 1 : 0; }
   function tipAt(g) { var t = Date.parse(g.start || ""); return isNaN(t) ? Infinity : t; }
   function byStage(a, b) { return stage(a) - stage(b) || tipAt(a) - tipAt(b); }
+  // Where to watch: the TV or streaming networks listed for the game ("ESPN2", "ESPN+", "Fox")
+  function networks(c) {
+    var out = [];
+    (c.broadcasts || []).forEach(function (b) { (b.names || []).forEach(function (n) { if (n && out.indexOf(n) === -1) out.push(n); }); });
+    (c.geoBroadcasts || []).forEach(function (b) { var n = b.media && b.media.shortName; if (n && out.indexOf(n) === -1) out.push(n); });
+    return out.slice(0, 3).join(" / ");
+  }
+  var TV_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><rect x="2" y="5" width="20" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8" stroke="currentColor" stroke-width="2"/></svg>';
+  function gameTv(x) { var g = games.filter(function (y) { return y.id === x.game; })[0]; return g && g.tv || ""; }
+  function tvTag(tv) { return tv ? '<span class="tv-tag" title="Where to watch">' + TV_ICON + esc(tv) + "</span>" : ""; }
   function render() {
     games.sort(byStage);
     var gameRank = {}; games.forEach(function (g, i) { gameRank[g.id] = i; });
@@ -95,7 +105,7 @@
       }).join("");
       return '<button type="button" class="tile-game" data-game="' + i + '" aria-pressed="' + (filter === g.id) + '">' +
         '<span class="status"><span class="' + (final || pre ? "" : "live") + '">' + esc(label) + "</span>" + (pre ? "<span>Upcoming</span>" : final ? "<span></span>" : '<span class="live-badge"><i></i>Live</span>') + "</span>" +
-        rows + "</button>";
+        rows + (!final && g.tv ? '<span class="tile-tv">' + tvTag(g.tv) + "</span>" : "") + "</button>";
     }).join("");
     $("boxscore").innerHTML = filter ? boxScore(games.filter(function (g) { return g.id === filter; })[0]) : "";
     var list = lines.filter(function (x) { return !filter || x.game === filter; })
@@ -135,7 +145,7 @@
       var g = games.filter(function (gg) { return gg.id === x.game; })[0];
       var right = x.final ? '<span class="tn-score ' + (x.final.won ? "won" : "lost") + '"><b>' + (x.final.won ? "W" : "L") + " " + esc(x.final.text) + "</b><small>Final</small></span>"
         : x.live ? '<span class="tn-score live' + (liveLead(x).ahead > 0 ? " up" : liveLead(x).ahead < 0 ? " down" : "") + '"><em>' + esc(liveLead(x).who) + "</em><b>" + esc(liveLead(x).score) + '</b><small><i></i>' + esc(x.live.detail.replace(/\s+-\s+/, " ")) + "</small></span>"
-        : '<span class="tn-score"><b class="tip">' + esc(g && g.start ? etTime(g.start).replace(/ [A-Z]{2,4}$/, "") : String(x.status).replace(/^Tips /, "")) + "</b><small>" + (isLive ? "Live" : "Tip") + "</small></span>";
+        : '<span class="tn-score"><b class="tip">' + esc(g && g.start ? etTime(g.start).replace(/ [A-Z]{2,4}$/, "") : String(x.status).replace(/^Tips /, "")) + "</b><small>" + (isLive ? "Live" : g && g.tv ? esc(g.tv) : "Tip") + "</small></span>";
       var stat = function (k, label) { var f = byCol[k]; return "<span" + (f ? ' class="ch"' : "") + "><b>" + esc(x.stats[k] == null ? "—" : x.stats[k]) + "</b> " + label + (f ? " <em>CH</em>" : "") + "</span>"; };
       var line = x.status === "DNP" ? '<span class="tn-dnp">Did not play</span>'
         : played ? stat(1, "PTS") + stat(5, "REB") + stat(6, "AST") + (standout(x) ? '<span class="tn-so">Standout</span>' : "")
@@ -205,7 +215,7 @@
             esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + (f ? '<sup class="ch-mark">' + (f.tie ? "=" : "CH") + "</sup>" : "") + "</span>";
         }).join("")) +
         '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : x.live ? " is-live" + (liveLead(x).ahead > 0 ? " up" : liveLead(x).ahead < 0 ? " down" : "") : "") + '" data-l="' + (x.final ? "FINAL" : x.live ? "LIVE" : "") + '">' + (x.final ? '<b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text)
-          : x.live ? '<span class="live-score' + (liveLead(x).ahead > 0 ? " up" : liveLead(x).ahead < 0 ? " down" : "") + '" title="Live"><i></i><span><b>' + esc(liveLead(x).score) + "</b><small>" + esc((liveLead(x).who ? liveLead(x).who + " · " : "") + x.live.detail.replace(/\s+-\s+/, " ")) + "</small></span></span>" : "") + "</span>" +
+          : x.live ? '<span class="live-score' + (liveLead(x).ahead > 0 ? " up" : liveLead(x).ahead < 0 ? " down" : "") + '" title="Live"><i></i><span><b>' + esc(liveLead(x).score) + "</b><small>" + esc((liveLead(x).who ? liveLead(x).who + " · " : "") + x.live.detail.replace(/\s+-\s+/, " ")) + "</small></span></span>" : "") + (!x.final ? tvTag(gameTv(x)) : "") + "</span>" +
         '<button type="button" class="card-share" data-l="" data-share="' + esc(key) + '" aria-label="Share ' + esc(x.p.name) + '\'s line" title="Share">' + SHARE_ICON + "</button>" +
         "</div>" + (open ? playLog(x) : "");
   }
@@ -291,7 +301,7 @@
         if (!clients.length) return null;
         var st = e.status.type, pre = st.state === "pre", final = st.completed;
         var status = final ? "Final" : pre ? etTime(e.date) : st.shortDetail;
-        var game = { id: e.id, start: e.date, status: status, teams: sides.map(function (t) { return { name: t.team.location || t.team.displayName, logo: t.team.logo, score: pre ? "—" : t.score }; }) };
+        var game = { id: e.id, start: e.date, status: status, tv: networks(c), teams: sides.map(function (t) { return { name: t.team.location || t.team.displayName, logo: t.team.logo, score: pre ? "—" : t.score }; }) };
         var boxP = pre ? Promise.resolve(null) : get("summary?event=" + encodeURIComponent(e.id)).then(function (s) { return s; }, function () { return null; });
         return boxP.then(function (summary) {
           if (summary) boxes[e.id] = summary;
