@@ -97,7 +97,7 @@ async function sheetGames(url) {
 // ---------- matching (same rules as the Gameboard)
 const norm = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const ALIASES = { "Miami": ["Miami (FL)"], "Saint Mary's": ["Saint Mary's (CA)", "St. Mary's"], "UC San Diego": ["UCSD"], "Charleston": ["College of Charleston"], "UConn": ["Connecticut"], "Mississippi State": ["Mississippi St."] };
-function matches(team, school) {
+export function matches(team, school) {
   const keys = [school, ...(ALIASES[school] || [])].map(norm);
   return [team.location, team.displayName, team.shortDisplayName].some((x) => keys.includes(norm(x)));
 }

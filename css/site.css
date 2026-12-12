@@ -1098,3 +1098,23 @@ body.tonight .notice { font-size: .78rem; padding: 8px 12px; margin-bottom: 10px
 .tn-row.is-live.up { border-color: rgba(63, 191, 111, .6); }
 .tn-row.is-live.up .tn-score small { color: #3fbf6f; }
 .tn-row.is-live.up .tn-score small i { background: #3fbf6f; }
+
+/* Date box: a centered label over the real date input, which still opens the calendar */
+.datepick { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 150px; padding: 0 14px;
+  border-left: 1px solid var(--border); border-right: 1px solid var(--border); font: 600 .9rem var(--sans, inherit); color: #fff; cursor: pointer; white-space: nowrap; }
+.datepick svg { flex: none; color: var(--soft); }
+.datepick:hover { background: var(--panel-hover); }
+.controls .datestep .datepick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; cursor: pointer; }
+.controls .datestep .datepick input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.datestep { min-height: 40px; }
+@media (max-width: 640px) { .datebar { width: 100%; } .datebar .datestep { flex: 1; } .datepick { flex: 1; } }
+
+/* Team color strip down the left edge of each game card */
+.play-row.tc { background-image: linear-gradient(var(--tc), var(--tc)); background-size: 4px 100%; background-repeat: no-repeat; }
+
+/* Foul trouble: 4+ personal fouls while the game is live */
+.pill.foul { border: 1px solid rgba(245, 166, 35, .6); color: #f5a623; background: rgba(245, 166, 35, .1); }
+.stat.foul-cell { color: #f5a623 !important; font-weight: 800; }
+
+#recap.busy { opacity: .5; }
+.bar .controls #recap { margin-right: 8px; }

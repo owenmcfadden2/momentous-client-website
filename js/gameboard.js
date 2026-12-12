@@ -173,15 +173,27 @@
     cardCache = {}; keys.forEach(function (k, i) { cardCache[k] = htmls[i]; });
   }
   function cssEsc(v) { return window.CSS && CSS.escape ? CSS.escape(v) : String(v).replace(/["\\]/g, "\\$&"); }
+  // The school's main color from the saved team list (or the live feed), for the strip on each card
+  function teamColor(x) {
+    var col = x.color || (T.teamOf ? T.teamOf(x.p).color : "") || "";
+    col = String(col).replace(/^#/, "");
+    if (!/^[0-9a-f]{6}$/i.test(col)) return "";
+    var n = parseInt(col, 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    if (r + g + b < 60) return "8a8a95"; // near-black teams get grey so the strip still shows on the dark card
+    if (.299 * r + .587 * g + .114 * b < 80) { // dark navy and the like: lighten so it reads on the dark card
+      var up = function (v) { return Math.round(v + (255 - v) * .35).toString(16).padStart(2, "0"); }; return up(r) + up(g) + up(b);
+    }
+    return col;
+  }
   function cardHtml(x) {
       var key = x.p.slug + "@" + x.game, open = !!expanded[key];
       var flags = careerFlags(x), byCol = {}; flags.forEach(function (f) { byCol[f.col] = f; });
-      var strong = standout(x);
-      return '<div class="row play-row' + (open ? " open" : "") + (strong ? " strong" : "") + '" role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' +
+      var strong = standout(x), tc = teamColor(x), pf = Number(x.stats && x.stats[10]), fouls = x.live && pf >= 4 ? (pf >= 5 ? "Fouled out" : "4 fouls") : "";
+      return '<div class="row play-row' + (open ? " open" : "") + (strong ? " strong" : "") + (tc ? " tc" : "") + (fouls ? " foul-trouble" : "") + '"' + (tc ? ' style="--tc:#' + esc(tc) + '"' : "") + ' role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' +
         T.portrait(x.p.face, x.p.name) +
         '<span class="name"><span class="nm">' + (x.p.hidden ? esc(x.p.name) : '<a href="player.html?id=' + encodeURIComponent(x.p.slug) + '">' + esc(x.p.name) + "</a>") + "</span>" +
         "<small>" + (x.logo ? '<img class="tl" src="' + esc(x.logo) + '" width="16" height="16" alt="" onerror="this.remove()">' : "") + '<span class="tm">' + esc(x.p.team) + '</span><span class="dot">·</span>' + (x.live || liveIds[x.game] ? '<span class="live-badge"><i></i>Live</span>' : '<span class="st">' + esc(x.status) + "</span>") + "</small>" +
-        (strong ? '<span class="row-tags"><span class="pill so">Standout</span></span>' : "") +
+        (strong || fouls ? '<span class="row-tags">' + (strong ? '<span class="pill so">Standout</span>' : "") + (fouls ? '<span class="pill foul" title="Personal fouls">' + fouls + "</span>" : "") + "</span>" : "") +
         "</span>" +
         (function () { var oi = oppInfo(oppName(x)); return '<span class="school opp-cell"><span class="opp-nm" title="' + esc(oppName(x)) + '">' + (oi && oi.logo ? '<img class="ol" src="' + esc(oi.logo) + '" alt="" loading="lazy">' : "") + esc(oppName(x)) + "</span>" + "<small>" +
           (oi && oi.conf ? (oi.conf.logo ? '<img class="cl" src="' + esc(oi.conf.logo) + '" alt="" title="' + esc(oi.conf.label) + '">' : "") + '<span class="cn">' + esc(oi.conf.label) + "</span>" : "") +
@@ -189,7 +201,7 @@
 (x.status === "DNP" ? '<span class="dnp-cell" data-l="" style="grid-column: span ' + COLS.length + '"><span class="dnp-tag">DNP</span><span class="dnp-why">Did not play</span></span>' :
         COLS.map(function (c) {
           var k = c[1], f = byCol[k];
-          return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + (f ? " ch-cell" : "") + '"' + (f ? ' title="' + (f.tie ? "Ties" : "New") + " career high in " + f.stat + " (previous best " + f.prior + ')"' : "") + ">" +
+          return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + (f ? " ch-cell" : "") + (fouls && k === 10 ? " foul-cell" : "") + '"' + (f ? ' title="' + (f.tie ? "Ties" : "New") + " career high in " + f.stat + " (previous best " + f.prior + ')"' : "") + ">" +
             esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + (f ? '<sup class="ch-mark">' + (f.tie ? "=" : "CH") + "</sup>" : "") + "</span>";
         }).join("")) +
         '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : x.live ? " is-live" + (liveLead(x).ahead > 0 ? " up" : liveLead(x).ahead < 0 ? " down" : "") : "") + '" data-l="' + (x.final ? "FINAL" : x.live ? "LIVE" : "") + '">' + (x.final ? '<b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text)
@@ -301,7 +313,7 @@
             }
             var opp = sides.filter(function (t) { return t !== side; })[0];
             return { p: p, game: e.id, status: statusText, stats: stats, opp: opp ? opp.team.location : "",
-              logo: side.team.logo || teamLogo(p.team),
+              logo: side.team.logo || teamLogo(p.team), color: side.team.color || "",
               final: final && opp ? finalText(side.score, opp.score) : null,
               live: st.state === "in" && opp ? { us: side.score, them: opp.score, detail: st.shortDetail || "", usAb: side.team.abbreviation || "", themAb: opp.team.abbreviation || "" } : null,
               site: c.neutralSite ? "N" : side.homeAway === "home" ? "H" : "A",
@@ -550,6 +562,7 @@
     } catch (e) {}
     var v = ++version; loading = true; filter = ""; games = []; lines = []; render();
     $("dateLabel").textContent = new Date(date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+    if ($("dateText")) $("dateText").textContent = new Date(date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
     $("mode").textContent = date === ARCH.date ? "Report archive" : "Live scoreboard";
     if (date === ARCH.date) { fromReport(); $("notice").innerHTML = manualNotice(addManual(date)); loading = false; render(); return; }
     var saved = savedDay(date);
@@ -667,6 +680,72 @@
       if (navigator.share) return navigator.share({ title: x.p.name, text: line }).catch(function () {});
     }, function () { btn.classList.remove("busy"); $("notice").textContent = "Couldn't make the picture. Try again."; });
   }
+  // ---- One picture of every client's line for the day, best nights first
+  function drawRecap(list) {
+    var W = 1080, SF = '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif', MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
+    var RH = 84, top = 300, H = top + list.length * RH + 150;
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
+    var logos = {}; list.forEach(function (x) { if (x.logo) logos[x.logo] = 1; });
+    var srcs = Object.keys(logos);
+    return Promise.all([loadImg(new URL("assets/logo.png", location.href).href)].concat(srcs.map(loadImg))).then(function (im) {
+      var lg = {}; srcs.forEach(function (s, i) { lg[s] = im[i + 1]; });
+      c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+      if (im[0]) { var lh = 74, lw = im[0].width * lh / im[0].height; c.drawImage(im[0], 60, 54, lw, lh); }
+      c.textAlign = "right"; c.fillStyle = "#aaaab0"; c.font = "700 26px " + MONO;
+      c.fillText(new Date($("date").value + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase(), W - 60, 102);
+      c.textAlign = "left";
+      var allFinal = list.every(function (x) { return x.final || x.status === "DNP"; });
+      c.fillStyle = "#fff"; c.font = "800 64px " + SF; c.fillText(allFinal ? "Final recap" : "Recap so far", 60, 226);
+      var so = list.filter(standout).length, wins = list.filter(function (x) { return x.final && x.final.won; }).length, fin = list.filter(function (x) { return x.final; }).length;
+      c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO;
+      c.fillText((list.length + " CLIENTS" + (fin ? " · " + wins + "-" + (fin - wins) + " IN FINALS" : "") + (so ? " · " + so + " STANDOUT" + (so === 1 ? "" : "S") : "")).toUpperCase(), 62, 268);
+      // column heads
+      var cols = [["PTS", 1, 640], ["REB", 5, 730], ["AST", 6, 820]];
+      list.forEach(function (x, i) {
+        var y = top + i * RH, tc = teamColor(x);
+        c.fillStyle = i % 2 ? "#121218" : "#18181f"; rr(c, 48, y, W - 96, RH - 8, 14); c.fill();
+        if (standout(x)) { c.strokeStyle = "#a8961c"; c.lineWidth = 2; c.stroke(); }
+        if (tc) { c.fillStyle = "#" + tc; rr(c, 48, y, 8, RH - 8, 4); c.fill(); }
+        var img = lg[x.logo]; if (img) { var k = Math.min(44 / img.width, 44 / img.height); c.drawImage(img, 76 + (44 - img.width * k) / 2, y + 16 + (44 - img.height * k) / 2, img.width * k, img.height * k); }
+        c.fillStyle = "#fff"; c.font = "700 30px " + SF; c.fillText(fit(c, x.p.name, 300), 136, y + 36);
+        c.fillStyle = "#aaaab0"; c.font = "500 22px " + SF; c.fillText(fit(c, (x.site === "A" ? "at " : "vs ") + oppName(x), 300), 136, y + 64);
+        var played = points(x) >= 0 && x.status !== "DNP";
+        c.textAlign = "right";
+        if (!played) { c.fillStyle = "#aaaab0"; c.font = "700 26px " + SF; c.fillText(x.status === "DNP" ? "DNP" : fit(c, x.status || "", 300), 820, y + 50); }
+        else cols.forEach(function (col) {
+          var v = x.stats[col[1]] == null ? "—" : String(x.stats[col[1]]);
+          c.fillStyle = "#fff"; c.font = "800 34px " + SF; c.fillText(v, col[2], y + 42);
+          c.fillStyle = "#77777f"; c.font = "700 16px " + MONO; c.fillText(col[0], col[2], y + 66);
+        });
+        var res = x.final ? (x.final.won ? "W " : "L ") + x.final.text : x.live ? liveLead(x).score : "";
+        c.fillStyle = x.final ? (x.final.won ? "#3fbf6f" : "#e5484d") : x.live ? (liveLead(x).ahead >= 0 ? "#3fbf6f" : "#e5484d") : "#aaaab0";
+        c.font = "800 28px " + SF; c.fillText(res, W - 76, y + 42);
+        c.fillStyle = "#77777f"; c.font = "700 16px " + MONO; c.fillText(x.final ? "FINAL" : x.live ? "LIVE" : "", W - 76, y + 66);
+        c.textAlign = "left";
+      });
+      c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.textAlign = "center";
+      c.fillText("MOMENTOUS SPORTS PARTNERS", W / 2, H - 60); c.textAlign = "left";
+      return new Promise(function (ok) { cv.toBlob(function (b) { ok(b); }, "image/png"); });
+    });
+  }
+  function shareRecap(btn) {
+    var list = lines.filter(function (x) { return x.final || x.live || points(x) >= 0; });
+    if (!list.length) { $("notice").textContent = "No client lines to share for this date yet."; return; }
+    list.sort(function (a, b) { return (standout(b) - standout(a)) || (Number(b.stats[1]) || 0) - (Number(a.stats[1]) || 0) || a.p.name.localeCompare(b.p.name); });
+    btn.classList.add("busy");
+    drawRecap(list).then(function (blob) {
+      btn.classList.remove("busy");
+      var name = "momentous-recap-" + $("date").value + ".png", text = "Momentous clients, " + $("dateLabel").textContent;
+      var file = blob && window.File ? new File([blob], name, { type: "image/png" }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: "Recap", text: text }).catch(function () {});
+      if (blob) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); $("notice").textContent = "Saved the recap picture."; }
+    }, function () { btn.classList.remove("busy"); $("notice").textContent = "Couldn't make the recap picture. Try again."; });
+  }
+  // The date box shows a centered label; tapping anywhere on it opens the calendar
+  (function () {
+    var dp = document.querySelector(".datepick"); if (!dp) return;
+    dp.addEventListener("click", function (e) { var i = $("date"); if (e.target === i && i.showPicker) { try { e.preventDefault(); i.showPicker(); } catch (err) {} } });
+  })();
   function toggleRow(r) {
     var k = r.getAttribute("data-line"); expanded[k] = !expanded[k];
     var x = shown.filter(function (l) { return l.p.slug + "@" + l.game === k; })[0];
@@ -690,6 +769,7 @@
     if (b.dataset.game !== undefined) { var g = games[Number(b.dataset.game)]; filter = filter === g.id ? "" : g.id; render(); }
     if (b.id === "boxClose") { filter = ""; render(); }
     if (b.id === "pdf") { exportPDF(); return; }
+    if (b.id === "recap") { shareRecap(b); return; }
     if (b.id === "prevDay" || b.id === "nextDay") {
       var d = new Date(($("date").value || pacificDate()) + "T12:00:00Z");
       d.setUTCDate(d.getUTCDate() + (b.id === "nextDay" ? 1 : -1));

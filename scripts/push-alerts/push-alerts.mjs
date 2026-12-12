@@ -2,7 +2,11 @@
  * Phone alerts checker. Runs every 10 minutes from GitHub Actions.
  * Looks for things worth an alert and sends each one once to every phone that picked that type:
  *   tipoff     a client's game starts
+ *   gameday    one morning alert (from 9 AM Pacific) listing every client who plays today, with tip
+ *              times in each phone's own time zone
  *   halftime   his line and the score at the half
+ *   bighalf    at the half, only when he has 15+ PTS or is on double-double pace (5+ in two of PTS/REB/AST/STL/BLK)
+ *   close      his game is within 5 points with 4 minutes or less left in the 2nd half or overtime
  *   final      his line and the result when the game ends
  *   standout   a client's game is final and the line clears the Standout bar (same rule as the site)
  *   milestone  a client passes a career milestone, checked live during the game
@@ -26,7 +30,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { sendPush } from "../../lib/webpush.mjs";
-import { collect, gameDay } from "../daily-email/daily-email.mjs";
+import { collect, gameDay, matches } from "../daily-email/daily-email.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
@@ -164,7 +168,7 @@ async function liveAlerts(day, data) {
     const sideOf = (teamId) => (c.competitors || []).find((t) => String(t.team.id) === String(teamId)) || {};
     const scoreLine = (teamId) => { const us = sideOf(teamId), them = (c.competitors || []).find((t) => t !== us) || {};
       return ((us.team && us.team.abbreviation) || "") + " " + (us.score || 0) + ", " + ((them.team && them.team.abbreviation) || "") + " " + (them.score || 0); };
-    const tipSeen = new Set();
+    const tipSeen = new Set(), closeSeen = new Set();
     for (const tb of (sum.boxscore && sum.boxscore.players) || []) {
       for (const g of tb.statistics || []) for (const a of g.athletes || []) {
         const p = roster.find((x) => String(x.espnId) === String(a.athlete.id));
@@ -181,6 +185,21 @@ async function liveAlerts(day, data) {
         if (atHalf) {
           out.push({ key: `halftime:${e.id}:${p.id}`, type: "halftime", player: p.id, title: "Half-time: " + p.name, body: lineText(raw) + " · " + scoreLine(tb.team.id) + " " + vs,
             url: "player.html?id=" + encodeURIComponent(p.id) });
+          const h = tracked(raw), pts = h.PTS || 0, dd = ["PTS", "REB", "AST", "STL", "BLK"].filter((k) => (h[k] || 0) >= 5).length >= 2;
+          if (pts >= 15 || dd) out.push({ key: `bighalf:${e.id}:${p.id}`, type: "bighalf", player: p.id,
+            title: "Big first half: " + p.name, body: lineText(raw) + (pts >= 15 ? "" : ", on double-double pace") + " · " + scoreLine(tb.team.id) + " " + vs,
+            url: "player.html?id=" + encodeURIComponent(p.id) });
+        }
+        // Close game: within 5 points with 4:00 or less left in the 2nd half or overtime
+        if (st.state === "in" && period >= 2 && clock > 0 && clock <= 240 && st.name !== "STATUS_HALFTIME" && !closeSeen.has(p.id)) {
+          const a = Number(us.score), b = Number(them.score);
+          if (isFinite(a) && isFinite(b) && Math.abs(a - b) <= 5) {
+            closeSeen.add(p.id);
+            const ab = (t) => (t.team && t.team.abbreviation) || "", left = (st.shortDetail || "").replace(/\s+-\s+/, " ");
+            const lead = a === b ? "Tied " + a + "-" + b : (a > b ? ab(us) : ab(them)) + " leads " + Math.max(a, b) + "-" + Math.min(a, b);
+            out.push({ key: `close:${e.id}:${p.id}`, type: "close", player: p.id, title: "Close game: " + p.name,
+              body: lead + ", " + left + ". " + ((us.team && us.team.location) || p.school) + " " + vs + ".", url: "index.html" });
+          }
         }
         const tonight = tracked(raw);
         if (!TRACKED.some(([k]) => tonight[k] > 0)) continue;
@@ -206,6 +225,35 @@ async function liveAlerts(day, data) {
     }
   }
   return out;
+}
+
+// ---------- Morning game-day lineup: every college client who plays today, from 9 AM Pacific
+async function gamedayAlert(data, now = new Date()) {
+  const ptHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hourCycle: "h23" }).format(now));
+  if (ptHour < 9 || ptHour >= 14) return [];
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(now);
+  const board = await getJSON(ESPN + "scoreboard?groups=50&limit=500&dates=" + today.replace(/-/g, ""));
+  const roster = data.players.filter((p) => !p.hidden && p.level !== "High School" && p.school);
+  const games = [];
+  for (const e of board.events || []) {
+    const c = e.competitions && e.competitions[0]; if (!c) continue;
+    const st = e.status && e.status.type; if (!st || st.state === "post") continue;
+    for (const side of c.competitors || []) {
+      const who = roster.filter((p) => matches(side.team, p.school)); if (!who.length) continue;
+      const them = (c.competitors || []).find((t) => t !== side) || {};
+      games.push({ tip: new Date(e.date), names: who.map((p) => p.name.split(" ").slice(-1)[0]), vs: (side.homeAway === "away" ? "at " : "vs ") + ((them.team && them.team.abbreviation) || "") });
+    }
+  }
+  if (!games.length) return [];
+  games.sort((a, b) => a.tip - b.tip);
+  const n = games.reduce((t, g) => t + g.names.length, 0);
+  const bodyFor = (tz) => {
+    const z = tz || "America/New_York";
+    const time = (d) => d.toLocaleTimeString("en-US", { timeZone: z, hour: "numeric", minute: "2-digit" }).replace(":00", "");
+    const zone = new Intl.DateTimeFormat("en-US", { timeZone: z, timeZoneName: "short" }).formatToParts(games[0].tip).find((x) => x.type === "timeZoneName").value;
+    return games.map((g) => time(g.tip) + " " + g.names.join(", ") + " " + g.vs).join(" · ") + " (" + zone + ")";
+  };
+  return [{ key: `gameday:${today}`, type: "gameday", title: n + (n === 1 ? " client plays today" : " clients play today"), body: bodyFor(""), bodyFor, url: "tonight.html" }];
 }
 
 // ---------- 3. Birthdays, from 8 AM Pacific
@@ -287,7 +335,8 @@ async function deliver(alert, subs) {
     const wants = alert.followersOnly ? follows : !alert.type || !s.types || s.types.includes(alert.type) || follows;
     if (!wants) continue;
     try {
-      const r = await sendPush(s.subscription, { title: alert.title, body: alert.body, url: alert.url, tag: alert.key }, { privateKey: process.env.VAPID_PRIVATE_KEY });
+      const body = alert.bodyFor ? alert.bodyFor(s.tz) : alert.body;
+      const r = await sendPush(s.subscription, { title: alert.title, body, url: alert.url, tag: alert.key }, { privateKey: process.env.VAPID_PRIVATE_KEY });
       if (r.ok) sent++;
       else if (r.gone) { console.log("Removing a phone that turned alerts off:", s.key); await kvDelete(s.key); }
       else console.log("Push failed", r.status, r.text.slice(0, 160));
@@ -317,10 +366,11 @@ async function main() {
   alerts.push(...standoutAlerts(day, lines));
   alerts.push(...await liveAlerts(day, data));
   alerts.push(...birthdayAlerts(data));
+  try { alerts.push(...await gamedayAlert(data, process.env.NOW ? new Date(process.env.NOW) : new Date())); } catch (e) { console.log("Game-day lineup skipped:", e.message); }
   alerts.push(...await hsAlerts(data, process.env.NOW ? new Date(process.env.NOW) : new Date()));
   console.log(`Day ${day}: ${alerts.length} alert(s) found.`);
 
-  if (DRY) { for (const a of alerts) console.log(`[${a.type}] ${a.title} | ${a.body} | ${a.url}`); return; }
+  if (DRY) { for (const a of alerts) console.log(`[${a.type}] ${a.title} | ${a.bodyFor ? a.bodyFor("America/Los_Angeles") : a.body} | ${a.url}`); return; }
   const fresh = [];
   for (const a of alerts) if (!(await kvGet("sent:" + a.key))) fresh.push(a);
   if (!fresh.length) { console.log("Nothing new to send."); return; }

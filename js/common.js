@@ -160,8 +160,11 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   function current() { return supported ? reg().then(function (r) { return r.pushManager.getSubscription(); }) : Promise.resolve(null); }
   // Alert types each device can pick. Keep in step with lib/alerts-shared.mjs.
   var TYPES = [
+    ["gameday", "Game-day lineup", "One alert at 9 AM with every client playing today and tip times"],
     ["tipoff", "Tip-off", "When a client's game starts"],
     ["halftime", "Half-time updates", "His line and the score at the half"],
+    ["bighalf", "Big first half", "At the half, only when he has 15+ PTS or is on double-double pace"],
+    ["close", "Close games", "Within 5 points in the last 4 minutes"],
     ["final", "Full-game updates", "His line and the result when the game ends"],
     ["standout", "Standout games", "Only the big nights, once the game is final"],
     ["milestone", "Milestones", "Career marks, live during the game"],
@@ -173,7 +176,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   // Players this device follows closely: tip-off, half-time and full-game alerts for just them
   function following() { try { var v = JSON.parse(localStorage.getItem("alertFollow")); if (Array.isArray(v)) return v; } catch (e) {} return []; }
   function saveFollowing(v) { try { localStorage.setItem("alertFollow", JSON.stringify(v)); } catch (e) {} }
-  function save(sub) { return api("subscribe", "POST", { subscription: sub.toJSON(), types: chosen(), follow: following(), device: navigator.userAgent }); }
+  function save(sub) { return api("subscribe", "POST", { subscription: sub.toJSON(), types: chosen(), follow: following(), device: navigator.userAgent, tz: localTz() }); }
+  function localTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; } }
   function signUp() {
     return Notification.requestPermission().then(function (perm) {
       if (perm !== "granted") throw new Error("Notifications weren't allowed.");

@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Momentous">
   <meta name="application-name" content="Momentous">
-  <link rel="stylesheet" href="css/site.css?v=115">
+  <link rel="stylesheet" href="css/site.css?v=116">
 </head>
 <body>
   <header class="site">
@@ -28,25 +28,25 @@
         <h1>Gameboard</h1>
         <div class="dateline"><span id="dateLabel"></span><span id="mode"></span></div>
       </div>
-      <div class="controls datebar"><button id="today" type="button">Today</button><div class="datestep"><button id="prevDay" type="button" aria-label="Previous day">‹</button><input type="date" id="date" aria-label="Game date"><button id="nextDay" type="button" aria-label="Next day">›</button></div></div>
+      <div class="controls datebar"><button id="today" type="button">Today</button><div class="datestep"><button id="prevDay" type="button" aria-label="Previous day">‹</button><label class="datepick"><span id="dateText" aria-hidden="true"></span><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" fill="none"/></svg><input type="date" id="date" aria-label="Game date"></label><button id="nextDay" type="button" aria-label="Next day">›</button></div></div>
     </div>
     <div class="bar"><h2>Scoreboard</h2></div>
     <div class="rail" id="games" aria-label="Game scores"></div>
     <div id="boxscore"></div>
     <div id="standouts"></div>
-    <div class="bar"><div><h2>Stat leaders</h2><div class="dateline"><span id="counts"></span></div></div><div class="controls"><button id="pdf" class="btn" type="button">Download PDF</button></div></div>
+    <div class="bar"><div><h2>Stat leaders</h2><div class="dateline"><span id="counts"></span></div></div><div class="controls"><button id="recap" class="btn" type="button" title="One picture of every client's line">Share recap</button><button id="pdf" class="btn" type="button">Download PDF</button></div></div>
     <div class="notice" id="notice" role="status"></div>
     <div class="table-scroll" id="leaderboard"></div>
   </main>
   <div id="footer"></div>
-  <script src="data/players.js?v=115"></script>
-  <script src="data/manual-schedules.js?v=115"></script>
-  <script src="data/gameboard-archive.js?v=115"></script>
-  <script src="js/sheet.js?v=115"></script>
-  <script src="js/common.js?v=115"></script>
-  <script src="data/conferences.js?v=115"></script>
-  <script src="data/teams.js?v=115"></script>
-  <script src="js/espn.js?v=115"></script>
-  <script src="js/gameboard.js?v=115"></script>
+  <script src="data/players.js?v=116"></script>
+  <script src="data/manual-schedules.js?v=116"></script>
+  <script src="data/gameboard-archive.js?v=116"></script>
+  <script src="js/sheet.js?v=116"></script>
+  <script src="js/common.js?v=116"></script>
+  <script src="data/conferences.js?v=116"></script>
+  <script src="data/teams.js?v=116"></script>
+  <script src="js/espn.js?v=116"></script>
+  <script src="js/gameboard.js?v=116"></script>
 </body>
 </html>
