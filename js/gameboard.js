@@ -14,7 +14,8 @@
   // Gameday columns: [header, index into labels]
   var COLS = [["MIN", 0], ["PTS", 1], ["FG", 2], ["3PM", 3], ["FT", 4], ["REB", 5], ["AST", 6], ["STL", 7], ["BLK", 8], ["TOV", 9], ["PF", 10]];
   var MANUAL = window.MANUAL_SCHEDULES || {};
-  var etTime = function (iso) { return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET"; };
+  // Tip times in the viewer's own time zone (7:00 PM PST for the West Coast, 10:00 PM EST in the East)
+  var etTime = function (iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" }); };
   var roster = ((window.PORTAL && window.PORTAL.players) || []).map(function (p) {
     return { slug: p.id, name: p.name, aka: p.aka || [], team: p.school, year: p.year, id: p.espnId || "", face: p.photo || "", hidden: !!p.hidden };
   });
@@ -62,7 +63,14 @@
     games.sort(function (a, b) { return best(b) - best(a); });
   }
 
+  // Live games first, then upcoming, then finals; each group by tip time
+  function isPre(g) { return g.teams.every(function (t) { return t.score === "—" || t.score === "" || t.score == null; }); }
+  function stage(g) { return g.status === "Final" ? 2 : isPre(g) ? 1 : 0; }
+  function tipAt(g) { var t = Date.parse(g.start || ""); return isNaN(t) ? Infinity : t; }
+  function byStage(a, b) { return stage(a) - stage(b) || tipAt(a) - tipAt(b); }
   function render() {
+    games.sort(byStage);
+    var gameRank = {}; games.forEach(function (g, i) { gameRank[g.id] = i; });
     $("games").innerHTML = games.map(function (g, i) {
       var final = g.status === "Final";
       var pre = g.teams.every(function (t) { return t.score === "—" || t.score === "" || t.score == null; });
@@ -82,10 +90,9 @@
     }).join("");
     $("boxscore").innerHTML = filter ? boxScore(games.filter(function (g) { return g.id === filter; })[0]) : "";
     var list = lines.filter(function (x) { return !filter || x.game === filter; })
-      .sort(function (a, b) { return String(a.p.team).localeCompare(String(b.p.team)) || a.p.name.localeCompare(b.p.name); });
+      .sort(function (a, b) { var ra = gameRank[a.game], rb = gameRank[b.game]; return (ra == null ? 999 : ra) - (rb == null ? 999 : rb) || String(a.p.team).localeCompare(String(b.p.team)) || a.p.name.localeCompare(b.p.name); });
     var n = filter ? 1 : games.length;
     $("counts").textContent = list.length + " player" + (list.length === 1 ? "" : "s") + " · " + n + " matchup" + (n === 1 ? "" : "s");
-    $("clear").hidden = !filter;
     var head = '<div class="row head"><span></span><span>PLAYER</span><span class="school">OPPONENT</span>' +
       COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + '<span class="final">FINAL</span></div>';
     loadHighs();
@@ -198,8 +205,8 @@
         var clients = roster.map(function (p) { return { p: p, side: sides.filter(function (t) { return matches(t.team, p.team); })[0] }; }).filter(function (x) { return x.side; });
         if (!clients.length) return null;
         var st = e.status.type, pre = st.state === "pre", final = st.completed;
-        var status = final ? "Final" : pre ? new Date(e.date).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : st.shortDetail;
-        var game = { id: e.id, status: status, teams: sides.map(function (t) { return { name: t.team.location || t.team.displayName, logo: t.team.logo, score: pre ? "—" : t.score }; }) };
+        var status = final ? "Final" : pre ? etTime(e.date) : st.shortDetail;
+        var game = { id: e.id, start: e.date, status: status, teams: sides.map(function (t) { return { name: t.team.location || t.team.displayName, logo: t.team.logo, score: pre ? "—" : t.score }; }) };
         var boxP = pre ? Promise.resolve(null) : get("summary?event=" + encodeURIComponent(e.id)).then(function (s) { return s; }, function () { return null; });
         return boxP.then(function (summary) {
           if (summary) boxes[e.id] = summary;
@@ -245,7 +252,7 @@
         var played = !!m.result;
         var us = { name: school, score: played ? sc[0] : "—" }, them = { name: (m.oppRank ? "#" + m.oppRank + " " : "") + m.opp, score: played ? sc[1] : "—" };
         var id = "manual|" + school + "|" + date;
-        games.push({ id: id, status: played ? "Final" : etTime(m.start), teams: m.site === "home" ? [them, us] : [us, them], manual: school, boxLink: m.boxScore || m.liveStats || "" });
+        games.push({ id: id, start: m.start || "", status: played ? "Final" : etTime(m.start), teams: m.site === "home" ? [them, us] : [us, them], manual: school, boxLink: m.boxScore || m.liveStats || "" });
         players.forEach(function (p) {
           var sl = window.SHEET && window.SHEET.lines[school] && window.SHEET.lines[school][date];
           var st = sl ? [sl.MIN, sl.PTS, sl.FG, sl["3PT"], sl.FT, sl.REB, sl.AST, sl.STL, sl.BLK, sl.TO, null] : [];
@@ -432,6 +439,7 @@
     }).join("");
     var n = list.filter(standout).length;
     var logo = new URL("assets/logo.png", location.href).href;
+    var home = new URL("index.html", location.href).href;
     var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Momentous Gameboard ' + esc($("date").value) + "</title><style>" +
       "@page{size:letter landscape;margin:12mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}" +
       "body{font:11px -apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;color:#111;margin:0}" +
@@ -441,11 +449,16 @@
       "td{padding:6px 5px;border-bottom:1px solid #ddd;white-space:nowrap}td.n,th.n{text-align:center}td.pl{font-weight:700}" +
       "tr.so td{background:#f3eed6}tr.so td.pl{box-shadow:inset 3px 0 0 #a8961c}.tag{font:700 8px ui-monospace,Menlo,monospace;text-transform:uppercase;border:1px solid #a8961c;color:#6b5f10;border-radius:9px;padding:1px 6px;margin-left:4px}" +
       "sup{font:700 7px ui-monospace,Menlo,monospace;background:#111;color:#fff;border-radius:2px;padding:0 3px;margin-left:2px}td.w{color:#1e8a4a;font-weight:700}td.l{color:#c4282d;font-weight:700}" +
-      "footer{margin-top:10px;color:#666;font-size:9px}tr{page-break-inside:avoid}</style></head><body>" +
+      "footer{margin-top:10px;color:#666;font-size:9px}tr{page-break-inside:avoid}" +
+      ".topbar{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:0 0 12px;padding:10px 0;position:sticky;top:0;background:#fff}" +
+      ".topbar a,.topbar button{font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;padding:10px 14px;border-radius:999px;border:1px solid #111;background:#fff;color:#111;text-decoration:none;cursor:pointer}" +
+      ".topbar button{background:#111;color:#fff}@media print{.topbar{display:none}}</style></head><body>" +
+      '<div class="topbar"><a href="' + esc(home) + '" id="back">‹ Back to Gameboard</a><button type="button" onclick="window.print()">Save as PDF</button></div>' +
       '<header><img src="' + esc(logo) + '" alt="Momentous Sports Partners"><div><b>Gameboard</b><span>' + esc(day) + " · " + list.length + " client lines · " + n + " standout" + (n === 1 ? "" : "s") + "</span></div></header>" +
       "<table><thead><tr>" + heads.map(function (t, i) { return "<th" + (i > 2 ? ' class="n"' : "") + ">" + esc(t) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table>" +
       "<footer>Highlighted rows are standout performances. CH marks a new career high. (H) home, (A) away, (N) neutral. Final shows the client's team score first.</footer>" +
       "<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>";
+    html = html.replace("<\/body>", "<script>document.getElementById('back').onclick=function(e){if(window.opener&&!window.opener.closed){e.preventDefault();window.close();}};<\/script></body>");
     var w = window.open("", "_blank");
     if (!w) { $("notice").textContent = "Allow pop-ups for this site to download the PDF."; return; }
     w.document.open(); w.document.write(html); w.document.close();
@@ -487,7 +500,7 @@
     if (r && !e.target.closest("a")) { toggleRow(r); return; }
     var b = e.target.closest("button"); if (!b) return;
     if (b.dataset.game !== undefined) { var g = games[Number(b.dataset.game)]; filter = filter === g.id ? "" : g.id; render(); }
-    if (b.id === "clear" || b.id === "boxClose") { filter = ""; render(); }
+    if (b.id === "boxClose") { filter = ""; render(); }
     if (b.id === "pdf") { exportPDF(); return; }
     if (b.id === "prevDay" || b.id === "nextDay") {
       var d = new Date(($("date").value || pacificDate()) + "T12:00:00Z");

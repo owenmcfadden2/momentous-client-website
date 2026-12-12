@@ -45,6 +45,14 @@
     return '<span class="final ' + (g.result === "W" ? "won" : "lost") + '"><b>' + g.result + "</b>" + sc + "</span>";
   }
 
+  // Follow bell: game-day and tip-off alerts for this player (HS stats are entered by hand later)
+  var followMsg = "", BELL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="F" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" fill="none"/></svg>';
+  function followBell(p) {
+    var A = window.MSP_ALERTS; if (!A || !p.id) return "";
+    var on = A.isFollowing(p.id);
+    return '<button type="button" class="follow-bell' + (on ? " on" : "") + '" id="followBell" aria-pressed="' + on + '" title="' + (on ? "Following: tap to stop" : "Get game-day and tip-off alerts for " + esc(p.name)) + '">' +
+      BELL.replace('fill="F"', 'fill="' + (on ? "currentColor" : "none") + '"') + "<span>" + (on ? "Following" : "Follow") + "</span></button>";
+  }
   function render() {
     var p = PLAYERS[idx], games = ((window.SHEET && window.SHEET.games[p.id]) || []).slice().sort(function (a, b) { return a.date.localeCompare(b.date); });
     var done = games.filter(function (g) { return g.played || g.result || g.dnp; }), today = new Date().toISOString().slice(0, 10);
@@ -62,7 +70,8 @@
     var tiles = [["GP", done.length], ["Record", w + l ? w + "-" + l : "—"], ["PPG", avg(lines, "PTS")], ["RPG", avg(lines, "REB")], ["APG", avg(lines, "AST")], ["Standouts", so.length]];
     html += '<section class="gl-hero">' + (p.teamLogo ? '<img class="gl-watermark" src="' + esc(p.teamLogo) + '" alt="">' : "") +
       '<div class="gl-id">' + (prof ? '<a class="gl-face" href="' + prof + '" title="Open client profile">' + T.portrait(p.photo || "", p.name, "lg") + "</a>" : T.portrait(p.photo || "", p.name, "lg")) +
-        "<div><h1>" + (prof ? '<a class="gl-name" href="' + prof + '" title="Open client profile">' + esc(p.name) + "</a>" : esc(p.name)) + "</h1>" +
+        '<div><div class="p-name"><h1>' + (prof ? '<a class="gl-name" href="' + prof + '" title="Open client profile">' + esc(p.name) + "</a>" : esc(p.name)) + "</h1>" + followBell(p) + "</div>" +
+        (followMsg ? '<p class="follow-msg">' + esc(followMsg) + "</p>" : "") +
         '<div class="gl-team">' + (p.teamLogo ? '<img class="tl" src="' + esc(p.teamLogo) + '" alt="">' : "") + "<span>" + esc(p.school || "") + "</span>" +
           '<span class="yr">' + [p.position, p.height].filter(Boolean).map(esc).join(" · ") + "</span></div>" +
         (p.committed ? '<div class="gl-team hs-commit"><small>Committed</small>' + (cs && cs.logo ? '<img class="tl" src="' + esc(cs.logo) + '" alt="">' : "") + "<span>" + esc(p.committed) + "</span></div>" : "") +
@@ -104,12 +113,21 @@
   }
 
   function go(i) {
+    followMsg = "";
     idx = (i + PLAYERS.length) % PLAYERS.length;
     var u = new URL(location.href); u.searchParams.set("player", PLAYERS[idx].id); history.replaceState(null, "", u.href);
     render();
   }
   main.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
+    if (b.id === "followBell") {
+      var A = window.MSP_ALERTS, p = PLAYERS[idx], on = !A.isFollowing(p.id);
+      b.disabled = true;
+      A.follow(p.id, on).then(function () {
+        followMsg = on ? "Following " + p.name + ". You'll get a game-day alert and a tip-off alert for " + p.name.split(" ")[0] + " on this device. HS stats and scores won't come in until they're updated by hand after the game." : "Stopped following " + p.name + ".";
+      }, function (err) { followMsg = err.message; }).then(render);
+      return;
+    }
     if (b.id === "soFilter") { soOnly = !soOnly; render(); return; }
     if (b.id === "glPrev") go(idx - 1);
     if (b.id === "glNext") go(idx + 1);

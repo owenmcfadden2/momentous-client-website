@@ -7,6 +7,9 @@
  *   standout   a client's game is final and the line clears the Standout bar (same rule as the site)
  *   milestone  a client passes a career milestone, checked live during the game
  *   birthday   a client's birthday, sent from 8 AM Pacific
+ *   HS games   high school stats come in only when the sheet is updated, so for HS clients
+ *              followers get a game-day alert (from 9 AM Pacific) and a tip-off alert when
+ *              the sheet has a Time column (for example 7:00 PM, Pacific)
  * Phones sign up in the app (bell in the top bar); sign-ups live in Cloudflare KV.
  * Each alert is remembered in KV ("sent:<key>") so it is never sent twice.
  *
@@ -218,6 +221,56 @@ function birthdayAlerts(data, now = new Date()) {
   }));
 }
 
+// ---------- 4. High school game day and tip-off, from each HS client's sheet
+function csvRows(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+// "7:00 PM" on a Pacific date, as a real moment in time
+function pacificTime(day, text) {
+  const m = String(text || "").trim().match(/^(\d{1,2})(?::(\d{2}))?\s*([AaPp])\.?[Mm]?\.?$/); if (!m) return null;
+  const h = (+m[1] % 12) + (/p/i.test(m[3]) ? 12 : 0), min = +(m[2] || 0);
+  const guess = new Date(day + "T" + String(h).padStart(2, "0") + ":" + String(min).padStart(2, "0") + ":00Z");
+  const asPT = new Date(guess.toLocaleString("en-US", { timeZone: "America/Los_Angeles" }));
+  const asUTC = new Date(guess.toLocaleString("en-US", { timeZone: "UTC" }));
+  return new Date(guess.getTime() + (asUTC - asPT));
+}
+const SITE_WORD = { home: "vs", away: "at", neutral: "vs" };
+async function hsAlerts(data, now = new Date()) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(now);
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hourCycle: "h23" }).format(now));
+  const out = [];
+  for (const p of data.players.filter((x) => x.level === "High School" && x.statsSheet)) {
+    let rows;
+    try { const r = await fetch(p.statsSheet + (p.statsSheet.includes("?") ? "&" : "?") + "t=" + Date.now(), { signal: AbortSignal.timeout(15000) }); if (!r.ok) continue; rows = csvRows(await r.text()); } catch (e) { console.log("HS sheet for", p.name, "did not load:", e.message); continue; }
+    if (!rows.length) continue;
+    const head = rows[0].map((h) => String(h).trim().toUpperCase());
+    const get = (row, k) => { const i = head.indexOf(k); return i === -1 ? "" : String(row[i] ?? "").trim(); };
+    const games = rows.slice(1).filter((r) => get(r, "DATE") === today && !get(r, "RESULT"));
+    games.forEach((g, n) => {
+      const opp = get(g, "OPPONENT"), site = get(g, "SITE").toLowerCase(), tip = pacificTime(today, get(g, "TIME"));
+      const when = tip ? tip.toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" }) + " PT" : "";
+      const vs = (SITE_WORD[site] || "vs") + " " + opp, url = "player.html?id=" + encodeURIComponent(p.id);
+      const note = "HS stats come in once the sheet is updated after the game.";
+      const base = { type: "tipoff", player: p.id, followersOnly: true, url };
+      if (hour >= 9 && hour < 21 && (!tip || now < tip)) out.push({ ...base, key: `hsday:${today}:${p.id}:${n}`,
+        title: "Game day: " + p.name, body: (p.school ? p.school + " " : "") + vs + (when ? " at " + when : " today") + ". " + note });
+      if (tip && now >= tip && now - tip < 45 * 60e3) out.push({ ...base, key: `hstip:${today}:${p.id}:${n}`,
+        title: "Tip-off: " + p.name, body: (p.school ? p.school + " " : "") + vs + " is starting. " + note });
+    });
+  }
+  return out;
+}
+
 // ---------- send
 async function subscribers() {
   const keys = await kvList("sub:");
@@ -229,7 +282,9 @@ async function deliver(alert, subs) {
   let sent = 0;
   for (const s of subs) {
     // A phone gets an alert when it ticked that type, or when it follows that player closely
-    const wants = !alert.type || !s.types || s.types.includes(alert.type) || (alert.player && (s.follow || []).includes(alert.player));
+    // HS game-day and tip-off alerts only go to phones that follow that player
+    const follows = alert.player && (s.follow || []).includes(alert.player);
+    const wants = alert.followersOnly ? follows : !alert.type || !s.types || s.types.includes(alert.type) || follows;
     if (!wants) continue;
     try {
       const r = await sendPush(s.subscription, { title: alert.title, body: alert.body, url: alert.url, tag: alert.key }, { privateKey: process.env.VAPID_PRIVATE_KEY });
@@ -262,6 +317,7 @@ async function main() {
   alerts.push(...standoutAlerts(day, lines));
   alerts.push(...await liveAlerts(day, data));
   alerts.push(...birthdayAlerts(data));
+  alerts.push(...await hsAlerts(data, process.env.NOW ? new Date(process.env.NOW) : new Date()));
   console.log(`Day ${day}: ${alerts.length} alert(s) found.`);
 
   if (DRY) { for (const a of alerts) console.log(`[${a.type}] ${a.title} | ${a.body} | ${a.url}`); return; }

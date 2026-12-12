@@ -224,8 +224,10 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
           (sub ? '<button type="button" class="btn" data-a="test">Send a test alert</button><button type="button" class="btn ghost" data-a="off">Turn off alerts</button>'
                : '<button type="button" class="btn" data-a="on">Turn on alerts</button>');
       }
-      var fl = following().map(function (id) { var x = (window.TP && TP.players ? TP.players() : []).filter(function (q) { return q.id === id; })[0]; return x ? '<a href="player.html?id=' + encodeURIComponent(id) + '">' + x.name.replace(/</g, "&lt;") + "</a>" : ""; }).filter(Boolean);
-      if (sub && fl.length) html += '<p class="alerts-follow">Following closely (every tip-off, half and final): ' + fl.join(", ") + ". Use the bell on a player's page to change this.</p>";
+      var anyHS = false;
+      var fl = following().map(function (id) { var x = (window.TP && TP.players ? TP.players() : []).filter(function (q) { return q.id === id; })[0]; if (x && x.level === "High School") anyHS = true; return x ? '<a href="player.html?id=' + encodeURIComponent(id) + '">' + x.name.replace(/</g, "&lt;") + "</a>" : ""; }).filter(Boolean);
+      if (sub && fl.length) html += '<p class="alerts-follow">Following closely (every tip-off, half and final): ' + fl.join(", ") + ". Use the bell on a player's page to change this." +
+        (anyHS ? " For high school players you get game-day and tip-off alerts only: their stats and scores won't come in until they're updated by hand." : "") + "</p>";
       if (msg) html += '<p class="alerts-msg">' + msg + "</p>";
       menu.innerHTML = html;
     }

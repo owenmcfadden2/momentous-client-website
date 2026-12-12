@@ -22,7 +22,7 @@
   var sched = null, schedMsg = "Loading schedule…";
   var glog = null, glSeason = "", glMsg = "Loading game log…", latestLog = null;
   var fmtDate = function (d, opts) { var x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-US", Object.assign({ timeZone: "America/New_York" }, opts || { weekday: "short", month: "short", day: "numeric" })); };
-  var fmtTime = function (d) { var x = new Date(d); return isNaN(x) ? "" : x.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET"; };
+  var fmtTime = function (d) { var x = new Date(d); return isNaN(x) ? "" : x.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" }); };
   var GL = [["MIN", ["MIN"]], ["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["STL", ["STL"]], ["BLK", ["BLK"]], ["FG", ["FG"]], ["3PT", ["3PT"]]];
 
   var TILES = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["FG%", ["FG%"]], ["3P%", ["3P%"]], ["MIN", ["MIN"]]];
@@ -196,7 +196,7 @@
   function followBell() {
     var A = window.MSP_ALERTS; if (!A) return "";
     var on = A.isFollowing(p.id);
-    return '<button type="button" class="follow-bell' + (on ? " on" : "") + '" id="followBell" aria-pressed="' + on + '" title="' + (on ? "Following: tap to stop" : "Get tip-off, half-time and full-game alerts for " + T.esc(p.name)) + '">' +
+    return '<button type="button" class="follow-bell' + (on ? " on" : "") + '" id="followBell" aria-pressed="' + on + '" title="' + (on ? "Following: tap to stop" : p.level === "High School" ? "Get game-day and tip-off alerts for " + T.esc(p.name) : "Get tip-off, half-time and full-game alerts for " + T.esc(p.name)) + '">' +
       (on ? BELL_ON : BELL_ON.replace('fill="currentColor"', 'fill="none"')) + "<span>" + (on ? "Following" : "Follow") + "</span></button>";
   }
   main.addEventListener("click", function (e) {
@@ -207,7 +207,9 @@
       var A = window.MSP_ALERTS, on = !A.isFollowing(p.id), first = p.name.split(" ")[0];
       fb.disabled = true;
       A.follow(p.id, on).then(function () {
-        followMsg = on ? "Following " + p.name + ". You'll get tip-off, half-time and full-game alerts for " + first + " on this device." : "Stopped following " + p.name + ".";
+        followMsg = !on ? "Stopped following " + p.name + "."
+          : p.level === "High School" ? "Following " + p.name + ". You'll get a game-day alert and a tip-off alert for " + first + " on this device. HS stats and scores won't come in until they're updated by hand after the game."
+          : "Following " + p.name + ". You'll get tip-off, half-time and full-game alerts for " + first + " on this device.";
       }, function (err) { followMsg = err.message; }).then(render);
       return;
     }
