@@ -136,9 +136,9 @@
         rows + (!final && g.tv ? '<span class="tile-tv">' + tvTag(g.tv) + "</span>" : "") + "</button>";
     }).join("");
     $("boxscore").innerHTML = filter ? boxScore(games.filter(function (g) { return g.id === filter; })[0]) : "";
-    var list = lines.filter(function (x) { return !filter || x.game === filter; })
+    var list = lines.slice() // opening a box score no longer narrows the player list
       .sort(function (a, b) { var ra = gameRank[a.game], rb = gameRank[b.game]; return (ra == null ? 999 : ra) - (rb == null ? 999 : rb) || String(a.p.team).localeCompare(String(b.p.team)) || a.p.name.localeCompare(b.p.name); });
-    var n = filter ? 1 : games.length;
+    var n = games.length;
     $("counts").textContent = list.length + " player" + (list.length === 1 ? "" : "s") + " · " + n + " matchup" + (n === 1 ? "" : "s");
     var head = '<div class="row head"><span></span><span>PLAYER</span><span class="school">OPPONENT</span>' +
       COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + '<span class="final">SCORE</span></div>';
@@ -532,10 +532,13 @@
       '<div class="rail standouts">' + s.map(function (x) {
         var f = careerFlags(x), ch = {}; f.forEach(function (c) { ch[c.col] = c; });
         var mark = function (col) { return ch[col] ? '<sup class="ch-mark" title="New career high in ' + esc(ch[col].stat) + " (previous best " + esc(ch[col].prior) + ')">CH</sup>' : ""; };
-        var big = [["PTS", 1], ["REB", 5], ["AST", 6]].map(function (k) { return '<span class="so-big' + (ch[k[1]] ? " is-ch" : "") + '"><b>' + esc(x.stats[k[1]]) + mark(k[1]) + "</b><small>" + k[0] + "</small></span>"; }).join("");
-        var shoot = [["FG", 2], ["3PM", 3], ["FT", 4]].map(function (k) { return '<span><b>' + esc(x.stats[k[1]] || "—") + "</b> " + k[0] + mark(k[1]) + "</span>"; }).join("");
+        // Career highs: the number sits in a light outlined box, with a small "CH" tag beside the label (no superscript)
+        var tip = function (col) { return ch[col] ? ' title="New career high in ' + esc(ch[col].stat) + " (previous best " + esc(ch[col].prior) + ')"' : ""; };
+        var big = [["PTS", 1], ["REB", 5], ["AST", 6]].map(function (k) { return '<span class="so-big' + (ch[k[1]] ? " is-ch" : "") + '"' + tip(k[1]) + "><b>" + esc(x.stats[k[1]]) + "</b><small>" + k[0] + (ch[k[1]] ? '<i class="so-ch">CH</i>' : "") + "</small></span>"; }).join("");
+        var small = function (k, v) { return "<span" + (ch[k[1]] ? ' class="is-ch"' + tip(k[1]) : "") + "><b>" + esc(v) + "</b> " + k[0] + (ch[k[1]] ? '<i class="so-ch">CH</i>' : "") + "</span>"; };
+        var shoot = [["FG", 2], ["3PM", 3], ["FT", 4]].map(function (k) { return small(k, x.stats[k[1]] || "—"); }).join("");
         var extra = [["STL", 7], ["BLK", 8]].filter(function (k) { return statNum(x.stats[k[1]]) > 0; })
-          .map(function (k) { return "<span><b>" + esc(statNum(x.stats[k[1]])) + "</b> " + k[0] + mark(k[1]) + "</span>"; }).join("");
+          .map(function (k) { return small(k, statNum(x.stats[k[1]])); }).join("");
         var res = x.final ? ' <span class="final ' + (x.final.won ? "won" : "lost") + '"><b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text) + "</span>" : "";
         var prof = x.p.slug && !x.p.hidden ? "player.html?id=" + encodeURIComponent(x.p.slug) : "";
         var face = T.portrait(x.p.face, x.p.name, "md"), nm = esc(x.p.name);
@@ -700,11 +703,22 @@
       badge(im[2], x.p.team, 126);
       c.fillStyle = "#aaaab0"; c.font = "800 30px " + MONO; c.textAlign = "center"; c.fillText(x.site === "A" ? "AT" : "VS", 290, my + 92); c.textAlign = "left";
       badge(im[3], oppName(x), 342);
-      c.fillStyle = "#fff"; c.font = "700 34px " + SF; c.fillText(fit(c, oppName(x) + (x.site ? " (" + x.site + ")" : ""), 520), 126, my + 186);
-      c.textAlign = "right";
-      if (x.final) { c.fillStyle = x.final.won ? "#3fbf6f" : "#e5484d"; c.font = "800 64px " + SF; c.fillText((x.final.won ? "W " : "L ") + x.final.text, W - 126, my + 100); c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText("FINAL", W - 126, my + 140); }
-      else if (x.live) { c.fillStyle = "#fff"; c.font = "800 64px " + SF; c.fillText(liveLead(x).score, W - 126, my + 100); c.fillStyle = "#fff"; c.font = "700 26px " + SF; c.fillText(liveLead(x).who, W - 126, my + 46); c.font = "800 64px " + SF; c.fillStyle = "#e5484d"; c.font = "700 24px " + MONO; c.fillText("● LIVE  " + String(x.live.detail).replace(/\s+-\s+/, " ").toUpperCase(), W - 126, my + 140); }
-      else { c.fillStyle = "#fff"; c.font = "700 34px " + SF; c.fillText(fit(c, x.status, 360), W - 126, my + 100); }
+      c.fillStyle = "#fff"; c.font = "700 34px " + SF; c.fillText(fit(c, oppName(x) + (x.site ? " (" + x.site + ")" : ""), 450), 126, my + 186);
+      // Result panel on the right: tinted green for a win or lead, red for a loss or deficit, yellow when tied
+      var px0 = 600, pw0 = W - 120 - px0, py0 = my + 24, ph0 = 172, cx0 = px0 + pw0 / 2;
+      var tone = null, top = "", mid = "", bot = "", midCol = "#fff";
+      if (x.final) { tone = x.final.won ? "g" : "r"; top = "FINAL"; mid = (x.final.won ? "W  " : "L  ") + x.final.text; midCol = x.final.won ? "#3fbf6f" : "#e5484d"; }
+      else if (x.live) { var ll = liveLead(x); tone = ll.ahead > 0 ? "g" : ll.ahead < 0 ? "r" : "y"; top = "●  LIVE  ·  " + String(x.live.detail).replace(/\s+-\s+/, " ").toUpperCase(); mid = ll.score; bot = (ll.who || "").toUpperCase(); }
+      var TONES = { g: ["rgba(63,191,111,.14)", "rgba(63,191,111,.7)", "#3fbf6f"], r: ["rgba(229,72,77,.14)", "rgba(229,72,77,.7)", "#e5484d"], y: ["rgba(240,200,60,.14)", "rgba(240,200,60,.7)", "#f0c83c"] };
+      var tc0 = tone ? TONES[tone] : ["#1c1c25", "#303037", "#aaaab0"];
+      c.fillStyle = tc0[0]; rr(c, px0, py0, pw0, ph0, 20); c.fill(); c.strokeStyle = tc0[1]; c.lineWidth = 2; c.stroke();
+      c.textAlign = "center";
+      if (tone) {
+        var dy = bot ? 0 : 14; // finals have no third line, so center the two that remain
+        c.fillStyle = x.live ? "#e5484d" : "#aaaab0"; c.font = "700 22px " + MONO; c.fillText(fit(c, top, pw0 - 30), cx0, py0 + 42 + dy);
+        c.fillStyle = midCol; c.font = "800 60px " + SF; c.fillText(fit(c, mid, pw0 - 30), cx0, py0 + 110 + dy);
+        c.fillStyle = tc0[2]; c.font = "700 24px " + MONO; c.fillText(fit(c, bot, pw0 - 30), cx0, py0 + 150);
+      } else { c.fillStyle = "#fff"; c.font = "700 34px " + SF; c.fillText(fit(c, x.status, pw0 - 30), cx0, py0 + 98); }
       c.textAlign = "left";
       // stats
       var dnp = x.status === "DNP", val = function (k) { return points(x) >= 0 && x.stats[k] != null && x.stats[k] !== "" ? String(x.stats[k]) : "—"; };
@@ -717,6 +731,7 @@
           c.fillStyle = f ? "#2a2a36" : "#1c1c25"; rr(c, bx + (i ? 10 : 0), by, bw - 10, 210, 22); c.fill();
           if (f) { c.strokeStyle = "rgba(255,255,255,.5)"; c.lineWidth = 2; c.stroke(); }
           c.fillStyle = "#aaaab0"; c.font = "700 26px " + MONO; c.fillText(b[0], bx + 34, by + 54);
+          if (b[0] === "REB" && points(x) >= 0 && x.stats[11] != null && x.stats[12] != null && x.stats[11] !== "—" && x.stats[12] !== "—") { c.textAlign = "right"; c.font = "700 22px " + MONO; c.fillText(x.stats[11] + " OR · " + x.stats[12] + " DR", bx + bw - 30, by + 54); c.textAlign = "left"; }
           c.fillStyle = "#fff"; c.font = "800 104px " + SF; c.fillText(val(b[1]), bx + 30, by + 166);
           if (f) { var vw = c.measureText(val(b[1])).width; c.fillStyle = "#f4f4f4"; rr(c, bx + 42 + vw, by + 96, 64, 36, 6); c.fill(); c.fillStyle = "#000"; c.font = "700 22px " + MONO; c.fillText(f.tie ? "=" : "CH", bx + 54 + vw, by + 122); }
         });

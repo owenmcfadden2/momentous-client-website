@@ -1375,3 +1375,13 @@ a.lb-row:hover { background: #15151c; }
 .gb .play-row .name .nm:has(.starter-tag) { display: flex; align-items: center; min-width: 0; }
 .gb .play-row .name .nm:has(.starter-tag) > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gb .play-row .starter-tag { flex: none; }
+
+/* Standout cards: career highs as an outlined number plus a flat CH tag */
+.so-big.is-ch b { padding: 0 8px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); background: rgba(255,255,255,.06); }
+.so-ch { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 3px; background: #f4f4f4; color: #000; font: 700 .52rem/1.5 var(--mono); font-style: normal; letter-spacing: .04em; vertical-align: 1px; }
+.so-shoot span.is-ch { padding: 1px 6px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); background: rgba(255,255,255,.05); }
+
+/* Box score team stats: fit the screen instead of inheriting the wide table width */
+.rows.box-ts { min-width: 0 !important; width: 100%; }
+.rows.box-ts .row { grid-template-columns: 1fr minmax(90px, auto) 1fr !important; }
+.rows.box-ts .row > span:nth-child(2) { text-align: center; }
