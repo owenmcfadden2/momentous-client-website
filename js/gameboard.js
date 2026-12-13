@@ -609,6 +609,10 @@
       "tr.so td{background:#f3eed6;font-weight:700}tr.so td.pl{box-shadow:inset 4px 0 0 #a8961c}.tag{font:700 8px ui-monospace,Menlo,monospace;text-transform:uppercase;border:1px solid #a8961c;color:#6b5f10;border-radius:9px;padding:1px 6px;margin-left:4px}" +
       "sup{font:700 7px ui-monospace,Menlo,monospace;background:#111;color:#fff;border-radius:2px;padding:0 3px;margin-left:2px}td.w{color:#1e8a4a;font-weight:700}td.l{color:#c4282d;font-weight:700}" +
       "footer{margin-top:10px;color:#666;font-size:9px}tr{page-break-inside:avoid}" +
+      // Narrow pages (phones print portrait): names, teams and opponents wrap so the Final column always fits
+      "td:nth-child(-n+3){white-space:normal}td:last-child,th:last-child{white-space:nowrap}" +
+      "@media (max-width:900px){body{font-size:9px}td,th{padding:5px 3px}td:first-child,th:first-child{padding-left:8px}th{font-size:8px}}" +
+      "@media (max-width:640px){body{font-size:8px}td,th{padding:4px 2px}th{font-size:7px}.tag{display:none}}" +
       ".topbar{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:0 0 12px;padding:10px 0;position:sticky;top:0;background:#fff}" +
       ".topbar a,.topbar button{font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;padding:10px 14px;border-radius:999px;border:1px solid #111;background:#fff;color:#111;text-decoration:none;cursor:pointer}" +
       ".topbar button{background:#111;color:#fff}@media print{.topbar{display:none}}</style></head><body>" +
