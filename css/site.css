@@ -1351,3 +1351,27 @@ a.lb-row:hover { background: #15151c; }
 /* Milestones leaderboard: the stat header stays pinned under the top bar while scrolling */
 #table.table-scroll:has(> .lb) { overflow: visible; }
 .lb-head { position: sticky !important; top: var(--hdr, 73px); z-index: 6; background: #0b0b0f; box-shadow: 0 1px 0 var(--line-2, #2a2a34); }
+
+/* OR/DR split centered under the rebound number, which stays in line with the other stats */
+.reb-n { position: relative; display: inline-block; }
+.reb-n .reb-split { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; }
+.gl-full b.reb-n { display: inline-block; }
+@media (max-width: 640px) {
+  .gb .play-row .reb-n { display: inline; position: static; }
+  .gb .play-row .reb-n .reb-split { position: static; transform: none; display: block; }
+}
+@media (max-width: 640px) {
+  .gl-full .reb-n { display: block; position: static; }
+  .gl-full .reb-n .reb-split { position: static; transform: none; display: block; }
+}
+
+/* Box score: players who didn't play, on one line under the totals */
+.box-dnp { margin: 8px 2px 4px; color: var(--muted); font-size: .8rem; line-height: 1.45; }
+.box-dnp b { display: block; color: #fff; font: 700 .64rem/1.4 var(--mono, monospace); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 2px; }
+
+/* Starter mark next to the name on game cards */
+.starter-tag { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 6px; vertical-align: 2px; border: 1px solid var(--line-2, #3a3a44); border-radius: 4px;
+  color: var(--muted); font: 700 .6rem/1 var(--mono, monospace); letter-spacing: 0; }
+.gb .play-row .name .nm:has(.starter-tag) { display: flex; align-items: center; min-width: 0; }
+.gb .play-row .name .nm:has(.starter-tag) > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gb .play-row .starter-tag { flex: none; }

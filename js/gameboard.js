@@ -224,6 +224,13 @@
     return col;
   }
   // Offensive / defensive split, shown small under the REB number
+  // Starter: from the box score, or for sheet-only clients (Jack Bachelor) when he has started every saved game this season
+  function isStarter(x) {
+    if (x.starter) return true;
+    if (points(x) < 0) return false;
+    var h = window.HISTORY && window.HISTORY[x.p.slug], sn = h && h.seasons[h.seasons.length - 1];
+    return !!(sn && sn.games.length && sn.games.every(function (g) { return g[3]; }));
+  }
   function rebSplit(x) {
     var o = x.stats && x.stats[11], d = x.stats && x.stats[12];
     if (points(x) < 0 || o == null || d == null || o === "—" || d === "—") return "";
@@ -235,7 +242,7 @@
       var strong = standout(x), tc = teamColor(x), pf = Number(x.stats && x.stats[10]), fouls = x.live && pf >= 4 ? (pf >= 5 ? "Fouled out" : "4 fouls") : "";
       return '<div class="row play-row' + (open ? " open" : "") + (strong ? " strong" : "") + (tc ? " tc" : "") + (fouls ? " foul-trouble" : "") + (x.onCourt ? " on-court" : "") + '"' + (tc ? ' style="--tc:#' + esc(tc) + '"' : "") + ' role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' +
         T.portrait(x.p.face, x.p.name) +
-        '<span class="name"><span class="nm">' + (x.p.hidden ? esc(x.p.name) : '<a href="player.html?id=' + encodeURIComponent(x.p.slug) + '">' + esc(x.p.name) + "</a>") + "</span>" +
+        '<span class="name"><span class="nm">' + (x.p.hidden ? esc(x.p.name) : '<a href="player.html?id=' + encodeURIComponent(x.p.slug) + '">' + esc(x.p.name) + "</a>") + (isStarter(x) ? '<span class="starter-tag" title="Starter">S</span>' : "") + "</span>" +
         "<small>" + (x.logo ? '<img class="tl" src="' + esc(x.logo) + '" width="16" height="16" alt="" onerror="this.remove()">' : "") + '<span class="tm">' + esc(x.p.team) + '</span><span class="dot">·</span>' + (x.live || liveIds[x.game] ? '<span class="live-badge"><i></i>Live</span>' : '<span class="st">' + esc(x.status) + "</span>") + "</small>" +
         (x.onCourt ? '<span class="oc-tag" title="On the court right now"><i></i>On court</span>' : "") + (strong || fouls ? '<span class="row-tags">' + (strong ? '<span class="pill so">Standout</span>' : "") + (fouls ? '<span class="pill foul" title="Personal fouls">' + fouls + "</span>" : "") + "</span>" : "") +
         "</span>" +
@@ -248,7 +255,8 @@
           var k = c[1], f = byCol[k];
           var pmv = k === PM && points(x) >= 0 ? Number(x.stats[k]) : NaN;
           return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + (k === PM ? " pm" + (pmv > 0 ? " pm-pos" : pmv < 0 ? " pm-neg" : "") : "") + (f ? " ch-cell" : "") + (fouls && k === 10 ? " foul-cell" : "") + '"' + (f ? ' title="' + (f.tie ? "Ties" : "New") + " career high in " + f.stat + " (previous best " + f.prior + ')"' : "") + ">" +
-            (f ? '<span class="ch-box">' : "") + esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + (f ? '<sup class="ch-mark">' + (f.tie ? "=" : "CH") + "</sup></span>" : "") + (k === 5 ? rebSplit(x) : "") + "</span>";
+            (k === 5 && rebSplit(x) ? '<span class="reb-n">' : "") +
+            (f ? '<span class="ch-box">' : "") + esc(points(x) >= 0 ? (x.stats[k] == null ? "—" : x.stats[k]) : "—") + (f ? '<sup class="ch-mark">' + (f.tie ? "=" : "CH") + "</sup></span>" : "") + (k === 5 && rebSplit(x) ? rebSplit(x) + "</span>" : "") + "</span>";
         }).join("")) +
         '<span class="final' + (x.final ? (x.final.won ? " won" : " lost") : x.live ? " is-live" + (liveLead(x).ahead > 0 ? " up" : liveLead(x).ahead < 0 ? " down" : " tie") : " pre") + '" data-l="' + (x.final ? "FINAL" : x.live ? "LIVE" : "") + '">' + (x.final ? '<b>' + (x.final.won ? "W" : "L") + "</b> " + esc(x.final.text)
           : x.live ? '<span class="live-score' + (liveLead(x).ahead > 0 ? " up" : liveLead(x).ahead < 0 ? " down" : " tie") + '" title="Live"><i></i><span><b>' + esc(liveLead(x).score) + "</b><small>" + esc((liveLead(x).who ? liveLead(x).who + " · " : "") + x.live.detail.replace(/\s+-\s+/, " ")) + "</small></span></span>" : "") + (!x.final ? tvTag(gameTv(x)) : "") + "</span>" +
@@ -300,13 +308,17 @@
           (a.athlete.position && a.athlete.position.abbreviation ? " <small>" + esc(a.athlete.position.abbreviation) + "</small>" : "") + "</span>" +
           (dnp ? '<span class="muted dnp-note">' + esc(a.reason || "DNP") + "</span>" : BOX_COLS.map(function (k) { var i = idx(k[0]); return '<span class="stat' + (k[0] === "PTS" ? " pts" : "") + '">' + esc(i >= 0 && a.stats[i] != null ? (k[0] === "MIN" && /^(--|-)?$/.test(String(a.stats[i])) ? "0" : a.stats[i]) : "—") + "</span>"; }).join("")) + "</div>";
       };
-      var starters = ath.filter(function (a) { return a.starter; }), bench = ath.filter(function (a) { return !a.starter; });
+      var isDnp = function (a) { return !clientFor(a) && (a.didNotPlay || !(a.stats && a.stats.length)); };
+      var starters = ath.filter(function (a) { return a.starter; }), bench = ath.filter(function (a) { return !a.starter && !isDnp(a); });
+      // Everyone who didn't play goes on one compact line under the team totals (clients keep their own row)
+      var dnps = ath.filter(function (a) { return !a.starter && isDnp(a); });
+      var dnpLine = dnps.length ? '<p class="box-dnp"><b>Did not play</b> ' + dnps.map(function (a) { return esc(a.athlete.shortName || a.athlete.displayName || ""); }).join(", ") + "</p>" : "";
       var h = function (t) { return '<div class="row head"><span>' + t + "</span>" + BOX_COLS.map(function (k) { return '<span class="stat">' + k[1] + "</span>"; }).join("") + "</div>"; };
       var tot = grp.totals || [];
       var totals = tot.length ? '<div class="row total"><span class="name">Team</span>' + BOX_COLS.map(function (k) { var i = idx(k[0]); return '<span class="stat">' + esc(i >= 0 && tot[i] != null && tot[i] !== "" ? tot[i] : "") + "</span>"; }).join("") + "</div>" : "";
       return '<div class="box-team"><div class="box-team-name">' + (tp.team.logo ? '<img src="' + esc(tp.team.logo) + '" width="24" height="24" alt="" onerror="this.remove()">' : "") +
         "<span>" + esc(tp.team.displayName || tp.team.location || "") + "</span><b>" + esc(c.score || "") + "</b></div>" +
-        '<div class="table-scroll"><div class="rows box">' + h("STARTERS") + starters.map(row).join("") + (bench.length ? h("BENCH") + bench.map(row).join("") : "") + totals + "</div></div></div>";
+        '<div class="table-scroll"><div class="rows box">' + h("STARTERS") + starters.map(row).join("") + (bench.length ? h("BENCH") + bench.map(row).join("") : "") + totals + "</div></div>" + dnpLine + "</div>";
     }).join("");
     // Team stats, side by side; gold marks the better number.
     var tt = (box.teams || []).slice().sort(function (a, b) { return ((side[String(a.team.id)] || {}).homeAway === "home") - ((side[String(b.team.id)] || {}).homeAway === "home"); });
@@ -349,17 +361,17 @@
             var p = cl.p, side = cl.side;
             var teamBox = box && box.players ? box.players.filter(function (t) { return String(t.team.id) === String(side.team.id); })[0] : null;
             var groups = (teamBox && teamBox.statistics) || [];
-            var stats = [], onCourt = false, statusText = pre ? status : "Awaiting stats";
+            var stats = [], onCourt = false, starter = false, statusText = pre ? status : "Awaiting stats";
             for (var gi = 0; gi < groups.length; gi++) {
               var g = groups[gi];
               var a = (g.athletes || []).filter(function (a) { return (p.id && a.athlete.id === p.id) || sameName(a, p); })[0];
               if (!a) continue;
-              learnId(p, a.athlete.id);
+              learnId(p, a.athlete.id); starter = !!a.starter;
               if (a.didNotPlay) { statusText = final ? "DNP" : "Yet to play"; break; }
               if (a.stats && a.stats.length) { stats = labels.map(function (k) { var ix = (g.labels || []).indexOf(k); return ix >= 0 && a.stats[ix] != null ? a.stats[ix] : "—"; }); if (/^(--|—|-)?$/.test(String(stats[0]))) stats[0] = "0"; /* checked in, no minute logged yet */ stats[PM] = pmMap && pmMap[a.athlete.id] != null ? (pmMap[a.athlete.id] > 0 ? "+" : "") + pmMap[a.athlete.id] : "—"; statusText = status; onCourt = !!(pmMap && pmMap.__on[a.athlete.id]); break; }
             }
             var opp = sides.filter(function (t) { return t !== side; })[0];
-            return { p: p, game: e.id, status: statusText, stats: stats, onCourt: st.state === "in" && onCourt, opp: opp ? opp.team.location : "",
+            return { p: p, game: e.id, status: statusText, stats: stats, onCourt: st.state === "in" && onCourt, starter: starter, opp: opp ? opp.team.location : "",
               logo: side.team.logo || teamLogo(p.team), color: side.team.color || "",
               final: final && opp ? finalText(side.score, opp.score) : null,
               live: st.state === "in" && opp ? { us: side.score, them: opp.score, detail: st.shortDetail || "", usAb: side.team.abbreviation || "", themAb: opp.team.abbreviation || "" } : null,
@@ -475,7 +487,7 @@
   var highsCache = {}, highsPending = {};
   function statNum(v, made) { if (v == null) return NaN; var s = String(v); if (made) s = s.split("-")[0]; return parseFloat(s); }
   function careerFlags(x) {
-    var h = x.p.id && highsCache[x.p.id];
+    var h = hkey(x) && highsCache[hkey(x)];
     if (!h || points(x) < 0) return [];
     var day = $("date").value, out = [];
     CH_KEYS.forEach(function (k) {
@@ -487,13 +499,17 @@
     });
     return out;
   }
+  // Clients ESPN doesn't carry (Jack Bachelor) use their saved game logs plus the live sheet
+  function localFor(x) { return !x.p.id && x.p.slug && window.ESPN && window.ESPN.local ? window.ESPN.local(x.p.slug) : null; }
+  function hkey(x) { return x.p.id || (localFor(x) ? "local:" + x.p.slug : ""); }
   function loadHighs() {
     if (!window.ESPN) return;
-    var need = lines.filter(function (x) { return x.p.id && points(x) >= 0 && !highsCache[x.p.id] && !highsPending[x.p.id]; });
+    var need = lines.filter(function (x) { var k = hkey(x); return k && points(x) >= 0 && !highsCache[k] && !highsPending[k]; });
     if (!need.length) return;
-    need.forEach(function (x) { highsPending[x.p.id] = 1; });
+    need.forEach(function (x) { highsPending[hkey(x)] = 1; });
     window.ESPN.pool(need, 4, function (x) {
-      return window.ESPN.highs(x.p.id).then(function (h) { highsCache[x.p.id] = h; render(); }, function () {});
+      var L = localFor(x), k = hkey(x);
+      return (L ? L.highs() : window.ESPN.highs(x.p.id)).then(function (h) { highsCache[k] = h; render(); }, function () {});
     });
   }
   // Opponent team and conference logos, from the saved ESPN team list
@@ -570,12 +586,11 @@
     var rows = list.map(function (x) {
       var so = standout(x), ch = {}; careerFlags(x).forEach(function (f) { ch[f.col] = 1; });
       var played = points(x) >= 0;
-      return "<tr" + (so ? ' class="so"' : "") + "><td class=\"pl\">" + esc(x.p.name) + (so ? ' <span class="tag">Standout</span>' : "") + "</td><td>" + esc(x.p.team) + "</td><td>" +
+      return "<tr" + (so ? ' class="so"' : "") + "><td class=\"pl\">" + esc(x.p.name) + (isStarter(x) ? '<span class="s">S</span>' : "") + (so ? ' <span class="tag">Standout</span>' : "") + "</td><td>" + esc(x.p.team) + "</td><td>" +
         esc(oppName(x)) + (x.site ? " (" + x.site + ")" : "") + "</td>" +
         COLS.map(function (c) { var v = played ? (x.stats[c[1]] == null ? "—" : x.stats[c[1]]) : "—"; return "<td class=\"n\">" + esc(v) + (ch[c[1]] ? '<sup>CH</sup>' : "") + "</td>"; }).join("") +
         "<td class=\"n " + (x.final ? (x.final.won ? "w" : "l") : "") + "\">" + (x.final ? (x.final.won ? "W " : "L ") + esc(x.final.text) : esc(played ? "" : x.status)) + "</td></tr>";
     }).join("");
-    var n = list.filter(standout).length;
     var logo = new URL("assets/logo.png", location.href).href;
     var home = new URL("index.html", location.href).href;
     var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Momentous Gameboard ' + esc($("date").value) + "</title><style>" +
@@ -584,17 +599,17 @@
       "header{background:#000;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-radius:6px}" +
       "header img{height:28px}header div{text-align:right}header b{display:block;font-size:15px;letter-spacing:.15em;text-transform:uppercase}header span{color:#bbb}" +
       "table{width:100%;border-collapse:collapse;margin-top:12px}th{font:700 9px ui-monospace,Menlo,monospace;text-transform:uppercase;color:#555;text-align:left;border-bottom:2px solid #111;padding:6px 5px}" +
-      "td{padding:6px 5px;border-bottom:1px solid #ddd;white-space:nowrap}td.n,th.n{text-align:center}td.pl{font-weight:700}" +
-      "tr.so td{background:#f3eed6}tr.so td.pl{box-shadow:inset 3px 0 0 #a8961c}.tag{font:700 8px ui-monospace,Menlo,monospace;text-transform:uppercase;border:1px solid #a8961c;color:#6b5f10;border-radius:9px;padding:1px 6px;margin-left:4px}" +
+      "td{padding:6px 5px;border-bottom:1px solid #ddd;white-space:nowrap}td.n,th.n{text-align:center}td.pl{font-weight:700}td:first-child,th:first-child{padding-left:12px}.s{display:inline-block;font:700 8px/12px ui-monospace,Menlo,monospace;border:1px solid #999;color:#555;border-radius:3px;width:13px;text-align:center;margin-left:4px;vertical-align:1px}" +
+      "tr.so td{background:#f3eed6;font-weight:700}tr.so td.pl{box-shadow:inset 4px 0 0 #a8961c}.tag{font:700 8px ui-monospace,Menlo,monospace;text-transform:uppercase;border:1px solid #a8961c;color:#6b5f10;border-radius:9px;padding:1px 6px;margin-left:4px}" +
       "sup{font:700 7px ui-monospace,Menlo,monospace;background:#111;color:#fff;border-radius:2px;padding:0 3px;margin-left:2px}td.w{color:#1e8a4a;font-weight:700}td.l{color:#c4282d;font-weight:700}" +
       "footer{margin-top:10px;color:#666;font-size:9px}tr{page-break-inside:avoid}" +
       ".topbar{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:0 0 12px;padding:10px 0;position:sticky;top:0;background:#fff}" +
       ".topbar a,.topbar button{font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;padding:10px 14px;border-radius:999px;border:1px solid #111;background:#fff;color:#111;text-decoration:none;cursor:pointer}" +
       ".topbar button{background:#111;color:#fff}@media print{.topbar{display:none}}</style></head><body>" +
       '<div class="topbar"><a href="' + esc(home) + '" id="back">‹ Back to Gameboard</a><button type="button" onclick="window.print()">Save as PDF</button></div>' +
-      '<header><img src="' + esc(logo) + '" alt="Momentous Sports Partners"><div><b>Gameboard</b><span>' + esc(day) + " · " + list.length + " client lines · " + n + " standout" + (n === 1 ? "" : "s") + "</span></div></header>" +
+      '<header><img src="' + esc(logo) + '" alt="Momentous Sports Partners"><div><b>Gameboard</b><span>' + esc(day) + "</span></div></header>" +
       "<table><thead><tr>" + heads.map(function (t, i) { return "<th" + (i > 2 ? ' class="n"' : "") + ">" + esc(t) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table>" +
-      "<footer>Highlighted rows are standout performances. CH marks a new career high. (H) home, (A) away, (N) neutral. Final shows the client's team score first.</footer>" +
+      "<footer>Highlighted rows are standout performances. S marks a starter. CH marks a new career high. (H) home, (A) away, (N) neutral. Final shows the client's team score first.</footer>" +
       "<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>";
     html = html.replace("<\/body>", "<script>document.getElementById('back').onclick=function(e){if(window.opener&&!window.opener.closed){e.preventDefault();window.close();}};<\/script></body>");
     var w = window.open("", "_blank");

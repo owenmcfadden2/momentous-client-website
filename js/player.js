@@ -192,7 +192,7 @@
       var full = open && played ? '<div class="gl-full">' + FULL.map(function (h) {
         if (h[0] === "OREB" || h[0] === "DREB") return "";
         var v = val(g, h[1]); if (v === "—" && !/^(MIN|PTS|REB|AST|STL|BLK|FG|3PT|FT)$/.test(h[0])) return "";
-        return "<span><small>" + h[0] + "</small><b>" + T.esc(v) + "</b>" + (h[0] === "REB" && orb !== "—" && drb !== "—" ? '<small class="reb-split">' + T.esc(orb) + " OR · " + T.esc(drb) + " DR</small>" : "") + "</span>";
+        return "<span><small>" + h[0] + "</small>" + (h[0] === "REB" && orb !== "—" && drb !== "—" ? '<b class="reb-n">' + T.esc(v) + '<small class="reb-split">' + T.esc(orb) + " OR · " + T.esc(drb) + " DR</small></b>" : "<b>" + T.esc(v) + "</b>") + "</span>";
       }).join("") + "</div>" : "";
       return '<div class="gl-game' + (so ? " strong" : "") + (g.upcoming ? " upcoming" : "") + (g.dnp ? " dnp" : "") + (open ? " open" : "") + '"' + (played ? ' role="button" tabindex="0" aria-expanded="' + open + '" data-game="' + T.esc(id) + '"' : "") + ">" +
         '<div class="gl-line">' + date + '<span class="gl-opp">' + (g.logo ? '<img src="' + T.esc(g.logo) + '" width="22" height="22" alt="" onerror="this.remove()">' : "") +
