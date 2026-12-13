@@ -54,10 +54,12 @@
     var out = l.rows.map(function (r) {
       seen[r[0]] = 1;
       // A stats sheet is the source of truth, so it also corrects games already filled in
-      if ((played(r) && !sheet) || !isDate(r[0]) || !extra[r[0]]) return r;
+      if (!isDate(r[0]) || !extra[r[0]]) return r;
+      // Games already in the import keep their line, but pick up fouls from the live log
+      if (played(r) && !sheet) { if (extra[r[0]][18] == null || r[18] != null) return r; var k = r.slice(); k[18] = extra[r[0]][18]; return k; }
       var e = extra[r[0]], c = r.slice();
       if (sheet && e.opp) c[1] = sitePrefix(e.site) + e.opp;
-      [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].forEach(function (i) { if (e[i] != null) c[i] = e[i]; });
+      [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18].forEach(function (i) { if (e[i] != null) c[i] = e[i]; });
       if (e.res) { c[13] = e.res; c[17] = e.won; }
       c.fromEspn = true;
       return c;
@@ -66,7 +68,7 @@
     if (sheet) Object.keys(extra).forEach(function (d) {
       if (seen[d] || !extra[d].opp) return;
       var e = extra[d], c = [d, sitePrefix(e.site) + e.opp, "", "", "", "", "", "", "", "", "", "", "", "", "", 0, "", null];
-      [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].forEach(function (i) { if (e[i] != null) c[i] = e[i]; });
+      [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18].forEach(function (i) { if (e[i] != null) c[i] = e[i]; });
       if (e.res) { c[13] = e.res; c[17] = e.won; }
       out.push(c);
     });
@@ -139,20 +141,21 @@
   }
   function monthOf(d) { return isDate(d) ? new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "long" }) : ""; }
 
+  // "5-9" -> " 56%" (nothing when there were no attempts)
+  function pct(v) { var m = String(v == null ? "" : v).match(/^(\d+)\s*-\s*(\d+)$/); return m && +m[2] ? ' <em class="gl-pct">' + Math.round(100 * m[1] / m[2]) + "%</em>" : ""; }
   var soOnly = false;
   function section(l) {
     var p = l.p || {}, rows = rowsFor(l);
     var today = new Date().toISOString().slice(0, 10);
     var so = rows.filter(standout), html = "";
 
-    // Game log: one card per game, grouped by month (standouts marked, upcoming games kept slim)
+    // Game log: one card per game (standouts marked, upcoming games kept slim)
     var lastMonth = null, body = "", count = 0;
     var cell = function (v) { return v === "" || v == null ? "—" : v; };
     rows.forEach(function (r) {
       var on = played(r), dnp = /^DNP/i.test(String(r[3])) || /^DNP/i.test(String(r[4]));
       var s = on && !dnp && standout(r), up = !on && (isDate(r[0]) ? r[0] >= today : !!r[0]), o = opp(r[1]), mo = monthOf(r[0]);
       if (soOnly && !s) return;
-      if (mo && mo !== lastMonth) { body += '<h3 class="gl-month">' + esc(mo) + "</h3>"; lastMonth = mo; }
       if (o.event) { body += '<div class="gl-event"><span>' + esc(fmtDate(r[0])) + "</span>" + esc(o.name) + "</div>"; return; }
       count++;
       var headRight = on && !dnp ? result(r) : dnp ? '<span class="gl-tag dnp">DNP</span>' : up ? '<span class="gl-tag">Upcoming</span>' : "";
@@ -161,8 +164,8 @@
         '<div class="gl-card-opp">' + logoImg(o, "ol big", r[16]) + "<div><b>" + esc(o.name) + "</b><small>HC " + esc(r[2] || "—") + (o.conf || "") + "</small></div></div>";
       if (on && !dnp) {
         card += '<div class="gl-card-line">' + [["PTS", 4], ["REB", 8], ["AST", 9]].map(function (k) { return "<div><b>" + esc(cell(r[k[1]])) + "</b><small>" + k[0] + "</small></div>"; }).join("") + "</div>" +
-          '<div class="gl-card-shoot">' + [["FG", 5], ["3PT", 6], ["FT", 7]].map(function (k) { return "<span><b>" + esc(cell(r[k[1]])) + "</b> " + k[0] + "</span>"; }).join("") + "</div>" +
-          '<div class="gl-card-more">' + [["MIN", 3], ["STL", 10], ["BLK", 11], ["TO", 12]].map(function (k) { return "<span><small>" + k[0] + "</small><b>" + esc(cell(r[k[1]])) + "</b></span>"; }).join("") + "</div>";
+          '<div class="gl-card-shoot">' + [["FG", 5], ["3PT", 6], ["FT", 7]].map(function (k) { return "<span><b>" + esc(cell(r[k[1]])) + "</b> " + k[0] + pct(r[k[1]]) + "</span>"; }).join("") + "</div>" +
+          '<div class="gl-card-more">' + [["MIN", 3], ["STL", 10], ["BLK", 11], ["TO", 12], ["PF", 18]].map(function (k) { return "<span><small>" + k[0] + "</small><b>" + esc(cell(r[k[1]])) + "</b></span>"; }).join("") + "</div>";
       } else if (dnp) card += '<p class="gl-note">Did not play</p>';
       body += card + "</article>";
     });
@@ -182,7 +185,7 @@
         (window.SHEET.games[l.p.id] || []).forEach(function (g) {
           var s = g.stats, num = function (v) { return v === "" ? "" : isNaN(+v) ? v : +v; };
           var sc = String(g.score || "").match(/(\d+)-(\d+)/);
-          map[g.date] = { opp: g.opp, site: g.site, 3: num(s.MIN), 4: num(s.PTS), 5: s.FG, 6: s["3PT"], 7: s.FT, 8: num(s.REB), 9: num(s.AST), 10: num(s.STL), 11: num(s.BLK), 12: num(s.TO),
+          map[g.date] = { opp: g.opp, site: g.site, 3: num(s.MIN), 4: num(s.PTS), 5: s.FG, 6: s["3PT"], 7: s.FT, 8: num(s.REB), 9: num(s.AST), 10: num(s.STL), 11: num(s.BLK), 12: num(s.TO), 18: s.PF == null ? null : num(s.PF),
             res: sc ? sc[1] + "-" + sc[2] : "", won: g.result === "W" ? 1 : g.result === "L" ? 0 : null };
         });
         espnRows[l.slug] = map;
@@ -197,7 +200,7 @@
       ((g && g.games) || []).forEach(function (x) {
         var d = E.etDay ? E.etDay(x.date) : String(x.date).slice(0, 10), s = x.stats || {};
         var sc = String(x.score || "").match(/(\d+)\s*-\s*(\d+)/);
-        map[d] = { 3: s.MIN, 4: s.PTS, 5: s.FG, 6: s["3PT"], 7: s.FT, 8: s.REB, 9: s.AST, 10: s.STL, 11: s.BLK, 12: s.TO,
+        map[d] = { 3: s.MIN, 4: s.PTS, 5: s.FG, 6: s["3PT"], 7: s.FT, 8: s.REB, 9: s.AST, 10: s.STL, 11: s.BLK, 12: s.TO, 18: s.PF,
           res: sc ? sc[1] + "-" + sc[2] : "", won: x.result === "W" ? 1 : x.result === "L" ? 0 : null };
       });
       espnRows[l.slug] = map;

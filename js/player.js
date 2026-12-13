@@ -330,6 +330,27 @@
 
   // ---- Share this profile as a branded picture (same look as the Gameboard share cards)
   var SHARE_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+  // Fuller season line under the headline numbers: games, minutes, shooting, then the rest of the box score
+  // Season numbers in the hero: playing time as a line in the bio, then PTS / REB / AST
+  // as three columns, each with its related box score stats underneath
+  function seasonPick(cur, k) { var v = E.pick(cur.stats, k); return v == null || v === "" || v === "—" ? "" : String(v); }
+  function playTime(cur) {
+    var rows = [["GP", seasonPick(cur, ["GP"])], ["GS", seasonPick(cur, ["GS"])], ["MIN", seasonPick(cur, ["MIN"])]].filter(function (x) { return x[1]; });
+    return rows.length ? '<div class="pa-time"><small>Playing time</small>' + rows.map(function (x) { return "<p><b>" + T.esc(x[1]) + "</b><span>" + x[0] + "</span></p>"; }).join("") + "</div>" : "";
+  }
+  function seasonCols(cur, sa) {
+    var pc = function (k) { var v = seasonPick(cur, k); return v ? v + "%" : ""; };
+    var cols = [
+      ["PTS", ["PTS"], [["FG", ["FG"], pc(["FG%"])], ["3PT", ["3PT"], pc(["3P%"])], ["FT", ["FT"], pc(["FT%"])]]],
+      ["REB", ["REB"], [["OR", ["OR", "OREB"]], ["DR", ["DR", "DREB"]], ["STL", ["STL"]]]],
+      ["AST", ["AST"], [["BLK", ["BLK"]], ["TO", ["TO", "TOV"]], ["PF", ["PF"]]]]
+    ];
+    var pt = playTime(cur);
+    return '<div class="gl-tiles p-nums pa-cols' + (pt ? " has-time" : "") + '">' + pt + cols.map(function (c) {
+      var sub = c[2].map(function (x) { var v = seasonPick(cur, x[1]); if (sa && x[2] === "0.0%") v = ""; return v ? "<div><small>" + x[0] + "</small><b>" + T.esc(v) + "</b>" + (x[2] ? "<em>" + T.esc(x[2]) + "</em>" : "") + "</div>" : ""; }).join("");
+      return '<div class="pa-col"><small>' + c[0] + "</small><b>" + T.esc(E.pick(cur.stats, c[1])) + "</b>" + (sub ? '<div class="pa-sub">' + sub + "</div>" : "") + "</div>";
+    }).join("") + "</div>";
+  }
   function shareBtn() { return '<button type="button" class="follow-bell share-profile" id="shareProfile" title="Share a picture of this profile">' + SHARE_SVG + "<span>Share</span></button>"; }
   function img(src) {
     return new Promise(function (ok) {
@@ -461,7 +482,7 @@
 
     // Hero: big headshot over the team's colors, with the four headline numbers
     var tm = T.teamOf(p), cf = T.confOf(p), sa = !last && p.statsSheet ? T.sheetAvg(p) : null, cur = last || sa;
-    var nums = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["FG%", ["FG%"]]];
+    var nums = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]]];
     var logBtn = !HASLOG(p) ? "" : LOGVIEW ? '<a class="log-btn" href="player.html?id=' + encodeURIComponent(p.id) + '">‹ Profile</a>'
       : '<a class="log-btn" href="player.html?id=' + encodeURIComponent(p.id) + '&view=log">' + LOGNAME + "</a>";
     var html = '<div class="p-nav">' + T.crumbs(p, LOGVIEW ? LOGNAME : "") + picker() + "</div>" +
@@ -478,8 +499,7 @@
           (arch ? '<div class="pills">' + arch + "</div>" : "") +
           '<div class="vitals">' + vitals + "</div>" +
         "</div></div>" + gameCard() + "</div>" +
-        (cur ? '<div class="gl-tiles p-nums">' + nums.map(function (t) { var v = E.pick(cur.stats, t[1]); if (sa && /%/.test(t[0]) && !Number(v)) v = "—"; return "<div><small>" + t[0] + "</small><b>" + T.esc(v) + "</b></div>"; }).join("") +
-          '</div><p class="p-cap">' + T.esc(cur.season || "") + " · Per game" + "</p>"
+        (cur ? seasonCols(cur, sa)
           : p.espnId && !espnFailed ? '<p class="p-cap">Loading season stats…</p>' : "") +
       "</section>";
 
