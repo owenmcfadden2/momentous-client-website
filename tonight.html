@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Tonight">
   <meta name="application-name" content="Tonight">
-  <link rel="stylesheet" href="css/site.css?v=173">
+  <link rel="stylesheet" href="css/site.css?v=175">
 </head>
 <body class="tonight">
   <script>
@@ -28,8 +28,8 @@
   </header>
   <main>
     <div class="tn-head">
-      <div><h1>Tonight</h1><div class="dateline"><span id="dateLabel"></span></div></div>
-      <div class="tn-meta"><b id="tnSum"></b><small id="tnUpdated"></small></div>
+      <div><h1>Tonight</h1><div class="dateline"><span id="dateLabel"></span><span id="tnUpdated"></span></div></div>
+      <div class="tn-meta"><b id="tnSum"></b></div>
     </div>
     <p class="tn-tip" id="tnTip" hidden>Tip: add this page to your home screen for one-tap access to tonight's games.</p>
     <div class="notice" id="notice" role="status"></div>
@@ -43,15 +43,15 @@
     // Suggest pinning it, unless it is already open from the home screen
     if (!(matchMedia("(display-mode: standalone)").matches || navigator.standalone) && !localStorage.getItem("tnTipSeen")) { document.getElementById("tnTip").hidden = false; localStorage.setItem("tnTipSeen", "1"); }
   </script>
-  <script src="data/players.js?v=173"></script>
-  <script src="data/manual-schedules.js?v=173"></script>
-  <script src="data/gameboard-archive.js?v=173"></script>
-  <script src="js/sheet.js?v=173"></script>
-  <script src="js/common.js?v=173"></script>
-  <script src="data/conferences.js?v=173"></script>
-  <script src="data/teams.js?v=173"></script>
-  <script src="data/history.js?v=173"></script>
-  <script src="js/espn.js?v=173"></script>
-  <script src="js/gameboard.js?v=173"></script>
+  <script src="data/players.js?v=175"></script>
+  <script src="data/manual-schedules.js?v=175"></script>
+  <script src="data/gameboard-archive.js?v=175"></script>
+  <script src="js/sheet.js?v=175"></script>
+  <script src="js/common.js?v=175"></script>
+  <script src="data/conferences.js?v=175"></script>
+  <script src="data/teams.js?v=175"></script>
+  <script src="data/history.js?v=175"></script>
+  <script src="js/espn.js?v=175"></script>
+  <script src="js/gameboard.js?v=175"></script>
 </body>
 </html>

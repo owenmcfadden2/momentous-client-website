@@ -162,7 +162,7 @@
       if (x.final) done++; else if (x.live || liveIds[x.game]) live++;
       else { var g = games.filter(function (gg) { return gg.id === x.game; })[0], t = g && Date.parse(g.start || ""); if (t && (!next || t < next)) next = t; }
     });
-    var sum = !list.length ? "" : [list.length + " client" + (list.length === 1 ? "" : "s"), live ? live + " live" : "", done ? done + " final" : "",
+    var sum = !list.length ? "" : [live ? live + " live" : "", done ? done + " final" : "",
       next ? "next tip " + new Date(next).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : ""].filter(Boolean).join(" · ");
     $("tnSum").textContent = sum;
     $("tnUpdated").textContent = loading ? "" : "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });

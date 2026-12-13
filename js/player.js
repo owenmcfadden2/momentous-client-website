@@ -383,17 +383,36 @@
       // season averages
       var y = 462;
       c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText(((cur && cur.season) || "This season").toUpperCase() + " · PER GAME", 96, y);
-      var tiles = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["FG%", ["FG%"]], ["3P%", ["3P%"]], ["MIN", ["MIN"]]], tw2 = (W - 192 - 20) / 3;
-      tiles.forEach(function (t, i) {
-        var big = i < 3, bx = 96 + (i % 3) * (tw2 + 10), by = big ? y + 18 : y + 150, v = cur ? E.pick(cur.stats, t[1]) : "—";
-        v = v == null || v === "" || (!last && !big && String(v) === "0.0") ? "—" : v; // sheet players often have no minutes or attempts
-        c.fillStyle = big ? "#22222c" : "#1c1c25"; rr(c, bx, by, tw2, big ? 120 : 76, 18); c.fill();
-        c.fillStyle = "#aaaab0"; c.font = "700 22px " + MONO;
-        if (big) { c.fillText(t[0], bx + 22, by + 40); c.fillStyle = "#fff"; c.font = "800 60px " + SF; c.fillText(v, bx + 20, by + 104); }
-        else { c.fillText(t[0], bx + 22, by + 47); c.fillStyle = "#fff"; c.font = "700 36px " + SF; c.textAlign = "right"; c.fillText(v, bx + tw2 - 22, by + 51); c.textAlign = "left"; }
+      var pick = function (keys, avgOnly) { var v = cur ? E.pick(cur.stats, keys) : null; return v == null || v === "" || (!last && avgOnly && String(v) === "0.0") ? "—" : String(v); };
+      // Games and minutes: their own small pills, top right of the section
+      var pills = [["GP", pick(["GP"])], ["MIN", pick(["MIN"], true)]].filter(function (q) { return q[1] !== "—"; });
+      var gs = pick(["GS"]); if (gs !== "—" && pills.length && pills[0][0] === "GP") pills.splice(1, 0, ["GS", gs]);
+      c.textAlign = "right"; var rx = W - 96;
+      pills.slice().reverse().forEach(function (q) {
+        c.font = "700 30px " + SF; var vw = c.measureText(q[1]).width; c.font = "700 20px " + MONO; var lw2 = c.measureText(q[0]).width, pw = vw + lw2 + 44;
+        c.fillStyle = "#22222c"; rr(c, rx - pw, y - 36, pw, 50, 25); c.fill();
+        c.fillStyle = "#aaaab0"; c.textAlign = "left"; c.fillText(q[0], rx - pw + 18, y - 3);
+        c.fillStyle = "#fff"; c.font = "700 30px " + SF; c.fillText(q[1], rx - pw + 26 + lw2, y - 0);
+        rx -= pw + 10;
+      });
+      c.textAlign = "left";
+      // PTS / REB / AST big, then six smaller tiles
+      var tw2 = (W - 192 - 20) / 3;
+      [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]]].forEach(function (t, i) {
+        var bx = 96 + i * (tw2 + 10), by = y + 22;
+        c.fillStyle = "#22222c"; rr(c, bx, by, tw2, 120, 18); c.fill();
+        c.fillStyle = "#aaaab0"; c.font = "700 22px " + MONO; c.fillText(t[0], bx + 22, by + 40);
+        c.fillStyle = "#fff"; c.font = "800 60px " + SF; c.fillText(pick(t[1]), bx + 20, by + 104);
+      });
+      var smallT = [["STL", ["STL"]], ["BLK", ["BLK"]], ["TO", ["TO", "TOV"]], ["FG%", ["FG%"]], ["3P%", ["3P%"]], ["FT%", ["FT%"]]], sw6 = (W - 192 - 50) / 6;
+      smallT.forEach(function (t, i) {
+        var bx = 96 + i * (sw6 + 10), by = y + 154;
+        c.fillStyle = "#1c1c25"; rr(c, bx, by, sw6, 96, 16); c.fill();
+        c.textAlign = "center"; c.fillStyle = "#aaaab0"; c.font = "700 20px " + MONO; c.fillText(t[0], bx + sw6 / 2, by + 34);
+        c.fillStyle = "#fff"; c.font = "700 36px " + SF; c.fillText(pick(t[1], i >= 3), bx + sw6 / 2, by + 78); c.textAlign = "left";
       });
       // last 5 games
-      y = 756;
+      y = 770;
       c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText("LAST 5 GAMES", 96, y);
       var games = recentGames();
       if (!games.length) { c.fillStyle = "#777"; c.font = "500 28px " + SF; c.fillText("No games yet this season", 96, y + 50); }
@@ -408,7 +427,7 @@
         c.fillText((g.pts || "—") + " PTS  " + (g.reb || "—") + " REB  " + (g.ast || "—") + " AST", W - 104, ry + 37); c.textAlign = "left";
       });
       // career highs
-      y = 1088;
+      y = 1112;
       var highs = hi && hi.highs ? ["PTS", "REB", "AST", "3PM", "STL", "BLK"].map(function (l) { return hi.highs.filter(function (h) { return h.label === l && h.best; })[0]; }).filter(Boolean).slice(0, 4) : [];
       if (highs.length) {
         c.fillStyle = "#aaaab0"; c.font = "700 24px " + MONO; c.fillText("CAREER HIGHS", 96, y);
