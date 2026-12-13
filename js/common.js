@@ -302,7 +302,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   };
   function svg(k) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + "</svg>"; }
   function add() {
-    if (document.querySelector(".tabbar") || !document.querySelector("header.site")) return;
+    if (document.querySelector(".tabbar") || !document.querySelector("header.site") || document.documentElement.classList.contains("embed")) return;
     // The live site drops ".html" from addresses (/player, /profiles), so add it back before matching
     var path = location.pathname.split("/").pop() || "index.html", log = /view=log/.test(location.search);
     if (path.indexOf(".") === -1) path += ".html";
@@ -314,7 +314,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       '<a href="gamelogs.html" data-t="log">' + svg("log") + "<span>Game Logs</span></a>" +
       '<button type="button" data-t="alerts">' + svg("bell") + "<span>Alerts</span></button>" +
       '<button type="button" data-t="more">' + svg("more") + "<span>More</span></button>" +
-      '<div class="tabbar-more" hidden><a href="tonight.html">Tonight</a><a href="hsgames.html">HS Games</a><a href="milestones.html">Career Totals and Milestones</a></div>';
+      '<div class="tabbar-more" hidden><a href="hsgames.html">HS Games</a><a href="milestones.html">Career Totals and Milestones</a></div>';
     var cur = bar.querySelector('[data-t="' + here + '"]'); if (cur) cur.classList.add("on");
     document.body.appendChild(bar);
     var more = bar.querySelector(".tabbar-more");

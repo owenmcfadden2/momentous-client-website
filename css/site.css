@@ -1406,3 +1406,29 @@ a.lb-row:hover { background: #15151c; }
 .gl-card header .gl-so-pill { flex: none; white-space: nowrap; height: auto; width: auto; line-height: 1.6; font-size: .6rem; overflow: visible; }
 .gl-card.up, .gl-card.dnp { padding: 12px 16px; gap: 8px; }
 .gl-card.up .gl-card-opp b, .gl-card.dnp .gl-card-opp b { font-size: .98rem; }
+
+/* Tonight: button on the Gameboard opens it in a panel */
+.tn-open { display: inline-flex; align-items: center; gap: 7px; }
+.tn-open i { width: 7px; height: 7px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 3px rgba(229,72,77,.25); }
+.tn-sheet { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.65); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: flex; justify-content: center; align-items: stretch; padding: 24px; }
+.tn-sheet[hidden] { display: none; }
+.tn-sheet-panel { width: 100%; max-width: 560px; display: flex; flex-direction: column; background: #000; border: 1px solid var(--line-2); border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.7); }
+.tn-sheet-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--line-2); font: 700 .74rem var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.tn-close { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line-2); background: rgba(255,255,255,.06); color: #fff; font-size: 1rem; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.tn-close:hover { background: rgba(255,255,255,.14); }
+.tn-sheet iframe { flex: 1; width: 100%; border: 0; background: #000; }
+html.sheet-open, html.sheet-open body { overflow: hidden; }
+@media (max-width: 640px) {
+  .tn-sheet { padding: 0; padding-top: env(safe-area-inset-top); }
+  .tn-sheet-panel { max-width: none; border-radius: 0; border: 0; }
+}
+/* Inside the panel the Tonight page drops the site header, tab bar, footer and home-screen tip */
+html.embed header.site, html.embed .tabbar, html.embed #footer, html.embed .tn-tip, html.embed .ptr { display: none !important; }
+html.embed main { padding-top: 16px; }
+.controls .tn-open { display: inline-flex !important; align-items: center; gap: 8px; white-space: nowrap; }
+.controls .tn-open i { display: inline-block; flex: none; width: 7px !important; height: 7px !important; min-width: 0; padding: 0; margin: 0; border: 0; border-radius: 50%; background: #e5484d; }
+.tn-back { background: none; border: 0; color: var(--soft); font: 700 .74rem var(--mono); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; padding: 8px 4px; }
+.tn-back:hover { color: #fff; }
+.tn-sheet-act { display: inline-flex; align-items: center; gap: 8px; }
+.tn-share { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #fff; background: #fff; color: #000; font: 700 .74rem var(--mono); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.tn-share.busy { opacity: .5; }

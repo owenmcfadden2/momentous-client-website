@@ -909,3 +909,21 @@
     });
   })();
 })();
+
+// Tonight panel: the Tonight screen opens over the Gameboard and closes with the X, the backdrop or Esc
+(function () {
+  var open = document.getElementById("tonightOpen"), sheet = document.getElementById("tonightSheet");
+  if (!open || !sheet) return;
+  var frame = document.getElementById("tonightFrame");
+  function show() {
+    if (!frame.src) frame.src = "tonight.html?embed=1";
+    sheet.hidden = false; document.documentElement.classList.add("sheet-open");
+    setTimeout(function () { document.getElementById("tonightClose").focus(); }, 30);
+  }
+  function hide() { sheet.hidden = true; document.documentElement.classList.remove("sheet-open"); open.focus(); }
+  open.addEventListener("click", show);
+  document.getElementById("tonightClose").addEventListener("click", hide);
+  document.getElementById("tonightBack").addEventListener("click", hide);
+  sheet.addEventListener("click", function (e) { if (e.target === sheet) hide(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) hide(); });
+})();

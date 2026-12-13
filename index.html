@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Momentous">
   <meta name="application-name" content="Momentous">
-  <link rel="stylesheet" href="css/site.css?v=168">
+  <link rel="stylesheet" href="css/site.css?v=173">
 </head>
 <body>
   <header class="site">
@@ -34,20 +34,26 @@
     <div class="rail" id="games" aria-label="Game scores"></div>
     <div id="boxscore"></div>
     <div id="standouts"></div>
-    <div class="bar"><div><h2>Stat leaders</h2><div class="dateline"><span id="counts"></span></div></div><div class="controls"><button id="recap" class="btn" type="button" title="One picture of every client's line">Share recap</button><button id="pdf" class="btn" type="button">Download PDF</button></div></div>
+    <div class="bar"><div><h2>Stat leaders</h2><div class="dateline"><span id="counts"></span></div></div><div class="controls"><button id="tonightOpen" class="btn tn-open" type="button" aria-haspopup="dialog" title="Every client's night on one screen"><i></i>Summary</button><button id="pdf" class="btn" type="button">Download PDF</button></div></div>
     <div class="notice" id="notice" role="status"></div>
     <div class="table-scroll" id="leaderboard"></div>
   </main>
+  <div class="tn-sheet" id="tonightSheet" role="dialog" aria-modal="true" aria-label="Summary" hidden>
+    <div class="tn-sheet-panel">
+      <div class="tn-sheet-bar"><button type="button" class="tn-back" id="tonightBack">‹ Gameboard</button><span class="tn-sheet-act"><button type="button" class="tn-share" id="recap" title="Share a picture of every client's line"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Share</button><button type="button" class="tn-close" id="tonightClose" aria-label="Close">✕</button></span></div>
+      <iframe id="tonightFrame" title="Tonight" loading="lazy"></iframe>
+    </div>
+  </div>
   <div id="footer"></div>
-  <script src="data/players.js?v=168"></script>
-  <script src="data/manual-schedules.js?v=168"></script>
-  <script src="data/gameboard-archive.js?v=168"></script>
-  <script src="js/sheet.js?v=168"></script>
-  <script src="js/common.js?v=168"></script>
-  <script src="data/conferences.js?v=168"></script>
-  <script src="data/teams.js?v=168"></script>
-  <script src="data/history.js?v=168"></script>
-  <script src="js/espn.js?v=168"></script>
-  <script src="js/gameboard.js?v=168"></script>
+  <script src="data/players.js?v=173"></script>
+  <script src="data/manual-schedules.js?v=173"></script>
+  <script src="data/gameboard-archive.js?v=173"></script>
+  <script src="js/sheet.js?v=173"></script>
+  <script src="js/common.js?v=173"></script>
+  <script src="data/conferences.js?v=173"></script>
+  <script src="data/teams.js?v=173"></script>
+  <script src="data/history.js?v=173"></script>
+  <script src="js/espn.js?v=173"></script>
+  <script src="js/gameboard.js?v=173"></script>
 </body>
 </html>
