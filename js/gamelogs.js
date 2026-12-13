@@ -145,36 +145,29 @@
     var today = new Date().toISOString().slice(0, 10);
     var so = rows.filter(standout), html = "";
 
-    // Game log, one continuous list
-    var head = '<div class="row head"><span>DATE</span><span>OPPONENT</span><span>HEAD COACH</span>' + COLS.map(function (c) { return '<span class="stat">' + c[0] + "</span>"; }).join("") + '<span class="res">RESULT</span></div>';
-    var lastMonth = null, body = "";
+    // Game log: one card per game, grouped by month (standouts marked, upcoming games kept slim)
+    var lastMonth = null, body = "", count = 0;
+    var cell = function (v) { return v === "" || v == null ? "—" : v; };
     rows.forEach(function (r) {
-      if (soOnly && !(played(r) && standout(r) && !/^DNP/i.test(String(r[3])) && !/^DNP/i.test(String(r[4])))) return;
-      var on = played(r), s = on && standout(r), up = !on && isDate(r[0]) && r[0] >= today, o = opp(r[1]), mo = monthOf(r[0]);
-      if (o.event) { body += '<div class="row event"><span class="muted">' + esc(fmtDate(r[0])) + '</span><span class="ev">' + esc(o.name) + "</span></div>"; return; }
-      var dnp = /^DNP/i.test(String(r[3])) || /^DNP/i.test(String(r[4]));
-      body += '<div class="row' + (s && !dnp ? " strong" : "") + (up ? " upcoming" : "") + (dnp ? " dnp" : "") + '">' +
-        '<span class="date">' + esc(fmtDate(r[0])) + "</span>" +
-        '<span class="opp">' + logoImg(o, "ol", r[16]) + '<span class="on"><span class="nm">' + esc(o.name) + "</span>" +
-          '<small><span class="site">' + SITE_TAG[o.site] + "</span>" + (o.tag ? " · " + esc(o.tag) : "") + "</small></span>" + (o.conf ? '<span class="opp-conf">' + o.conf + "</span>" : "") + "</span>" +
-        '<span class="coach">' + esc(r[2] || "") + "</span>" +
-        (dnp ? '<span class="dnp-cell" data-l="" style="grid-column: span ' + COLS.length + '"><span class="dnp-tag">DNP</span><span class="dnp-why">Did not play</span></span>' :
-        COLS.map(function (c) { return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + '">' + (on ? esc(r[c[1]] === "" ? "—" : r[c[1]]) : "") + "</span>"; }).join("")) +
-        '<span class="res" data-l="RESULT">' + (on ? result(r) : up ? '<span class="muted">Upcoming</span>' : "") + "</span></div>";
+      var on = played(r), dnp = /^DNP/i.test(String(r[3])) || /^DNP/i.test(String(r[4]));
+      var s = on && !dnp && standout(r), up = !on && (isDate(r[0]) ? r[0] >= today : !!r[0]), o = opp(r[1]), mo = monthOf(r[0]);
+      if (soOnly && !s) return;
+      if (mo && mo !== lastMonth) { body += '<h3 class="gl-month">' + esc(mo) + "</h3>"; lastMonth = mo; }
+      if (o.event) { body += '<div class="gl-event"><span>' + esc(fmtDate(r[0])) + "</span>" + esc(o.name) + "</div>"; return; }
+      count++;
+      var headRight = on && !dnp ? result(r) : dnp ? '<span class="gl-tag dnp">DNP</span>' : up ? '<span class="gl-tag">Upcoming</span>' : "";
+      var card = '<article class="gl-card' + (s ? " so" : "") + (up ? " up" : "") + (dnp ? " dnp" : "") + '">' +
+        "<header><span>" + esc(fmtDate(r[0])) + (o.site ? " · " + SITE_TAG[o.site] : "") + (o.tag ? " · " + esc(o.tag) : "") + (s ? ' <span class="gl-so-pill">Standout</span>' : "") + "</span>" + headRight + "</header>" +
+        '<div class="gl-card-opp">' + logoImg(o, "ol big", r[16]) + "<div><b>" + esc(o.name) + "</b><small>HC " + esc(r[2] || "—") + (o.conf || "") + "</small></div></div>";
+      if (on && !dnp) {
+        card += '<div class="gl-card-line">' + [["PTS", 4], ["REB", 8], ["AST", 9]].map(function (k) { return "<div><b>" + esc(cell(r[k[1]])) + "</b><small>" + k[0] + "</small></div>"; }).join("") + "</div>" +
+          '<div class="gl-card-shoot">' + [["FG", 5], ["3PT", 6], ["FT", 7]].map(function (k) { return "<span><b>" + esc(cell(r[k[1]])) + "</b> " + k[0] + "</span>"; }).join("") + "</div>" +
+          '<div class="gl-card-more">' + [["MIN", 3], ["STL", 10], ["BLK", 11], ["TO", 12]].map(function (k) { return "<span><small>" + k[0] + "</small><b>" + esc(cell(r[k[1]])) + "</b></span>"; }).join("") + "</div>";
+      } else if (dnp) card += '<p class="gl-note">Did not play</p>';
+      body += card + "</article>";
     });
-    html += '<section class="section"><div class="bar"><h2>Game log</h2><span class="dateline gl-key"><button type="button" class="so-filter" id="soFilter" aria-pressed="' + soOnly + '" title="' + (soOnly ? "Show every game" : "Show only standout games") + '"><i class="key-strong"></i>Standout games' + (soOnly ? " only" : "") + "</button></span></div>" +
-      (soOnly && !body ? '<p class="empty">No standout games yet this season.</p>' : '<div class="table-scroll"><div class="rows gl stack">' + head + body + "</div></div>") + "</section>";
-
-    // Standout games, with the coach on the other bench
-    html += '<section class="section"><div class="bar"><h2>Standout games</h2><span class="dateline"><span>' + so.length + " this season</span></span></div>" + (so.length
-      ? '<div class="gl-cards">' + so.map(function (r) {
-          var o = opp(r[1]);
-          return '<article class="gl-card"><header><span>' + esc(fmtDate(r[0])) + (o.site ? " · " + SITE_TAG[o.site] : "") + "</span>" + result(r) + "</header>" +
-            '<div class="gl-card-opp">' + logoImg(o, "ol big", r[16]) + "<div><b>" + esc(o.name) + "</b><small>HC " + esc(r[2] || "—") + (o.conf || "") + "</small></div></div>" +
-            '<div class="gl-card-line">' + [["PTS", 4], ["REB", 8], ["AST", 9]].map(function (k) { return "<div><b>" + esc(r[k[1]]) + "</b><small>" + k[0] + "</small></div>"; }).join("") + "</div>" +
-            '<div class="gl-card-shoot">' + [["FG", 5], ["3PT", 6], ["FT", 7]].map(function (k) { return "<span><b>" + esc(r[k[1]] || "—") + "</b> " + k[0] + "</span>"; }).join("") + "</div></article>";
-        }).join("") + "</div>"
-      : '<p class="empty">No standout games yet this season.</p>') + "</section>";
+    html += '<section class="section"><div class="bar"><h2>Game log</h2><span class="dateline gl-key"><button type="button" class="so-filter" id="soFilter" aria-pressed="' + soOnly + '" title="' + (soOnly ? "Show every game" : "Show only standout games") + '"><i class="key-strong"></i>Standout games' + (soOnly ? " only" : "") + " · " + so.length + "</button></span></div>" +
+      (soOnly && !count ? '<p class="empty">No standout games yet this season.</p>' : '<div class="gl-cards gl-log">' + body + "</div>") + "</section>";
 
     return html;
   }

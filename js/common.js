@@ -303,7 +303,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   function svg(k) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + "</svg>"; }
   function add() {
     if (document.querySelector(".tabbar") || !document.querySelector("header.site")) return;
+    // The live site drops ".html" from addresses (/player, /profiles), so add it back before matching
     var path = location.pathname.split("/").pop() || "index.html", log = /view=log/.test(location.search);
+    if (path.indexOf(".") === -1) path += ".html";
     var here = log || path === "gamelogs.html" ? "log" : path === "index.html" || path === "" || path === "tonight.html" ? "board" : path === "profiles.html" || path === "player.html" ? "people" : path === "hsgames.html" || path === "milestones.html" ? "more" : "";
     var bar = document.createElement("nav"); bar.className = "tabbar"; bar.setAttribute("aria-label", "Tabs");
     bar.innerHTML =

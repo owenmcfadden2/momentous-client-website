@@ -75,7 +75,7 @@
 
   // Live games first, then upcoming, then finals; each group by tip time
   function isPre(g) { return g.teams.every(function (t) { return t.score === "—" || t.score === "" || t.score == null; }); }
-  function stage(g) { return g.status === "Final" ? 2 : isPre(g) ? 1 : 0; }
+  function stage(g) { return g.status === "Final" || g.status === "Ended" ? 2 : isPre(g) ? 1 : 0; }
   function tipAt(g) { var t = Date.parse(g.start || ""); return isNaN(t) ? Infinity : t; }
   function byStage(a, b) { return stage(a) - stage(b) || tipAt(a) - tipAt(b); }
   // Where to watch: the TV or streaming networks listed for the game ("ESPN2", "ESPN+", "Fox")
@@ -394,13 +394,16 @@
         if (!players.length) return;
         var sc = (m.score || "").split("-");
         var played = !!m.result;
+        // No result entered yet: treat the game as over about 2.5 hours after tip, or once the sheet has his line
+        var hasLine = !!(window.SHEET && window.SHEET.lines[school] && window.SHEET.lines[school][date]);
+        var ended = !played && (hasLine || (m.start && Date.now() > Date.parse(m.start) + 2.5 * 3600e3));
         var us = { name: school, score: played ? sc[0] : "—" }, them = { name: (m.oppRank ? "#" + m.oppRank + " " : "") + m.opp, score: played ? sc[1] : "—" };
         var id = "manual|" + school + "|" + date;
-        games.push({ id: id, start: m.start || "", status: played ? "Final" : etTime(m.start), teams: m.site === "home" ? [them, us] : [us, them], manual: school, boxLink: m.boxScore || m.liveStats || "" });
+        games.push({ id: id, start: m.start || "", status: played ? "Final" : ended ? "Ended" : etTime(m.start), teams: m.site === "home" ? [them, us] : [us, them], manual: school, boxLink: m.boxScore || m.liveStats || "" });
         players.forEach(function (p) {
           var sl = window.SHEET && window.SHEET.lines[school] && window.SHEET.lines[school][date];
           var st = sl ? [sl.MIN, sl.PTS, sl.FG, sl["3PT"], sl.FT, sl.REB, sl.AST, sl.STL, sl.BLK, sl.TO, null] : [];
-          lines.push({ p: p, game: id, status: sl ? "Final" : played ? "Final, stats not in our feed" : "Tips " + etTime(m.start), stats: st, opp: m.opp,
+          lines.push({ p: p, game: id, status: sl ? "Final" : played ? "Final, stats not in our feed" : ended ? "Game over, stats coming" : "Tips " + etTime(m.start), stats: st, opp: m.opp,
             logo: teamLogo(school), final: played ? finalText(sc[0], sc[1]) : null, site: SITE[m.site] || "",
             ext: sl ? null : { text: school + (info.division ? " (" + info.division + ")" : "") + " isn't covered by our live stats feed, so live stats don't show here.", link: m.liveStats || m.boxScore || "", label: m.liveStats ? "Live stats" : "Box score" } });
         });
