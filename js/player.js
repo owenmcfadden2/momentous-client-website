@@ -112,7 +112,7 @@
   }
 
   // ---- Full schedule for one season
-  var latestKey = null, openSeasons = null, logs = {}, logErr = {};
+  var latestKey = null, openSeasons = null, logs = {}, logErr = {}, EMPTY_KEY = null;
   var LH = !p.espnId && E.local ? E.local(p.id) : null; // saved game logs for schools ESPN doesn't carry (Jack Bachelor)
   function gameRows(key) {
     var out = [], isLatest = key === latestKey;
@@ -140,6 +140,7 @@
       });
     }
     var lg = logs[key];
+    if (!lg && key === EMPTY_KEY && sched) lg = { games: [] };
     if (!lg) return null;
     var byDay = {};
     lg.games.forEach(function (g) {
@@ -150,7 +151,7 @@
         var d = etDayOf(g.date);
         if (byDay[d]) { if (!byDay[d].logo) byDay[d].logo = g.oppLogo; return; }
         var done = g.completed || g.state === "post";
-        byDay[d] = { day: d, date: g.date, opp: g.opp, logo: g.oppLogo, pre: g.home || g.neutral ? "vs " : "@ ", upcoming: !done, live: g.state === "in" ? g.detail : "",
+        byDay[d] = { day: d, date: g.date, opp: g.opp, logo: g.oppLogo, pre: g.home || g.neutral ? "vs " : "@ ", upcoming: !done, live: g.state === "in" ? g.detail : "", result: g.result || "", score: g.score || "",
           dnp: done && Date.now() - new Date(g.date) > 6 * 3600e3, tv: g.tv }; // ESPN's log can lag a few hours after a game
       });
     }
@@ -335,7 +336,12 @@
   // as three columns, each with its related box score stats underneath
   function seasonPick(cur, k) { var v = E.pick(cur.stats, k); return v == null || v === "" || v === "—" ? "" : String(v); }
   function playTime(cur) {
-    var rows = [["GP", seasonPick(cur, ["GP"])], ["GS", seasonPick(cur, ["GS"])], ["MIN", seasonPick(cur, ["MIN"])]].filter(function (x) { return x[1]; });
+    // Games played out of the team's games so far (3/10), when this is the current season
+    var gp = seasonPick(cur, ["GP"]), now = new Date(), cy = now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
+    var curLabel = (cy - 1) + "-" + String(cy).slice(2), isCur = !cur.season || cur.season === curLabel;
+    var teamGames = isCur && sched && sched.length ? sched.filter(function (g) { return (g.completed || g.state === "post") && !g.event; }).length : 0;
+    if (gp && teamGames && teamGames >= Number(gp)) gp = gp + "/" + teamGames;
+    var rows = [["GP", gp], ["GS", seasonPick(cur, ["GS"])], ["MIN", seasonPick(cur, ["MIN"])]].filter(function (x) { return x[1]; });
     return rows.length ? '<div class="pa-time"><small>Playing time</small>' + rows.map(function (x) { return "<p><b>" + T.esc(x[1]) + "</b><span>" + x[0] + "</span></p>"; }).join("") + "</div>" : "";
   }
   function seasonCols(cur, sa) {
@@ -348,7 +354,7 @@
     var pt = playTime(cur);
     return '<div class="gl-tiles p-nums pa-cols' + (pt ? " has-time" : "") + '">' + pt + cols.map(function (c) {
       var sub = c[2].map(function (x) { var v = seasonPick(cur, x[1]); if (sa && x[2] === "0.0%") v = ""; return v ? "<div><small>" + x[0] + "</small><b>" + T.esc(v) + "</b>" + (x[2] ? "<em>" + T.esc(x[2]) + "</em>" : "") + "</div>" : ""; }).join("");
-      return '<div class="pa-col"><small>' + c[0] + "</small><b>" + T.esc(E.pick(cur.stats, c[1])) + "</b>" + (sub ? '<div class="pa-sub">' + sub + "</div>" : "") + "</div>";
+      return '<div class="pa-col' + (c[0] === "PTS" ? " pa-shoot" : "") + '"><small>' + c[0] + "</small><b>" + T.esc(E.pick(cur.stats, c[1])) + "</b>" + (sub ? '<div class="pa-sub">' + sub + "</div>" : "") + "</div>";
     }).join("") + "</div>";
   }
   function shareBtn() { return '<button type="button" class="follow-bell share-profile" id="shareProfile" title="Share a picture of this profile">' + SHARE_SVG + "<span>Share</span></button>"; }
@@ -519,6 +525,17 @@
     // Seasons: one row per season; click to open that season's full schedule
     var seasons = [];
     if (stats && stats.rows.length) seasons = stats.rows.map(function (r) { return { key: String(r.year || r.season), season: r.season, row: r, team: E.teamOf(r, teamIdx, p.school) }; }).reverse();
+    // A client who hasn't played yet this season still gets this season's row: his team's games, each marked DNP
+    if (seasons.length && p.espnId && p.level !== "High School") {
+      var now = new Date(), curYear = now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
+      if (Number(seasons[0].key) < curYear) {
+        var blank = { GP: "0" }; HIST.forEach(function (h) { if (h[0] !== "GP") blank[h[1][0]] = "—"; });
+        var tmc = T.teamOf(p);
+        seasons.unshift({ key: String(curYear), season: (curYear - 1) + "-" + String(curYear).slice(2), row: { stats: blank }, team: { name: p.school || "", logo: tmc.logo || "" }, empty: true });
+        EMPTY_KEY = String(curYear);
+        if (latestKey !== EMPTY_KEY) latestKey = EMPTY_KEY;
+      }
+    }
     else if (!p.espnId) {
       var sa2 = T.sheetAvg(p), tm2 = T.teamOf(p);
       seasons = [{ key: "cur", season: "2026-27", row: { stats: sa2 ? sa2.stats : {} }, team: { name: p.school || "", logo: tm2.logo || p.teamLogo || "" } }];
