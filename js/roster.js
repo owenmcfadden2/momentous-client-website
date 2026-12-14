@@ -6,17 +6,9 @@
   });
   var state = { q: "", pos: "", conf: "", year: "", sort: "school", dir: 1 };
   var latest = {}; // player id -> latest season stats
-  var COLS = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["STL", ["STL"]], ["BLK", ["BLK"]], ["FG%", ["FG%"]], ["3P%", ["3P%"]]];
+  var COLS = [["MIN", ["MIN"]], ["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["STL", ["STL"]], ["BLK", ["BLK"]], ["FG%", ["FG%"]], ["3P%", ["3P%"]]];
 
   document.getElementById("search").addEventListener("input", function (e) { state.q = e.target.value.trim().toLowerCase(); render(); });
-  ["fPos", "fConf", "fYear"].forEach(function (id) {
-    document.getElementById(id).addEventListener("change", function (e) { state[{ fPos: "pos", fConf: "conf", fYear: "year" }[id]] = e.target.value; render(); });
-  });
-  document.getElementById("fReset").addEventListener("click", function () {
-    state.q = state.pos = state.conf = state.year = ""; state.sort = "school"; state.dir = 1;
-    ["search", "fPos", "fConf", "fYear"].forEach(function (id) { document.getElementById(id).value = ""; });
-    render();
-  });
   document.getElementById("list").addEventListener("click", function (e) {
     var h = e.target.closest("[data-sort]"); if (h) setSort(h.getAttribute("data-sort"));
   });
@@ -33,13 +25,6 @@
     var col = COLS.filter(function (c) { return c[0] === key; })[0];
     return parseFloat(E.pick(s.stats, col[1]));
   }
-  function fillMenus() {
-    var confs = {}; all.forEach(function (p) { var c = confOf(p); if (c) confs[c] = 1; });
-    var el = document.getElementById("fConf"), cur = el.value;
-    el.innerHTML = '<option value="">All conferences</option>' + Object.keys(confs).sort().map(function (c) { return "<option>" + T.esc(c) + "</option>"; }).join("");
-    el.value = cur;
-  }
-
   var bios = {};   // player id -> { position, height }
   var teamIdx = null, CONF = window.CONFERENCES || { list: {}, schools: {} };
   E.teamIndex().then(function (m) { teamIdx = m; render(); }, function () {});
@@ -68,7 +53,7 @@
     var cl = hs && p.committed ? teamLogo(p.committed) : "";
     var tl = p.teamLogo || teamLogo(p.school), c = CONF.list[(CONF.schools || {})[p.school]] || null;
     var cells = COLS.map(function (c, i) {
-      return '<span class="stat' + (i ? "" : " pts") + '">' + T.esc(s ? E.pick(s.stats, c[1]) : "—") + "</span>";
+      return '<span class="stat' + (c[0] === "PTS" ? " pts" : "") + '">' + T.esc(s ? E.pick(s.stats, c[1]) : "—") + "</span>";
     }).join("");
     return '<a class="row" href="player.html?id=' + encodeURIComponent(p.id) + '">' + T.portrait(p.photo, p.name) +
       '<span class="name">' + T.esc(p.name) + (p.status ? ' <em class="status">' + T.esc(p.status) + "</em>" : "") +
@@ -109,7 +94,8 @@
     var college = list.filter(function (p) { return !isHs(p); }), hsList = list.filter(isHs);
     // Phones hide the header row, so the sort options show as chips (tap again to flip)
     var chips = [["name", "Name"], ["school", "School"]].concat(COLS.map(function (c) { return [c[0], c[0]]; }));
-    var html = '<div class="sort-chips" role="group" aria-label="Sort by"><small>Sort</small>' + chips.map(function (c) {
+    var html = (state.conf ? '<p class="roster-scope">Showing ' + T.esc(state.conf) + ' clients · <a href="profiles.html">Show all</a></p>' : "") +
+      '<div class="sort-chips" role="group" aria-label="Sort by"><small>Sort</small>' + chips.map(function (c) {
       return '<button type="button" class="chip' + (state.sort === c[0] ? " on" : "") + '" data-sort="' + c[0] + '">' + c[1] + (state.sort === c[0] ? (state.dir > 0 ? " ↑" : " ↓") : "") + "</button>";
     }).join("") + "</div>";
     if (college.length) html += '<div class="rows roster stack">' + head(false) + college.map(row).join("") + "</div>";
@@ -117,10 +103,9 @@
     document.getElementById("list").innerHTML = college.length || hsList.length ? html : '<p class="empty">No players match these filters.</p>';
   }
 
-  fillMenus();
   // Breadcrumb links open the list filtered to one conference (?conf=Big East)
   var qc = new URLSearchParams(location.search).get("conf");
-  if (qc) { state.conf = qc; document.getElementById("fConf").value = qc; }
+  if (qc) state.conf = qc;
   render(); T.footer();
 
   var notice = document.getElementById("notice");

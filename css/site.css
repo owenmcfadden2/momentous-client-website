@@ -1484,3 +1484,15 @@ html.embed main { padding-top: 16px; }
   .p-nums .pa-time span { font-size: .78rem; color: #d6d6dc; font-weight: 800; }
 }
 @media (max-width: 640px) { .p-nums .pa-time b { font-size: 1.6rem; } }
+/* Client list: MIN column, pinned sort */
+.roster .row { grid-template-columns: 72px minmax(0, 2fr) minmax(0, 1.8fr) minmax(0, 1.3fr) repeat(8, minmax(0, .55fr)); }
+.rows.roster { min-width: 1060px; }
+.roster-scope { margin: 0 0 12px; color: var(--soft); font-size: .9rem; }
+.roster-scope a { color: #fff; font-weight: 700; }
+@media (max-width: 760px) {
+  .sort-chips { position: sticky; top: var(--hdr, 60px); z-index: 6; background: #000; margin: 0; padding: 10px 0; box-shadow: 0 1px 0 var(--line-2); }
+}
+@media (max-width: 640px) { .p-name { justify-content: center; text-align: center; } .p-name h1 { width: 100%; text-align: center; letter-spacing: .1em; } }
+@media (min-width: 1100px) { .roster .row.head { z-index: 30; background: #0b0b0f; } }
+.roster .conf { overflow: hidden; }
+.roster .conf > span, .roster .conf .cm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -112,7 +112,7 @@ const n = (v) => { const x = parseFloat(v); return isNaN(x) ? 0 : x; };
 function standout(s) {
   if (!s || s.PTS === "" || s.PTS == null || isNaN(parseFloat(s.PTS))) return false;
   const fg = pair(s.FG), ft = pair(s.FT);
-  return n(s.PTS) + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + 0.35 * n(s.REB) + n(s.STL) + 0.7 * n(s.AST) + 0.7 * n(s.BLK) - n(s.TO) >= 10;
+  return n(s.PTS) + 0.8 * n(s.REB) + n(s.AST) + 1.5 * n(s.STL) + 1.5 * n(s.BLK) - 0.3 * (fg[1] - fg[0]) - 0.15 * (ft[1] - ft[0]) - 0.4 * n(s.TO) >= 18;
 }
 
 // ---------- collect the day

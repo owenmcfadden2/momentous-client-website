@@ -10,7 +10,7 @@
     .sort(function (a, b) { return a.name.localeCompare(b.name); });
   var roster = (window.PORTAL && window.PORTAL.players) || [];
   var norm = function (s) { return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
-  var STANDOUT = 10; // same line as the Gameboard
+  var STANDOUT = 18; // same line as the Gameboard
   var COLS = [["MIN", 3], ["PTS", 4], ["FG", 5], ["3PT", 6], ["FT", 7], ["REB", 8], ["AST", 9], ["STL", 10], ["BLK", 11], ["TO", 12]];
   var espnRows = {}; // slug -> { 'YYYY-MM-DD': row overrides }
 
@@ -31,7 +31,7 @@
   function score(r) {
     if (!played(r)) return -99;
     var fg = pair(r[5]) || [0, 0], ft = pair(r[7]) || [0, 0];
-    return n(r[4]) + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + 0.35 * n(r[8]) + n(r[10]) + 0.7 * n(r[9]) + 0.7 * n(r[11]) - n(r[12]);
+    return n(r[4]) + 0.8 * n(r[8]) + n(r[9]) + 1.5 * n(r[10]) + 1.5 * n(r[11]) - 0.3 * (fg[1] - fg[0]) - 0.15 * (ft[1] - ft[0]) - 0.4 * n(r[12]);
   }
   function standout(r) { return r[15] === 1 || score(r) >= STANDOUT; }
   function isDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }

@@ -36,7 +36,7 @@
   }
 
   // Standout rule, the same one Client Game Logs and the Gameboard use, plus games Owen flagged on the workbook
-  var STANDOUT = 10;
+  var STANDOUT = 18;
   var flagged = {};
   ((window.GAME_LOGS && window.GAME_LOGS.players) || []).forEach(function (l) {
     var nm = function (v) { return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, ""); };
@@ -49,7 +49,7 @@
     var n = function (k) { var v = parseFloat(st[k]); return isNaN(v) ? 0 : v; };
     if (!["PTS", "REB", "AST", "MIN"].some(function (k) { return st[k] != null && st[k] !== "" && st[k] !== "—"; })) return false;
     var fg = pairOf(st.FG), ft = pairOf(st.FT);
-    return n("PTS") + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + 0.35 * n("REB") + n("STL") + 0.7 * n("AST") + 0.7 * n("BLK") - n("TO") >= STANDOUT;
+    return n("PTS") + 0.8 * n("REB") + n("AST") + 1.5 * n("STL") + 1.5 * n("BLK") - 0.3 * (fg[1] - fg[0]) - 0.15 * (ft[1] - ft[0]) - 0.4 * n("TO") >= STANDOUT;
   }
   var soTag = '<span class="pill so">Standout</span>';
   var soKey = '<span class="dateline gl-key"><span><i class="key-strong"></i>Standout game</span></span>';

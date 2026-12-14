@@ -37,7 +37,7 @@
   function standout(g) {
     if (!g.played || g.dnp) return false;
     var s = g.stats, fg = pair(s.FG), ft = pair(s.FT);
-    return num(s.PTS) + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + 0.35 * num(s.REB) + num(s.STL) + 0.7 * num(s.AST) + 0.7 * num(s.BLK) - num(s.TO) >= 10;
+    return num(s.PTS) + 0.8 * num(s.REB) + num(s.AST) + 1.5 * num(s.STL) + 1.5 * num(s.BLK) - 0.3 * (fg[1] - fg[0]) - 0.15 * (ft[1] - ft[0]) - 0.4 * num(s.TO) >= 18;
   }
   var soOnly = false;
   function result(g) {

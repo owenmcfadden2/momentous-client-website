@@ -128,7 +128,7 @@ const n0 = (v) => { const x = parseFloat(v); return isNaN(x) ? 0 : x; };
 function isStandout(s) { // same rule as the site and the nightly email
   if (!s || s.PTS === "" || s.PTS == null || isNaN(parseFloat(s.PTS))) return false;
   const fg = pair(s.FG), ft = pair(s.FT);
-  return n0(s.PTS) + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + 0.35 * n0(s.REB) + n0(s.STL) + 0.7 * n0(s.AST) + 0.7 * n0(s.BLK) - n0(s.TO) >= 10;
+  return n0(s.PTS) + 0.8 * n0(s.REB) + n0(s.AST) + 1.5 * n0(s.STL) + 1.5 * n0(s.BLK) - 0.3 * (fg[1] - fg[0]) - 0.15 * (ft[1] - ft[0]) - 0.4 * n0(s.TO) >= 18;
 }
 
 // ---------- 2. Milestones, live: career before this game + this game's box score so far

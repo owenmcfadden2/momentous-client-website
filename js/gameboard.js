@@ -475,15 +475,15 @@
   }
 
   // ---- Standouts and career highs
-  // A line counts as a standout when this all-around score reaches STANDOUT_SCORE.
-  var STANDOUT_SCORE = 10;
+  // A line counts as a standout when this score reaches STANDOUT_SCORE.
+  // The statline counts most (PTS, REB, AST, STL, BLK); misses and turnovers only shave a little off.
+  var STANDOUT_SCORE = 18;
   function pair(v) { var m = String(v == null ? "" : v).match(/^(\d+)-(\d+)$/); return m ? [Number(m[1]), Number(m[2])] : [0, 0]; }
   function score(x) {
     if (points(x) < 0) return -99;
     var s = x.stats, n = function (i) { var v = parseFloat(s[i]); return isNaN(v) ? 0 : v; };
     var fg = pair(s[2]), ft = pair(s[4]);
-    var reb = (s[11] != null && s[11] !== "—" && s[12] != null && s[12] !== "—") ? 0.7 * n(11) + 0.3 * n(12) : 0.35 * n(5);
-    return n(1) + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + reb + n(7) + 0.7 * n(6) + 0.7 * n(8) - 0.4 * n(10) - n(9);
+    return n(1) + 0.8 * n(5) + n(6) + 1.5 * n(7) + 1.5 * n(8) - 0.3 * (fg[1] - fg[0]) - 0.15 * (ft[1] - ft[0]) - 0.4 * n(9);
   }
   function standout(x) { return score(x) >= STANDOUT_SCORE; }
   var CH_KEYS = [["PTS", 1], ["REB", 5], ["AST", 6], ["FG", 2, true], ["3PM", 3, true], ["FT", 4, true], ["STL", 7], ["BLK", 8]];
