@@ -51,12 +51,12 @@
     var fg = pairOf(st.FG), ft = pairOf(st.FT);
     return n("PTS") + 0.8 * n("REB") + n("AST") + 1.5 * n("STL") + 1.5 * n("BLK") - 0.3 * (fg[1] - fg[0]) - 0.15 * (ft[1] - ft[0]) - 0.4 * n("TO") >= STANDOUT;
   }
-  // Gold trim for a top-tier night: the classic box-score efficiency formula at 15 or better
+  // Gold trim for a top-tier night: the classic box-score efficiency formula at 17.5 or better
   function isElite(st, day) {
     if (!st || !isStandout(st, day)) return false;
     var n = function (k) { var v = parseFloat(st[k]); return isNaN(v) ? 0 : v; }, fg = pairOf(st.FG), ft = pairOf(st.FT);
     var reb = st.OREB != null && st.DREB != null && st.OREB !== "" ? 0.7 * n("OREB") + 0.3 * n("DREB") : 0.42 * n("REB");
-    return n("PTS") + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + reb + n("STL") + 0.7 * n("AST") + 0.7 * n("BLK") - 0.4 * n("PF") - n("TO") >= 15;
+    return n("PTS") + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + reb + n("STL") + 0.7 * n("AST") + 0.7 * n("BLK") - 0.4 * n("PF") - n("TO") >= 17.5;
   }
   var soTag = '<span class="pill so">Standout</span>';
   var soKey = '<span class="dateline gl-key"><span><i class="key-strong"></i>Standout game</span></span>';

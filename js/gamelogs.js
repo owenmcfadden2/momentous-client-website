@@ -34,11 +34,11 @@
     return n(r[4]) + 0.8 * n(r[8]) + n(r[9]) + 1.5 * n(r[10]) + 1.5 * n(r[11]) - 0.3 * (fg[1] - fg[0]) - 0.15 * (ft[1] - ft[0]) - 0.4 * n(r[12]);
   }
   function standout(r) { return r[15] === 1 || score(r) >= STANDOUT; }
-  // Gold trim for a top-tier night: the classic box-score efficiency formula at 15 or better
+  // Gold trim for a top-tier night: the classic box-score efficiency formula at 17.5 or better
   function elite(r) {
     if (!played(r) || !standout(r)) return false;
     var fg = pair(r[5]) || [0, 0], ft = pair(r[7]) || [0, 0];
-    return n(r[4]) + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + 0.42 * n(r[8]) + n(r[10]) + 0.7 * n(r[9]) + 0.7 * n(r[11]) - 0.4 * n(r[18]) - n(r[12]) >= 15;
+    return n(r[4]) + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + 0.42 * n(r[8]) + n(r[10]) + 0.7 * n(r[9]) + 0.7 * n(r[11]) - 0.4 * n(r[18]) - n(r[12]) >= 17.5;
   }
   function isDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }
   function fmtDate(d) {

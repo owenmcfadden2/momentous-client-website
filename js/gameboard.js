@@ -486,8 +486,8 @@
     return n(1) + 0.8 * n(5) + n(6) + 1.5 * n(7) + 1.5 * n(8) - 0.3 * (fg[1] - fg[0]) - 0.15 * (ft[1] - ft[0]) - 0.4 * n(9);
   }
   function standout(x) { return score(x) >= STANDOUT_SCORE; }
-  // A top-tier night gets a gold trim: the classic box-score efficiency formula at 15 or better
-  var ELITE = 15;
+  // A top-tier night gets a gold trim: the classic box-score efficiency formula at 17.5 or better
+  var ELITE = 17.5;
   function elite(x) {
     if (points(x) < 0 || !standout(x)) return false;
     var s = x.stats, n = function (i) { var v = parseFloat(s[i]); return isNaN(v) ? 0 : v; }, fg = pair(s[2]), ft = pair(s[4]);
