@@ -555,7 +555,7 @@
         var face = T.portrait(x.p.face, x.p.name, "md"), nm = esc(x.p.name);
         var oi = oppInfo(oppName(x)), lg = function (src, t) { return src ? '<img src="' + esc(src) + '" alt="" title="' + esc(t) + '" onerror="this.style.visibility=\'hidden\'">' : '<span class="so-ml">' + esc(String(t || "").slice(0, 3).toUpperCase()) + "</span>"; };
         var match = '<div class="so-match">' + lg(x.logo, x.p.team) + '<span class="so-at">' + (x.site === "A" ? "at" : "vs") + "</span>" + lg(oi && oi.logo, oppName(x)) + "</div>";
-        return '<div class="tile standout">' + match + '<div class="so-head">' + (prof ? '<a class="so-face" href="' + prof + '" title="Open client profile">' + face + "</a>" : face) +
+        return '<div class="tile standout' + (elite(x) ? " elite" : "") + '">' + match + '<div class="so-head">' + (prof ? '<a class="so-face" href="' + prof + '" title="Open client profile">' + face + "</a>" : face) +
           '<div class="so-id">' + (prof ? '<a class="so-name" href="' + prof + '" title="Open client profile">' + nm + "</a>" : '<span class="so-name">' + nm + "</span>") +
           '<span class="so-sub">' + (x.site === "A" ? "at " : "vs ") + esc(oppName(x)) + res + "</span></div></div>" +
           '<div class="so-bigs">' + big + "</div>" +
