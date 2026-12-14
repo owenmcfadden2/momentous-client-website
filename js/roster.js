@@ -4,7 +4,7 @@
   var all = T.players().slice().sort(function (a, b) {
     return (a.school || "~").localeCompare(b.school || "~") || a.name.localeCompare(b.name);
   });
-  var state = { q: "", pos: "", conf: "", year: "", sort: "school", dir: 1 };
+  var state = { q: "", pos: "", conf: "", year: "", sort: "name", dir: 1 };
   var latest = {}; // player id -> latest season stats
   var COLS = [["MIN", ["MIN"]], ["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["STL", ["STL"]], ["BLK", ["BLK"]], ["FG%", ["FG%"]], ["3P%", ["3P%"]]];
 

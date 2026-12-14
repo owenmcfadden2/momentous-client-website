@@ -286,6 +286,57 @@
     var m = stats && stats.rows.filter(function (x) { return x.season === r.season && (!r.year || String(x.year) === String(r.year)); })[0];
     return m ? parseFloat(m.stats.GP) : NaN;
   }
+  // ---- Live milestones, the same way the Milestones page does it: ESPN's career totals only update the
+  // day after a game, so career = (career - this season) + this season's game log + tonight's line
+  // when that game isn't in the log yet. A game is only ever counted once (by game id).
+  var tonightLine = null, liveMsTimer = null;
+  function liveCareer(career) {
+    var out = { career: career, season: null, tonight: null };
+    if (!tot || !latestLog || !window.MS) return out;
+    var curRows = tot.rows.filter(function (r) { return r.season === SEASON_LABEL; });
+    var logCur = latestLog.seasons && latestLog.seasons[0] && String(latestLog.seasons[0].value) === String(SEASON_END);
+    var add = function (a, b, sign) { var o = {}; Object.keys(a).forEach(function (k) { var x = a[k], y = b ? b[k] : 0; o[k] = isNaN(x) ? x : x + (isNaN(y) ? 0 : y) * (sign || 1); }); return o; };
+    var c = career;
+    if (logCur) {
+      var season = {}; Object.keys(career).forEach(function (k) { season[k] = 0; });
+      latestLog.games.forEach(function (g) { var st = E.tracked(g.stats); Object.keys(season).forEach(function (k) { if (!isNaN(st[k])) season[k] += st[k]; }); });
+      curRows.forEach(function (r) { c = add(c, E.tracked(r.stats), -1); });
+      c = add(c, season); out.season = season;
+    }
+    var ids = {}; latestLog.games.forEach(function (g) { ids[String(g.id)] = 1; });
+    if (tonightLine && !ids[tonightLine.id]) {
+      c = add(c, tonightLine.stats); if (out.season) out.season = add(out.season, tonightLine.stats);
+      out.tonight = tonightLine;
+    }
+    out.career = c;
+    return out;
+  }
+  // Today's game (live or just final): his line from the box score, every minute while it's live
+  function loadTonightLine() {
+    clearTimeout(liveMsTimer);
+    if (!p.espnId || !sched) return;
+    var now = Date.now(), g = sched.filter(function (x) {
+      return x.id && (x.state === "in" || (x.state === "post" && now - new Date(x.date).getTime() < 18 * 36e5));
+    }).pop();
+    if (!g) { liveMsTimer = setTimeout(loadTonightLine, 10 * 60000); return; }
+    fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event=" + g.id).then(function (r) { return r.json(); }).then(function (sum) {
+      var line = null;
+      ((sum.boxscore || {}).players || []).forEach(function (tb) {
+        (tb.statistics || []).forEach(function (grp) {
+          (grp.athletes || []).forEach(function (a) {
+            if (String(a.athlete && a.athlete.id) !== String(p.espnId) || !a.stats || !a.stats.length) return;
+            var raw = {}; (grp.labels || []).forEach(function (l, i) { raw[l] = a.stats[i]; });
+            line = { id: String(g.id), live: g.state === "in", stats: E.tracked(raw) };
+          });
+        });
+      });
+      var st = ((sum.header || {}).competitions || [{}])[0].status || {};
+      if (line && st.type) line.live = st.type.state === "in";
+      tonightLine = line; render();
+      liveMsTimer = setTimeout(loadTonightLine, line && line.live || g.state === "in" ? 60000 : 10 * 60000);
+    }, function () { liveMsTimer = setTimeout(loadTonightLine, 120000); });
+  }
+
   function careerBlock() {
     if (!p.espnId && !LH) return '<p class="empty">Career totals and milestones aren\'t available for this client yet.</p>';
     var out = "", career = tot && tot.rows.length ? E.careerTotals(tot) : null;
@@ -293,10 +344,12 @@
     out += '<h3 class="cm-h">Milestones</h3>';
     if (career && window.MS) {
       var lastRow = tot.rows[tot.rows.length - 1];
-      var ms = window.MS.analyze(career, lastRow ? E.tracked(lastRow.stats) : null);
+      var lc = liveCareer(career), ms = window.MS.analyze(lc.career, lc.season || (lastRow ? E.tracked(lastRow.stats) : null));
+      career = lc.career;
       out += '<div class="ms-grid">' + ms.map(function (m) {
         var next = m.next ? '<span class="ms-badge' + (isMajorMs(m.stat, m.next) ? " major" : "") + '">' + (isMajorMs(m.stat, m.next) ? "<i>★</i>" : "") + nf(m.next) + " " + T.esc(m.stat) + "</span>" : '<span class="muted">All reached</span>';
-        var prog = m.next ? '<span class="ms-prog"><span class="ms-nums"><b>' + nf(m.total) + "</b> / " + nf(m.next) + '</span><span class="ms-bar"><i style="width:' + Math.max(2, Math.min(100, 100 * m.total / m.next)).toFixed(1) + '%"></i></span><small>' + nf(m.remaining) + " to go</small></span>"
+        var prog = m.next ? '<span class="ms-prog"><span class="ms-nums"><b>' + nf(m.total) + "</b> / " + nf(m.next) +
+          (lc.tonight ? ' <span class="ms-live"><i></i>+' + nf(lc.tonight.stats[m.stat] || 0) + (lc.tonight.live ? " live" : " tonight") + "</span>" : "") + '</span><span class="ms-bar"><i style="width:' + Math.max(2, Math.min(100, 100 * m.total / m.next)).toFixed(1) + '%"></i></span><small>' + nf(m.remaining) + " to go</small></span>"
           : '<span class="ms-nums"><b>' + nf(m.total) + "</b></span>";
         return '<div class="ms-cell' + (m.next && isMajorMs(m.stat, m.next) ? " major" : "") + '"><div class="ms-cell-h"><span class="ms-stat">' + T.esc(m.stat) + "</span>" + next + "</div>" + prog + "</div>";
       }).join("") + '</div>';
@@ -656,7 +709,7 @@
       : (p.espnId ? E.bio(p.espnId).then(function (b) { if (b.teamId) return b.teamId; throw 0; }) : Promise.reject(0))
         .catch(function () { return E.teamIdFor(p.school); });
     start.then(function (tid) { E.teamRecord(tid).then(function (r) { teamRec = r; render(); }, function () {}); return tid; })
-      .then(E.schedule).then(function (s) { sched = s; render(); }, function () {
+      .then(E.schedule).then(function (s) { sched = s; render(); loadTonightLine(); }, function () {
       schedMsg = p.espnId ? "The schedule is unavailable right now." : "This school's schedule isn't available yet.";
       render();
     });

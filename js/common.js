@@ -26,8 +26,8 @@
     var c = (window.PORTAL && window.PORTAL.contact) || {};
     var el = document.getElementById("footer");
     if (!el) return;
-    el.outerHTML = '<footer class="site"><img src="assets/logo.png" alt="Momentous Sports Partners">' +
-      "<span></span></footer>";
+    // No footer: the logo already sits in the header
+    el.remove();
   };
 
   // Conference label and logo for a player ("HS Players" for high school clients)
