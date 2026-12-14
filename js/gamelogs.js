@@ -34,6 +34,12 @@
     return n(r[4]) + 0.8 * n(r[8]) + n(r[9]) + 1.5 * n(r[10]) + 1.5 * n(r[11]) - 0.3 * (fg[1] - fg[0]) - 0.15 * (ft[1] - ft[0]) - 0.4 * n(r[12]);
   }
   function standout(r) { return r[15] === 1 || score(r) >= STANDOUT; }
+  // Gold trim for a top-tier night: the classic box-score efficiency formula at 15 or better
+  function elite(r) {
+    if (!played(r) || !standout(r)) return false;
+    var fg = pair(r[5]) || [0, 0], ft = pair(r[7]) || [0, 0];
+    return n(r[4]) + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + 0.42 * n(r[8]) + n(r[10]) + 0.7 * n(r[9]) + 0.7 * n(r[11]) - 0.4 * n(r[18]) - n(r[12]) >= 15;
+  }
   function isDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }
   function fmtDate(d) {
     if (!isDate(d)) return String(d || "").replace(/\n/g, " ");
@@ -159,7 +165,7 @@
       if (o.event) { body += '<div class="gl-event"><span>' + esc(fmtDate(r[0])) + "</span>" + esc(o.name) + "</div>"; return; }
       count++;
       var headRight = on && !dnp ? result(r) : dnp ? '<span class="gl-tag dnp">DNP</span>' : up ? '<span class="gl-tag">Upcoming</span>' : "";
-      var card = '<article class="gl-card' + (s ? " so" : "") + (up ? " up" : "") + (dnp ? " dnp" : "") + '">' +
+      var card = '<article class="gl-card' + (s ? " so" : "") + (s && elite(r) ? " elite" : "") + (up ? " up" : "") + (dnp ? " dnp" : "") + '">' +
         "<header><span>" + esc(fmtDate(r[0])) + (o.site ? " · " + SITE_TAG[o.site] : "") + (o.tag ? " · " + esc(o.tag) : "") + (s ? ' <span class="gl-so-pill">Standout</span>' : "") + "</span>" + headRight + "</header>" +
         '<div class="gl-card-opp">' + logoImg(o, "ol big", r[16]) + "<div><b>" + esc(o.name) + "</b><small>HC " + esc(r[2] || "—") + (o.conf || "") + "</small></div></div>";
       if (on && !dnp) {

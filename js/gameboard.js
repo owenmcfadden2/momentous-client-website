@@ -240,7 +240,7 @@
       var key = x.p.slug + "@" + x.game, open = !!expanded[key];
       var flags = careerFlags(x), byCol = {}; flags.forEach(function (f) { byCol[f.col] = f; });
       var strong = standout(x), tc = teamColor(x), pf = Number(x.stats && x.stats[10]), fouls = x.live && pf >= 4 ? (pf >= 5 ? "Fouled out" : "4 fouls") : "";
-      return '<div class="row play-row' + (open ? " open" : "") + (strong ? " strong" : "") + (tc ? " tc" : "") + (fouls ? " foul-trouble" : "") + (x.onCourt ? " on-court" : "") + '"' + (tc ? ' style="--tc:#' + esc(tc) + '"' : "") + ' role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' +
+      return '<div class="row play-row' + (open ? " open" : "") + (strong ? " strong" : "") + (strong && elite(x) ? " elite" : "") + (tc ? " tc" : "") + (fouls ? " foul-trouble" : "") + (x.onCourt ? " on-court" : "") + '"' + (tc ? ' style="--tc:#' + esc(tc) + '"' : "") + ' role="button" tabindex="0" aria-expanded="' + open + '" data-line="' + esc(key) + '">' +
         T.portrait(x.p.face, x.p.name) +
         '<span class="name"><span class="nm">' + (x.p.hidden ? esc(x.p.name) : '<a href="player.html?id=' + encodeURIComponent(x.p.slug) + '">' + esc(x.p.name) + "</a>") + (isStarter(x) ? '<span class="starter-tag" title="Starter">S</span>' : "") + "</span>" +
         "<small>" + (x.logo ? '<img class="tl" src="' + esc(x.logo) + '" width="16" height="16" alt="" onerror="this.remove()">' : "") + '<span class="tm">' + esc(x.p.team) + '</span><span class="dot">·</span>' + (x.live || liveIds[x.game] ? '<span class="live-badge"><i></i>Live</span>' : '<span class="st">' + esc(x.status) + "</span>") + "</small>" +
@@ -486,6 +486,14 @@
     return n(1) + 0.8 * n(5) + n(6) + 1.5 * n(7) + 1.5 * n(8) - 0.3 * (fg[1] - fg[0]) - 0.15 * (ft[1] - ft[0]) - 0.4 * n(9);
   }
   function standout(x) { return score(x) >= STANDOUT_SCORE; }
+  // A top-tier night gets a gold trim: the classic box-score efficiency formula at 15 or better
+  var ELITE = 15;
+  function elite(x) {
+    if (points(x) < 0 || !standout(x)) return false;
+    var s = x.stats, n = function (i) { var v = parseFloat(s[i]); return isNaN(v) ? 0 : v; }, fg = pair(s[2]), ft = pair(s[4]);
+    var reb = s[11] != null && s[12] != null && s[11] !== "" ? 0.7 * n(11) + 0.3 * n(12) : 0.42 * n(5);
+    return n(1) + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + reb + n(7) + 0.7 * n(6) + 0.7 * n(8) - 0.4 * n(10) - n(9) >= ELITE;
+  }
   var CH_KEYS = [["PTS", 1], ["REB", 5], ["AST", 6], ["FG", 2, true], ["3PM", 3, true], ["FT", 4, true], ["STL", 7], ["BLK", 8]];
   var highsCache = {}, highsPending = {};
   function statNum(v, made) { if (v == null) return NaN; var s = String(v); if (made) s = s.split("-")[0]; return parseFloat(s); }

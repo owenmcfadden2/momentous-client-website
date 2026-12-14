@@ -51,6 +51,13 @@
     var fg = pairOf(st.FG), ft = pairOf(st.FT);
     return n("PTS") + 0.8 * n("REB") + n("AST") + 1.5 * n("STL") + 1.5 * n("BLK") - 0.3 * (fg[1] - fg[0]) - 0.15 * (ft[1] - ft[0]) - 0.4 * n("TO") >= STANDOUT;
   }
+  // Gold trim for a top-tier night: the classic box-score efficiency formula at 15 or better
+  function isElite(st, day) {
+    if (!st || !isStandout(st, day)) return false;
+    var n = function (k) { var v = parseFloat(st[k]); return isNaN(v) ? 0 : v; }, fg = pairOf(st.FG), ft = pairOf(st.FT);
+    var reb = st.OREB != null && st.DREB != null && st.OREB !== "" ? 0.7 * n("OREB") + 0.3 * n("DREB") : 0.42 * n("REB");
+    return n("PTS") + 0.4 * fg[0] - 0.7 * fg[1] - 0.4 * (ft[1] - ft[0]) + reb + n("STL") + 0.7 * n("AST") + 0.7 * n("BLK") - 0.4 * n("PF") - n("TO") >= 15;
+  }
   var soTag = '<span class="pill so">Standout</span>';
   var soKey = '<span class="dateline gl-key"><span><i class="key-strong"></i>Standout game</span></span>';
   var etDayOf = function (d) { var x = new Date(d); return isNaN(x) ? String(d || "").slice(0, 10) : x.toLocaleDateString("en-CA", { timeZone: "America/New_York" }); };
@@ -205,7 +212,7 @@
         var v = val(g, h[1]); if (v === "—" && !/^(MIN|PTS|REB|AST|STL|BLK|FG|3PT|FT)$/.test(h[0])) return "";
         return "<span><small>" + h[0] + "</small>" + (h[0] === "REB" && orb !== "—" && drb !== "—" ? '<b class="reb-n">' + T.esc(v) + '<small class="reb-split">' + T.esc(orb) + " OR · " + T.esc(drb) + " DR</small></b>" : "<b>" + T.esc(v) + "</b>") + "</span>";
       }).join("") + "</div>" : "";
-      return '<div class="gl-game' + (so ? " strong" : "") + (g.upcoming ? " upcoming" : "") + (g.dnp ? " dnp" : "") + (open ? " open" : "") + '"' + (played ? ' role="button" tabindex="0" aria-expanded="' + open + '" data-game="' + T.esc(id) + '"' : "") + ">" +
+      return '<div class="gl-game' + (so ? " strong" : "") + (so && isElite(g.stats, g.day) ? " elite" : "") + (g.upcoming ? " upcoming" : "") + (g.dnp ? " dnp" : "") + (open ? " open" : "") + '"' + (played ? ' role="button" tabindex="0" aria-expanded="' + open + '" data-game="' + T.esc(id) + '"' : "") + ">" +
         '<div class="gl-line">' + date + '<span class="gl-opp">' + (g.logo ? '<img src="' + T.esc(g.logo) + '" width="22" height="22" alt="" onerror="this.remove()">' : "") +
         "<span>" + T.esc(g.pre + g.opp) + "</span>" + (so ? '<i class="gl-so" title="Standout"></i>' : "") + "</span>" +
         '<span class="gl-res">' + res + "</span>" + '<span class="gl-prev">' + prev + "</span>" + '<span class="gl-chev" aria-hidden="true">' + (played ? (open ? "▴" : "▾") : "") + "</span></div>" + full + "</div>";
