@@ -867,6 +867,7 @@
   });
   $("date").onchange = loadDate;
   $("date").value = new URLSearchParams(location.search).get("date") || pacificDate();
+  if (document.body.classList.contains("tonight") && $("date").value !== pacificDate()) { var th = document.querySelector(".tn-head h1"); if (th) th.textContent = "Summary"; }
   T.footer();
   // Show the last saved scores right away, before the sheets and ESPN answer
   (function () { var d = $("date").value, sv = d !== ARCH.date && savedDay(d); if (sv) { apply(sv); loading = false; render(); } })();
@@ -920,7 +921,10 @@
   if (!open || !sheet) return;
   var frame = document.getElementById("tonightFrame");
   function show() {
-    if (!frame.src) frame.src = "tonight.html?embed=1";
+    // Summarize the day the Gameboard is showing, not always today
+    var dEl = document.getElementById("date"), day = dEl && dEl.value || "";
+    var src = "tonight.html?embed=1" + (day ? "&date=" + encodeURIComponent(day) : "");
+    if (frame.getAttribute("src") !== src) frame.setAttribute("src", src);
     sheet.hidden = false; document.documentElement.classList.add("sheet-open");
     setTimeout(function () { document.getElementById("tonightClose").focus(); }, 30);
   }

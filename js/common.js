@@ -298,6 +298,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     people: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.6"/>',
     log: '<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
     bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    ms: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
     more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
   };
   function svg(k) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + "</svg>"; }
@@ -306,26 +307,21 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     // The live site drops ".html" from addresses (/player, /profiles), so add it back before matching
     var path = location.pathname.split("/").pop() || "index.html", log = /view=log/.test(location.search);
     if (path.indexOf(".") === -1) path += ".html";
-    var here = log || path === "gamelogs.html" ? "log" : path === "index.html" || path === "" || path === "tonight.html" ? "board" : path === "profiles.html" || path === "player.html" ? "people" : path === "hsgames.html" || path === "milestones.html" ? "more" : "";
+    var here = log || path === "gamelogs.html" ? "log" : path === "index.html" || path === "" || path === "tonight.html" ? "board" : path === "profiles.html" || path === "player.html" ? "people" : path === "milestones.html" ? "ms" : "";
     var bar = document.createElement("nav"); bar.className = "tabbar"; bar.setAttribute("aria-label", "Tabs");
     bar.innerHTML =
       '<a href="index.html" data-t="board">' + svg("board") + "<span>Gameboard</span></a>" +
       '<a href="profiles.html" data-t="people">' + svg("people") + "<span>Profiles</span></a>" +
       '<a href="gamelogs.html" data-t="log">' + svg("log") + "<span>Game Logs</span></a>" +
-      '<button type="button" data-t="alerts">' + svg("bell") + "<span>Alerts</span></button>" +
-      '<button type="button" data-t="more">' + svg("more") + "<span>More</span></button>" +
-      '<div class="tabbar-more" hidden><a href="hsgames.html">HS Games</a><a href="milestones.html">Career Totals and Milestones</a></div>';
+      '<a href="milestones.html" data-t="ms">' + svg("ms") + "<span>Milestones</span></a>" +
+      '<button type="button" data-t="alerts">' + svg("bell") + "<span>Alerts</span></button>";
     var cur = bar.querySelector('[data-t="' + here + '"]'); if (cur) cur.classList.add("on");
     document.body.appendChild(bar);
-    var more = bar.querySelector(".tabbar-more");
     bar.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-t]"); if (!b) return;
       e.stopPropagation();
-      if (b.getAttribute("data-t") === "more") { more.hidden = !more.hidden; return; }
-      more.hidden = true;
       var bell = document.querySelector(".alerts-btn"); if (bell) bell.click();
     });
-    document.addEventListener("click", function (e) { if (!bar.contains(e.target)) more.hidden = true; });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
 })();
