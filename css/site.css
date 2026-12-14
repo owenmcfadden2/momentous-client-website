@@ -1496,3 +1496,26 @@ html.embed main { padding-top: 16px; }
 @media (min-width: 1100px) { .roster .row.head { z-index: 30; background: #0b0b0f; } }
 .roster .conf { overflow: hidden; }
 .roster .conf > span, .roster .conf .cm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Profile bio: Position | Height | Weight, then Hometown | Year */
+.p-id .vitals { flex-direction: column; gap: 12px; }
+.vitals-row { display: flex; flex-wrap: nowrap; }
+.vitals-row .vital { padding: 0 18px; }
+.vitals-row .vital:first-child { padding-left: 0; border-left: 0; }
+.vitals-row .vital + .vital { border-left: 1px solid #444; }
+@media (max-width: 640px) {
+  .p-id .vitals { align-items: center; }
+  .vitals-row { justify-content: center; }
+  .vitals-row .vital { padding: 2px 16px; text-align: center; }
+  .vitals-row .vital:first-child { padding-left: 16px; }
+}
+.p-id .vitals { display: inline-flex; align-items: center; }
+.vitals-row .vital:first-child { padding-left: 18px; }
+.vitals-row .vital:last-child { padding-right: 18px; }
+.vitals-row .vital + .vital { border-left-color: rgba(255,255,255,.22); }
+.p-id .vitals-row + .vitals-row { padding-top: 12px; border-top: 1px solid rgba(255,255,255,.12); width: 100%; justify-content: center; }
+.p-id .vitals-row:first-child { justify-content: center; }
+.vital { text-align: center; }
+@media (min-width: 641px) {
+  .vitals-row .vital:first-child { padding-left: 0; }
+  .vitals-row .vital:last-child { padding-right: 0; }
+}

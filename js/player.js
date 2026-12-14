@@ -475,9 +475,12 @@
   }
   function render() {
     var last = stats && stats.rows.length ? stats.rows[stats.rows.length - 1] : null;
-    var vitals = [["Position", bio.position], ["Height", bio.height], ["Weight", bio.weight], ["Hometown", bio.hometown], ["Year", p.year ? "Year " + p.year : ""]]
-      .filter(function (v) { return v[1]; })
-      .map(function (v) { return '<div class="vital"><small>' + v[0] + "</small>" + T.esc(v[1]) + "</div>"; }).join("");
+    // Two rows: Position | Height | Weight, then Hometown | Year
+    var vrow = function (list) {
+      var cells = list.filter(function (v) { return v[1]; }).map(function (v) { return '<div class="vital"><small>' + v[0] + "</small>" + T.esc(v[1]) + "</div>"; }).join("");
+      return cells ? '<div class="vitals-row">' + cells + "</div>" : "";
+    };
+    var vitals = vrow([["Position", bio.position], ["Height", bio.height], ["Weight", bio.weight]]) + vrow([["Hometown", bio.hometown], ["Year", p.year ? "Year " + p.year : ""]]);
     var arch = (p.archetypes || []).map(function (a, i) { return '<span class="pill' + (i ? "" : " pill--primary") + '">' + T.esc(a) + "</span>"; }).join("");
 
     // Hero: big headshot over the team's colors, with the four headline numbers
