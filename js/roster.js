@@ -113,8 +113,10 @@
   E.pool(all.filter(function (p) { return p.espnId; }), 6, function (p) {
     E.bio(p.espnId).then(function (b) { bios[p.id] = b; clearTimeout(pending); pending = setTimeout(render, 120); }, function () {});
     return E.stats(p.espnId).then(function (s) {
-      if (s && s.rows.length) {
-        latest[p.id] = s.rows[s.rows.length - 1];
+      // Only this season's line counts; a client who hasn't played yet shows dashes
+      var now = new Date(), cy = now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear(), lr = s && s.rows.length ? s.rows[s.rows.length - 1] : null;
+      if (lr && (!lr.season || lr.season === (cy - 1) + "-" + String(cy).slice(2))) {
+        latest[p.id] = lr;
         clearTimeout(pending); pending = setTimeout(render, 120);
       }
     }, function () { failed++; });

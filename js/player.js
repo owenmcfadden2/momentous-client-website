@@ -73,6 +73,12 @@
     }
     if (p.espnId) {
       var lg = latestLog && latestLog.games[0];
+      if (lg && new Date(lg.date) < SEASON_START) {
+        // No game this season yet: the last card is his team's last game, as a DNP
+        lg = null;
+        var tl = (sched || []).filter(function (g) { return g.completed || g.state === "post"; }), tg = tl[tl.length - 1];
+        if (tg) last = { date: tg.date, opp: tg.opp, logo: tg.oppLogo, pre: tg.home || tg.neutral ? "vs " : "@ ", result: tg.result || "", score: tg.score || "", stats: null, dnp: true };
+      }
       if (lg) last = { date: lg.date, opp: lg.opp, logo: lg.oppLogo, pre: lg.atVs === "@" ? "@ " : "vs ", result: lg.result, score: lg.score, stats: lg.stats };
     } else if (sched) {
       var pl = sched.filter(function (g) { return g.completed; }), lm = pl[pl.length - 1];
@@ -113,6 +119,10 @@
 
   // ---- Full schedule for one season
   var latestKey = null, openSeasons = null, logs = {}, logErr = {}, EMPTY_KEY = null;
+  // The season in progress ("2026-27"); a stats row from an older season is not this season's line
+  var SEASON_END = (function () { var d = new Date(); return d.getMonth() >= 6 ? d.getFullYear() + 1 : d.getFullYear(); })();
+  var SEASON_LABEL = (SEASON_END - 1) + "-" + String(SEASON_END).slice(2), SEASON_START = new Date(SEASON_END - 1, 6, 1);
+  function currentRow(st) { var r = st && st.rows.length ? st.rows[st.rows.length - 1] : null; return r && (!r.season || r.season === SEASON_LABEL) ? r : null; }
   var LH = !p.espnId && E.local ? E.local(p.id) : null; // saved game logs for schools ESPN doesn't carry (Jack Bachelor)
   function gameRows(key) {
     var out = [], isLatest = key === latestKey;
@@ -385,7 +395,7 @@
   function drawProfile() {
     var W = 1080, H = 1350, SF = '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif', MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
     var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
-    var tm = T.teamOf(p), cf = T.confOf(p), last = stats && stats.rows.length ? stats.rows[stats.rows.length - 1] : null, cur = last || (p.statsSheet ? T.sheetAvg(p) : null);
+    var tm = T.teamOf(p), cf = T.confOf(p), last = currentRow(stats), cur = last || (p.statsSheet ? T.sheetAvg(p) : null);
     return Promise.all([img(new URL("assets/logo.png", location.href).href), img(p.photo), img(tm.logo), img(cf && cf.logo)]).then(function (im) {
       c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
       c.fillStyle = "#16161e"; rr(c, 48, 160, W - 96, H - 270, 36); c.fill(); c.strokeStyle = "#303037"; c.lineWidth = 2; c.stroke();
@@ -480,7 +490,7 @@
     }, function () { btn.disabled = false; btn.classList.remove("busy"); });
   }
   function render() {
-    var last = stats && stats.rows.length ? stats.rows[stats.rows.length - 1] : null;
+    var last = currentRow(stats);
     // Two rows: Position | Height | Weight, then Hometown | Year
     var vrow = function (list) {
       var cells = list.filter(function (v) { return v[1]; }).map(function (v) { return '<div class="vital"><small>' + v[0] + "</small>" + T.esc(v[1]) + "</div>"; }).join("");
@@ -509,7 +519,7 @@
           '<div class="vitals">' + vitals + "</div>" +
         "</div></div>" + gameCard() + "</div>" +
         (cur ? seasonCols(cur, sa)
-          : p.espnId && !espnFailed ? '<p class="p-cap">Loading season stats…</p>' : "") +
+          : p.espnId && !espnFailed && !stats ? '<p class="p-cap">Loading season stats…</p>' : "") +
       "</section>";
 
     // Game Log + HC view: the banner above, then the game log instead of the profile sections

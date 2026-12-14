@@ -1546,3 +1546,38 @@ html.embed main { padding-top: 16px; }
   .p-nums .pa-time > small { grid-column: 1 / -1; }
   .p-nums .pa-time p { display: contents; }
 }
+/* Seasons on phones: school leads the card, the season sits in a pill, stats four across under a rule */
+@media (max-width: 640px) {
+  .history .rows.stack > .row.season-row { align-items: center; gap: 0 !important; padding: 14px 16px 12px !important; }
+  .history .rows.stack > .row.season-row > .team-cell { order: -2; flex: 1 1 0 !important; display: flex; flex-wrap: nowrap !important; align-items: center; gap: 12px; font-size: 1.05rem; font-weight: 800; padding-right: 10px; }
+  .history .rows.stack > .row.season-row > .team-cell::before { display: none !important; }
+  .history .rows.stack > .row.season-row > .team-cell img { width: 34px !important; height: 34px !important; object-fit: contain; }
+  .history .rows.stack > .row.season-row > .team-cell span { white-space: normal; line-height: 1.2; }
+  .history .rows.stack > .row.season-row > .sn { order: -1; flex: none !important; padding: 5px 10px 5px 8px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); font: 700 .78rem var(--mono); letter-spacing: .04em; gap: 6px; }
+  .history .rows.stack > .row.season-row.focus > .sn { background: #fff; color: #000; border-color: #fff; }
+  .history .rows.stack > .row.season-row.focus > .sn .chev { color: #000; }
+  .history .rows.stack > .row.season-row > .stat { flex-basis: 25% !important; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08); text-align: center !important; padding-right: 0; }
+  .history .rows.stack > .row.season-row > .stat:nth-child(n+7) { border-top: 0; padding-top: 0; margin-top: 10px; }
+  .history .rows.stack > .row.season-row > .stat::before { text-align: center; }
+  .history .rows.stack > .row.season-row > .stat { font-size: 1rem; font-weight: 700; }
+}
+@media (max-width: 640px) {
+  .history .rows.stack > .row.season-row > .team-cell { flex: 1 1 calc(100% - 130px) !important; min-width: 0; }
+  .history .rows.stack > .row.season-row > .team-cell span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: normal; }
+  .history .rows.stack > .row.season-row > .sn { margin-left: auto; }
+}
+@media (max-width: 640px) { .history .rows.stack > .row.season-row > .team-cell span { white-space: normal; overflow: visible; } }
+/* Seasons on laptop: season in a pill, bigger school logo, roomier rows */
+@media (min-width: 641px) {
+  .history .rows > .row.season-row { min-height: 58px; }
+  .history .season-row > .sn { justify-self: start; padding: 5px 12px 5px 9px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); font: 700 .8rem var(--mono); letter-spacing: .04em; gap: 7px; }
+  .history .season-row.focus > .sn { background: #fff; color: #000; border-color: #fff; }
+  .history .season-row.focus > .sn .chev { color: #000; }
+  .history .season-row > .team-cell { gap: 12px; font-weight: 800; font-size: .98rem; }
+  .history .season-row > .team-cell img { width: 30px !important; height: 30px !important; object-fit: contain; }
+  .history .season-row > .stat { font-size: .98rem; }
+}
+@media (min-width: 641px) {
+  .history .rows > .row { grid-template-columns: 13% 27% repeat(8, minmax(0, 1fr)); }
+  .history .season-row > .team-cell span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
