@@ -3,17 +3,26 @@
   var params = new URLSearchParams(location.search), id = params.get("id");
   // view=log shows the Game Log + HC under the same banner as the profile
   var GLOG = window.GAMELOG, HSLOG = window.HSLOG;
-  var p = T.players().filter(function (x) { return x.id === id; })[0];
+  // Watchlist players (data/watchlist.js) open here too with ?watch=id: same profile, no Game Log + HC
+  var WID = params.get("watch"), WL = (window.WATCHLIST && window.WATCHLIST.players) || [];
+  function watchPlayer(w) {
+    return { id: w.id, name: w.name, espnId: String(w.espnId || ""), school: "", watch: true, status: w.status || "", note: w.note || "",
+      photo: w.espnId ? "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/" + w.espnId + ".png" : "" };
+  }
+  var p = WID ? WL.filter(function (w) { return w.id === WID; }).map(watchPlayer)[0] : T.players().filter(function (x) { return x.id === id; })[0];
   // High school clients get their sheet's game log here too
   var HASLOG = function (x) { return (GLOG && GLOG.has(x.id)) || (HSLOG && HSLOG.has(x)); };
-  var LOGVIEW = params.get("view") === "log" && !!p && HASLOG(p), LOGNAME = p && HSLOG && HSLOG.has(p) ? "Game Log" : "Game Log + HC";
+  var LOGVIEW = params.get("view") === "log" && !!p && !p.watch && HASLOG(p), LOGNAME = p && HSLOG && HSLOG.has(p) ? "Game Log" : "Game Log + HC";
   var main = document.getElementById("main");
   T.footer();
 
   if (!p) {
-    main.innerHTML = '<nav class="crumbs"><a href="profiles.html">Client Profiles</a></nav><p class="empty">We couldn\'t find that player. Try the search box above.</p>';
+    main.innerHTML = '<nav class="crumbs"><a href="' + (WID ? "watchlist.html" : "profiles.html") + '">' + (WID ? "Watchlist" : "Client Profiles") + '</a></nav><p class="empty">We couldn\'t find that player. Try the search box above.</p>';
     return;
   }
+  if (p.watch) [].forEach.call(document.querySelectorAll("header.site nav a"), function (a) {
+    if (/watchlist\.html/.test(a.getAttribute("href"))) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
   if (LOGVIEW) [].forEach.call(document.querySelectorAll("header.site nav a"), function (a) {
     if ((HSLOG && HSLOG.has(p) ? /hsgames\.html/ : /gamelogs\.html/).test(a.getAttribute("href"))) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
@@ -227,14 +236,14 @@
     render();
   }
   // ---- Player switcher (A to Z, like Client Game Logs)
-  var ALL = T.players().filter(function (x) { return !x.hidden && (!LOGVIEW || HASLOG(x)); }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  var ALL = (p.watch ? WL.map(watchPlayer) : T.players().filter(function (x) { return !x.hidden && (!LOGVIEW || HASLOG(x)); })).sort(function (a, b) { return a.name.localeCompare(b.name); });
   var at = ALL.map(function (x) { return x.id; }).indexOf(p.id);
   function picker() {
     return '<div class="controls gl-pick"><div class="datestep"><button type="button" id="pPrev" aria-label="Previous player">‹</button>' +
       '<select id="pPick" aria-label="Player">' + ALL.map(function (x, i) { return '<option value="' + T.esc(x.id) + '"' + (i === at ? " selected" : "") + ">" + T.esc(x.name) + "</option>"; }).join("") + "</select>" +
       '<button type="button" id="pNext" aria-label="Next player">›</button></div></div>';
   }
-  function goTo(pid) { if (pid && pid !== p.id) location.href = "player.html?id=" + encodeURIComponent(pid) + (LOGVIEW ? "&view=log" : ""); }
+  function goTo(pid) { if (pid && pid !== p.id) location.href = "player.html?" + (p.watch ? "watch=" : "id=") + encodeURIComponent(pid) + (LOGVIEW ? "&view=log" : ""); }
   function step(d) { goTo(ALL[(at + d + ALL.length) % ALL.length].id); }
   main.addEventListener("change", function (e) { if (e.target.id === "pPick") goTo(e.target.value); });
   document.addEventListener("keydown", function (e) {
@@ -246,7 +255,7 @@
   // ---- Follow bell: tip-off, half-time and full-game alerts for just this player on this device
   var followMsg = "", BELL_ON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" fill="none"/></svg>';
   function followBell() {
-    var A = window.MSP_ALERTS; if (!A) return "";
+    var A = window.MSP_ALERTS; if (!A || p.watch) return ""; // alerts are for clients only
     var on = A.isFollowing(p.id);
     return '<button type="button" class="follow-bell' + (on ? " on" : "") + '" id="followBell" aria-pressed="' + on + '" title="' + (on ? "Following: tap to stop" : p.level === "High School" ? "Get game-day and tip-off alerts for " + T.esc(p.name) : "Get tip-off, half-time and full-game alerts for " + T.esc(p.name)) + '">' +
       (on ? BELL_ON : BELL_ON.replace('fill="currentColor"', 'fill="none"')) + "<span>" + (on ? "Following" : "Follow") + "</span></button>";
@@ -347,7 +356,7 @@
   }
 
   function careerBlock() {
-    if (!p.espnId && !LH) return '<p class="empty">Career totals and milestones aren\'t available for this client yet.</p>';
+    if (!p.espnId && !LH) return '<p class="empty">Career totals and milestones aren\'t available for this ' + (p.watch ? "player" : "client") + " yet.</p>";
     var out = "", career = tot && tot.rows.length ? E.careerTotals(tot) : null;
     // Milestones: where he is against the next one, plus every one he's passed
     out += '<h3 class="cm-h">Milestones</h3>';
@@ -485,7 +494,7 @@
       if (im[2]) { c.save(); c.globalAlpha = .07; var wk = 400 / Math.max(im[2].width, im[2].height); c.drawImage(im[2], W - 96 - im[2].width * wk + 30, 140, im[2].width * wk, im[2].height * wk); c.restore(); }
       if (tm.color) { c.fillStyle = "#" + tm.color; rr(c, 48, 160, W - 96, 10, 5); c.fill(); }
       if (im[0]) { var lh = 70, lw = im[0].width * lh / im[0].height; c.drawImage(im[0], 60, 50, lw, lh); }
-      c.textAlign = "right"; c.fillStyle = "#aaaab0"; c.font = "700 26px " + MONO; c.fillText("CLIENT PROFILE", W - 60, 96); c.textAlign = "left";
+      c.textAlign = "right"; c.fillStyle = "#aaaab0"; c.font = "700 26px " + MONO; c.fillText(p.watch ? "WATCHLIST" : "CLIENT PROFILE", W - 60, 96); c.textAlign = "left";
       // photo + identity
       var px = 96, py = 214, ps = 190;
       c.save(); c.beginPath(); c.arc(px + ps / 2, py + ps / 2, ps / 2, 0, Math.PI * 2); c.closePath(); c.fillStyle = "#22222c"; c.fill(); c.clip();
@@ -579,7 +588,7 @@
       var cells = list.filter(function (v) { return v[1]; }).map(function (v) { return '<div class="vital"><small>' + v[0] + "</small>" + T.esc(v[1]) + "</div>"; }).join("");
       return cells ? '<div class="vitals-row">' + cells + "</div>" : "";
     };
-    var vitals = vrow([["Position", bio.position], ["Height", bio.height], ["Weight", bio.weight]]) + vrow([["Hometown", bio.hometown], ["Year", p.year ? "Year " + p.year : ""]]);
+    var vitals = vrow([["Position", bio.position], ["Height", bio.height], ["Weight", bio.weight]]) + vrow([["Hometown", bio.hometown], ["Year", p.year ? "Year " + p.year : p.watch ? bio.experience : ""]]);
     var arch = (p.archetypes || []).map(function (a, i) { return '<span class="pill' + (i ? "" : " pill--primary") + '">' + T.esc(a) + "</span>"; }).join("");
 
     // Hero: big headshot over the team's colors, with the four headline numbers
@@ -587,7 +596,8 @@
     var nums = [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]]];
     var logBtn = !HASLOG(p) ? "" : LOGVIEW ? '<a class="log-btn" href="player.html?id=' + encodeURIComponent(p.id) + '">‹ Profile</a>'
       : '<a class="log-btn" href="player.html?id=' + encodeURIComponent(p.id) + '&view=log">' + LOGNAME + "</a>";
-    var html = '<div class="p-nav">' + T.crumbs(p, LOGVIEW ? LOGNAME : "") + picker() + "</div>" +
+    var crumbs = p.watch ? '<nav class="crumbs" aria-label="Breadcrumb"><a href="watchlist.html">Watchlist</a><span class="sep">/</span><span aria-current="page">' + T.esc(p.name) + "</span></nav>" : T.crumbs(p, LOGVIEW ? LOGNAME : "");
+    var html = '<div class="p-nav">' + crumbs + picker() + "</div>" +
       '<section class="p-hero"' + (tm.color ? ' style="--team:#' + T.esc(tm.color) + '"' : "") + ">" +
         (tm.logo ? '<img class="gl-watermark" src="' + T.esc(tm.logo) + '" alt="">' : "") +
         '<div class="p-top"><div class="p-id">' + T.portrait(p.photo, p.name, "xl") + "<div>" +
@@ -595,6 +605,7 @@
           '<div class="gl-team">' + (tm.logo ? '<img class="tl" src="' + T.esc(tm.logo) + '" alt="">' : "") + "<span>" + T.esc(p.school || "") + "</span>" +
             (cf && cf.logo ? '<img class="conf-logo big" src="' + T.esc(cf.logo) + '" alt="' + T.esc(cf.label) + '" title="' + T.esc(cf.label) + '">' : p.level === "High School" ? '<span class="conf-tag hs">High School</span>' : "") +
             (p.status ? '<span class="yr">' + T.esc(p.status) + "</span>" : "") + "</div>" +
+          (p.watch && p.note ? '<p class="p-note">' + T.esc(p.note) + "</p>" : "") +
           (teamRec && teamRec.record ? '<div class="p-rec"><b>' + T.esc(teamRec.record) + "</b> overall" +
             (teamRec.conf ? '<span class="sep">·</span><b>' + T.esc(teamRec.conf) + "</b>" + (teamRec.place ? " " + ordinal(teamRec.place) : "") + " " + T.esc((T.confOf(p) || {}).label || "conference") : "") + "</div>" : "") +
           (p.committed ? (function () { var cl = T.teamOf({ school: p.committed }).logo; return '<div class="gl-team hs-commit"><small>Committed</small>' + (cl ? '<img class="tl" src="' + T.esc(cl) + '" alt="" onerror="this.remove()">' : "") + "<span>" + T.esc(p.committed) + "</span></div>"; })() : "") +
@@ -702,6 +713,7 @@
     E.teamIndex().then(function (i) { teamIdx = i; render(); }, function () {});
     E.bio(p.espnId).then(function (b) {
       Object.keys(b).forEach(function (k) { if (!bio[k] && b[k]) bio[k] = b[k]; });
+      if (p.watch) { if (b.team) p.school = b.team; if (b.headshot) p.photo = b.headshot; if (b.name) { p.name = b.name; document.title = p.name + " · Momentous Sports Partners"; } }
       render();
     }, function () {});
     E.stats(p.espnId).then(function (s) { stats = s; render(); }, function () { espnFailed = true; render(); });

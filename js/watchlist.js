@@ -58,10 +58,10 @@
     var face = b.headshot || (p.espnId ? "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/" + p.espnId + ".png" : "");
     var meta = [b.position, b.height, b.experience].filter(Boolean).map(function (v) { return '<span class="mi">' + esc(v) + "</span>"; }).join('<i class="dot"></i>');
     var tt = TT[b.teamId] || {}, logo = tt.logo || b.teamLogo || "", c = confOf(b.teamId);
-    var espn = p.espnId ? "https://www.espn.com/mens-college-basketball/player/_/id/" + encodeURIComponent(p.espnId) : "";
+    var prof = "player.html?watch=" + encodeURIComponent(p.id);
     var st = STATUS.indexOf(p.status) !== -1 ? p.status : "";
-    return '<div class="row wl-row" id="' + esc(p.id) + '">' + T.portrait(face, p.name) +
-      '<span class="name">' + (espn ? '<a href="' + esc(espn) + '" target="_blank" rel="noopener" title="Open on ESPN">' + esc(b.name || p.name) + "</a>" : esc(p.name)) +
+    return '<a class="row wl-row" id="' + esc(p.id) + '" href="' + esc(prof) + '">' + T.portrait(face, p.name) +
+      '<span class="name"><span class="wl-nm">' + esc(b.name || p.name) + "</span>" +
         (st ? ' <em class="wl-status ' + st.toLowerCase() + '">' + esc(st) + "</em>" : "") +
         "<small>" + (meta || "&nbsp;") + "</small>" + (p.note ? '<small class="wl-note">' + esc(p.note) + "</small>" : "") + "</span>" +
       '<span class="team">' + (logo ? '<img class="tl" src="' + esc(logo) + '" alt="" loading="lazy">' : '<span class="tl"></span>') +
@@ -70,7 +70,7 @@
       '<span class="wl-cell" data-l="Next game">' + nextCell(x) + "</span>" +
       [["PTS", ["PTS"]], ["REB", ["REB"]], ["AST", ["AST"]], ["MIN", ["MIN"]]].map(function (k) {
         return '<span class="stat' + (k[0] === "PTS" ? " pts" : "") + '" data-l="' + k[0] + '">' + esc(s ? E.pick(s, k[1]) : "—") + "</span>";
-      }).join("") + "</div>";
+      }).join("") + "</a>";
   }
 
   function render() {

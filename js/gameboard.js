@@ -24,7 +24,7 @@
   // Watchlist players (data/watchlist.js): followed like clients but always listed last, and never
   // counted as clients (no standout rail, PDF, profiles). Their school comes from their ESPN page.
   var WATCH = ((window.WATCHLIST && window.WATCHLIST.players) || []).filter(function (w) { return w.espnId; }).map(function (w) {
-    return { slug: "wl-" + w.id, name: w.name, aka: [], team: "", teamId: "", year: "", id: String(w.espnId), hidden: false, watch: true, grp: 2, href: "watchlist.html#" + encodeURIComponent(w.id),
+    return { slug: "wl-" + w.id, name: w.name, aka: [], team: "", teamId: "", year: "", id: String(w.espnId), hidden: false, watch: true, grp: 2, href: "player.html?watch=" + encodeURIComponent(w.id),
       face: "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/" + w.espnId + ".png" };
   });
   roster = roster.concat(WATCH);
@@ -34,7 +34,7 @@
     })),
     new Promise(function (ok) { setTimeout(ok, 6000); })
   ]);
-  // Profile link: client profile, or the player's spot on the Watchlist
+  // Profile link: client profile, or the Watchlist player's profile
   function profHref(p) { return p.href || "player.html?id=" + encodeURIComponent(p.slug); }
   function onTeam(t, p) { return p.watch ? !!p.teamId && String(t.team.id) === p.teamId : matches(t.team, p.team); }
   var games = [], lines = [], filter = "", version = 0, loading = false, expanded = {}, boxes = {};
@@ -525,7 +525,7 @@
     var subs = x.plays.filter(function (pl) { return playKind(pl) === "in"; }).length;
     var head = '<div class="plays-sum"><span><strong>' + x.plays.length + "</strong> plays</span><span><strong>" + made + "</strong> scoring plays</span>" +
       (subs ? "<span>Subbed in <strong>" + subs + "</strong>x</span>" : "") +
-      (x.p.hidden ? "" : '<a href="' + esc(profHref(x.p)) + '">' + (x.p.watch ? "Open on Watchlist" : "Open profile") + " →</a>") + "</div>";
+      (x.p.hidden ? "" : '<a href="' + esc(profHref(x.p)) + '">' + "Open profile" + " →</a>") + "</div>";
     var last = "";
     return '<div class="plays">' + head + '<ol class="plays-list">' + x.plays.map(function (pl) {
       var k = playKind(pl);
