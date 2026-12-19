@@ -32,7 +32,7 @@ window.CONFERENCES = {
     "horizon":    { label: "Horizon",        match: ["horizon"], logo: "assets/conferences/horizon.png" },
     "summit":     { label: "Summit",         match: ["summit"], logo: "assets/conferences/summit.png" },
     "patriot":    { label: "Patriot",        match: ["patriot"], logo: "assets/conferences/patriot.png" },
-    "maac":       { label: "MAAC",           match: ["metro atlantic", "metro conference", "maac"], logo: "assets/conferences/maac.png" },
+    "maac":       { label: "Metro",          match: ["metro atlantic", "metro conference", "metropolitan", "maac"], logo: "assets/conferences/maac.png" },
     "southland":  { label: "Southland",      match: ["southland"], logo: "assets/conferences/southland.png" },
     "america-east": { label: "America East", match: ["america east"], logo: "assets/conferences/america-east.png" },
     "ivy":        { label: "Ivy",            match: ["ivy"], logo: "assets/conferences/ivy.png" },
