@@ -282,7 +282,7 @@
   var CCOLS = ["GP", "PTS", "REB", "AST", "FG", "3PM", "FT", "STL", "BLK"];
   var fmtLong = function (d) { var x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" }); };
   var nf = function (v) { return isNaN(v) ? "—" : Number(v).toLocaleString("en-US"); };
-  var isMajorMs = function (k, t) { return !!(window.MILESTONE_IS_MAJOR && window.MILESTONE_IS_MAJOR(k, t)); };
+  var isMajorMs = function (k, t) { return !!(window.MILESTONE_IS_MAJOR && window.MILESTONE_IS_MAJOR(k, t, p.id)); };
   function loadHighs() {
     if (hiStarted || (!p.espnId && !LH)) return; hiStarted = true;
     (LH ? LH.highs() : E.highs(p.espnId)).then(function (h) { hi = h; render(); }, function () { hiMsg = "Career highs are unavailable right now."; render(); });

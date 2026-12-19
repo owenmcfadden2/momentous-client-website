@@ -14,13 +14,18 @@ window.MILESTONES = {
 };
 // How close (as a share of the milestone) a player must be to show as "approaching".
 window.MILESTONE_WINDOW = 0.15;
-// The big ones: shown with a star and pulled into the spotlight at the top of the page.
-// Points: 500, then every 250 from 1,000. Rebounds and assists: every 250. Threes: 200 and 300. FG: 250 and 500. Steals and blocks: every 100.
-window.MILESTONE_IS_MAJOR = function (stat, t) {
-  if (stat === "PTS") return t === 500 || (t >= 1000 && t % 250 === 0);
-  if (stat === "REB" || stat === "AST") return t >= 250 && t % 250 === 0;
-  if (stat === "3PM") return t === 200 || t === 300;
-  if (stat === "FG") return t === 250 || t === 500;
-  if (stat === "STL" || stat === "BLK") return t >= 100 && t % 100 === 0;
-  return false;
+// The key milestones Owen picked, per player. These are the only ones shown in gold with a star
+// and pulled into the spotlight at the top of the Milestones page. Every other milestone gets a plain white outline.
+window.KEY_MILESTONES = {
+  "pearson-carmichael": { PTS: [500] },
+  "dylan-williamson": { PTS: [1500] },
+  "brandon-jennings": { PTS: [500], STL: [100] },
+  "jordan-pope": { PTS: [2000] },
+  "malik-mack": { PTS: [1500] },
+  "jacoi-hutchinson": { PTS: [1000] },
+  "rodney-rice": { PTS: [1000] }
+};
+window.MILESTONE_IS_MAJOR = function (stat, t, playerId) {
+  var k = window.KEY_MILESTONES[playerId];
+  return !!(k && k[stat] && k[stat].indexOf(Number(t)) !== -1);
 };

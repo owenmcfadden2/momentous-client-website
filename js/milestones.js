@@ -15,10 +15,10 @@
   var fmtDate = function (d) { var x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" }); };
 
   var WORD = { PTS: "PTS", REB: "REB", AST: "AST", FG: "FG", "3PM": "3PM", FT: "FT", STL: "STL", BLK: "BLK" };
-  function isMajor(stat, t) { return !!(window.MILESTONE_IS_MAJOR && window.MILESTONE_IS_MAJOR(stat, t)); }
+  function isMajor(stat, t, pid) { return !!(window.MILESTONE_IS_MAJOR && window.MILESTONE_IS_MAJOR(stat, t, pid)); }
   function school(p) { var lg = T.teamOf(p).logo; return (lg ? '<img class="tl" src="' + T.esc(lg) + '" alt="" loading="lazy" onerror="this.remove()">' : "") + T.esc(p.school || ""); }
-  function badge(stat, t) {
-    var big = isMajor(stat, t);
+  function badge(stat, t, pid) {
+    var big = isMajor(stat, t, pid);
     return '<span class="ms-badge' + (big ? " major" : "") + '">' + (big ? '<i aria-hidden="true">★</i>' : "") + fmt(t) + " " + T.esc(WORD[stat] || stat) + "</span>";
   }
   function progress(total, next, liveAdd) {
@@ -179,19 +179,20 @@
       var p = all.filter(function (x) { return x.id === id; })[0]; if (!p) return;
       passedToday(id).forEach(function (d) { done.push({ p: p, m: { stat: d.stat, next: d.next, total: d.total }, passed: true, g: d.g, live: d.g.live }); });
     });
-    done.sort(function (a, b) { return (isMajor(b.m.stat, b.m.next) - isMajor(a.m.stat, a.m.next)) || b.m.next - a.m.next; });
+    done.sort(function (a, b) { return (isMajor(b.m.stat, b.m.next, b.p.id) - isMajor(a.m.stat, a.m.next, a.p.id)) || b.m.next - a.m.next; });
     list = done.concat(list);
     shareItems = {};
     list.forEach(function (x, i) { x.key = x.p.id + ":" + x.m.stat + ":" + x.m.next; shareItems[x.key] = x; });
     var q = state.q;
     if (q) list = list.filter(function (x) { return (x.p.name + " " + (x.p.school || "")).toLowerCase().indexOf(q) !== -1; });
     var loading = loadedTotals < withId.length, total = list.length;
+    var fullList = list;
     if (!state.allProj) list = list.slice(0, 20);
     var dayOf = function (g, opts) { return new Date(g.date).toLocaleDateString("en-US", Object.assign({ timeZone: "America/New_York" }, opts || { weekday: "short", month: "short", day: "numeric" })); };
     var when = function (x) { return x.passed ? (x.live ? "Live now" : "Today") : x.pj.n === 1 ? "Next game" : x.pj.n + " games out"; };
     var gameOf = function (x) { return x.passed ? { date: x.g.date, opp: x.g.opp, home: x.g.atVs !== "@" } : x.pj.game; };
     // Spotlight: the next big milestones, as cards
-    var big = list.filter(function (x) { return isMajor(x.m.stat, x.m.next); }).slice(0, 4);
+    var big = fullList.filter(function (x) { return isMajor(x.m.stat, x.m.next, x.p.id); }).slice(0, 8);
     document.getElementById("spot").innerHTML = big.length
       ? '<div class="ms-spot">' + big.map(function (x) {
           var g = gameOf(x);
@@ -207,9 +208,9 @@
       ? '<div class="rows watch proj-list stack"><div class="row head"><span></span><span>PLAYER</span><span>MILESTONE</span><span>CURRENT TOTAL</span><span>PROJECTED GAME</span></div>' +
         list.map(function (x) {
           var g = gameOf(x);
-          return '<a class="row' + (isMajor(x.m.stat, x.m.next) ? " major" : "") + (x.passed ? " passed" : "") + '" href="player.html?id=' + encodeURIComponent(x.p.id) + '#career">' + T.portrait(x.p.photo, x.p.name) +
+          return '<a class="row' + (isMajor(x.m.stat, x.m.next, x.p.id) ? " major" : "") + (x.passed ? " passed" : "") + '" href="player.html?id=' + encodeURIComponent(x.p.id) + '#career">' + T.portrait(x.p.photo, x.p.name) +
             '<span class="name">' + T.esc(x.p.name) + "<small>" + school(x.p) + "</small></span>" +
-            '<span data-l="MILESTONE">' + badge(x.m.stat, x.m.next) + "</span>" +
+            '<span data-l="MILESTONE">' + badge(x.m.stat, x.m.next, x.p.id) + "</span>" +
             '<span data-l="CURRENT TOTAL">' + (x.passed ? passedProg(x.m.total, x.m.next) : progress(x.m.total, x.m.next, x.live ? tonight[x.p.id].stats[x.m.stat] : null)) + "</span>" +
             '<span data-l="' + (x.passed ? "PASSED" : "PROJECTED GAME") + '">' + T.esc(dayOf(g)) + '<small class="proj">' + (g.home || g.neutral ? "vs " : "at ") + T.esc(g.opp) + " · " + T.esc(when(x).toLowerCase()) + "</small></span>" + shareBtn(x.key) + "</a>";
         }).join("") + "</div>" +
@@ -233,7 +234,7 @@
   function drawMilestone(x) {
     var W = 1080, H = 1350, SF = '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif', MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
     var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
-    var tm = T.teamOf(x.p), GREEN = "#3fbf6f", live = tonight[x.p.id], word = WORD[x.m.stat] || x.m.stat, major = isMajor(x.m.stat, x.m.next);
+    var tm = T.teamOf(x.p), GREEN = "#3fbf6f", live = tonight[x.p.id], word = WORD[x.m.stat] || x.m.stat, major = isMajor(x.m.stat, x.m.next, x.p.id);
     return Promise.all([loadImg(new URL("assets/logo.png", location.href).href), loadImg(x.p.photo), loadImg(tm.logo)]).then(function (im) {
       c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
       c.fillStyle = "#16161e"; rr(c, 48, 170, W - 96, H - 290, 36); c.fill();
@@ -255,7 +256,7 @@
       // the milestone
       var y = 470;
       c.fillStyle = x.passed ? GREEN : "#aaaab0"; c.font = "700 26px " + MONO; c.fillText(x.passed ? "✓ PASSED " + (x.live ? "TONIGHT, LIVE" : "TODAY") : "CHASING", 96, y);
-      c.fillStyle = x.passed ? GREEN : "#fff"; c.font = "800 132px " + SF; var big = (major ? "★ " : "") + fmt(x.m.next); c.fillText(big, 90, y + 130);
+      c.fillStyle = x.passed ? GREEN : major ? "#d4af37" : "#fff"; c.font = "800 132px " + SF; var big = (major ? "★ " : "") + fmt(x.m.next); c.fillText(big, 90, y + 130);
       var bw = c.measureText(big).width; c.fillStyle = "#bbbbbb"; c.font = "700 40px " + SF; c.fillText(fit(c, "career " + word, W - 192 - bw - 20), 90 + bw + 20, y + 128);
       // tracking bar
       var by = y + 190, barW = W - 192, pct = Math.max(.02, Math.min(1, x.m.total / x.m.next));
@@ -344,9 +345,9 @@
           var g = x.g, st = g.tracked || E.tracked(g.stats), tm = teamByName(g.opp);
           var oppName = tm ? tm.short : g.opp, oppLogo = tm ? tm.logo : g.oppLogo, where = g.atVs === "@" ? "at" : (g.atVs || "vs");
           var day = new Date(g.date).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
-          return '<a class="row' + (isMajor(x.stat, x.t) ? " major" : "") + (x.g.tonight ? " tonight" : "") + '" href="player.html?id=' + encodeURIComponent(x.p.id) + '#career">' + T.portrait(x.p.photo, x.p.name) +
+          return '<a class="row' + (isMajor(x.stat, x.t, x.p.id) ? " major" : "") + (x.g.tonight ? " tonight" : "") + '" href="player.html?id=' + encodeURIComponent(x.p.id) + '#career">' + T.portrait(x.p.photo, x.p.name) +
             '<span class="name">' + T.esc(x.p.name) + "<small>" + school(x.p) + "</small></span>" +
-            "<span>" + badge(x.stat, x.t) + "</span>" +
+            "<span>" + badge(x.stat, x.t, x.p.id) + "</span>" +
             '<span><span class="opp-l">' + (oppLogo ? '<img src="' + T.esc(oppLogo) + '" alt="" loading="lazy">' : "") + "<span>" + T.esc(where + " " + oppName) + "</span>" + "</span><small>" + (g.tonight ? (g.tonight.live ? liveDot + " " + T.esc(g.tonight.detail) : "Tonight · Final") : T.esc(day) + (g.result ? " · " + T.esc(g.result) + " " + T.esc(g.score || "") : "")) + "</small></span>" +
             '<span class="muted">' + fmt(st[x.stat]) + " " + T.esc(x.stat) + "</span></a>";
         }).join("") + "</div>" +

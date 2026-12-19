@@ -251,7 +251,7 @@ async function liveAlerts(day, data) {
             if (b < t && after >= t) {
               out.push({
                 key: `milestone:${p.id}:${k}:${t}`, type: "milestone", player: p.id,
-                title: (data.isMajor(k, t) ? "★ " : "") + p.name + ": " + fmtN(t) + " career " + k,
+                title: (data.isMajor(k, t, p.id) ? "★ " : "") + p.name + ": " + fmtN(t) + " career " + k,
                 body: when + " " + (opp.homeAway === "home" ? "at " : "vs ") + ((opp.team && opp.team.location) || "") + ". " + fmtN(after) + " " + k + " for his career.",
                 url: "player.html?id=" + encodeURIComponent(p.id) + "#career"
               });
