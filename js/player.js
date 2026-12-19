@@ -252,6 +252,8 @@
       (on ? BELL_ON : BELL_ON.replace('fill="currentColor"', 'fill="none"')) + "<span>" + (on ? "Following" : "Follow") + "</span></button>";
   }
   main.addEventListener("click", function (e) {
+    var rt = e.target.closest("[data-rate]");
+    if (rt) { PER40 = rt.getAttribute("data-rate") === "40"; try { localStorage.setItem("tp_per40", PER40 ? "1" : "0"); } catch (x) {} render(); return; }
     if (e.target.closest("#pPrev")) return step(-1);
     if (e.target.closest("#pNext")) return step(1);
     var sp = e.target.closest("#shareProfile"); if (sp) { shareProfile(sp); return; }
@@ -404,6 +406,26 @@
   // Fuller season line under the headline numbers: games, minutes, shooting, then the rest of the box score
   // Season numbers in the hero: playing time as a line in the bio, then PTS / REB / AST
   // as three columns, each with its related box score stats underneath
+  // Per 40 minutes: counting stats scaled by 40 / MIN; GP, GS, MIN and percentages stay as they are
+  var PER40 = false; try { PER40 = localStorage.getItem("tp_per40") === "1"; } catch (e) {}
+  function per40(st) {
+    var m = parseFloat(st && (st.MIN != null ? st.MIN : st.min)), out = {};
+    Object.keys(st || {}).forEach(function (k) {
+      var v = st[k], keep = /^(GP|GS|MIN)$/i.test(k) || /%/.test(k);
+      if (keep || v == null || v === "" || v === "—") { out[k] = v; return; }
+      if (!(m > 0)) { out[k] = "—"; return; }
+      var sc = function (x) { var n = parseFloat(x); return isNaN(n) ? x : (n * 40 / m).toFixed(1); };
+      var pr = String(v).match(/^\s*([\d.]+)\s*-\s*([\d.]+)\s*$/);
+      out[k] = pr ? sc(pr[1]) + "-" + sc(pr[2]) : isNaN(parseFloat(v)) ? v : sc(v);
+    });
+    return out;
+  }
+  function viewStats(st) { return PER40 ? per40(st) : st; }
+  function rateToggle() {
+    return '<div class="rate-toggle" role="group" aria-label="Stat view">' +
+      '<button type="button" data-rate="game" aria-pressed="' + !PER40 + '"' + (PER40 ? "" : ' class="on"') + ">Per Game</button>" +
+      '<button type="button" data-rate="40" aria-pressed="' + PER40 + '"' + (PER40 ? ' class="on"' : "") + ">Per 40</button></div>";
+  }
   function seasonPick(cur, k) { var v = E.pick(cur.stats, k); return v == null || v === "" || v === "—" ? "" : String(v); }
   function playTime(cur) {
     // Games played out of the team's games so far (3/10), when this is the current season
@@ -414,15 +436,16 @@
     var rows = [["GP", gp], ["GS", seasonPick(cur, ["GS"])], ["MIN", seasonPick(cur, ["MIN"])]].filter(function (x) { return x[1]; });
     return rows.length ? '<div class="pa-time"><small>Playing time</small>' + rows.map(function (x) { return "<p><b>" + T.esc(x[1]) + "</b><span>" + x[0] + "</span></p>"; }).join("") + "</div>" : "";
   }
-  function seasonCols(cur, sa) {
+  function seasonCols(raw, sa) {
+    var cur = { season: raw.season, stats: viewStats(raw.stats) };
     var pc = function (k) { var v = seasonPick(cur, k); return v ? v + "%" : ""; };
     var cols = [
       ["PTS", ["PTS"], [["FG", ["FG"], pc(["FG%"])], ["3PT", ["3PT"], pc(["3P%"])], ["FT", ["FT"], pc(["FT%"])]]],
       ["REB", ["REB"], [["OR", ["OR", "OREB"]], ["DR", ["DR", "DREB"]], ["STL", ["STL"]]]],
       ["AST", ["AST"], [["BLK", ["BLK"]], ["TO", ["TO", "TOV"]], ["PF", ["PF"]]]]
     ];
-    var pt = playTime(cur);
-    return '<div class="gl-tiles p-nums pa-cols' + (pt ? " has-time" : "") + '">' + pt + cols.map(function (c) {
+    var pt = playTime(raw);
+    return rateToggle() + '<div class="gl-tiles p-nums pa-cols' + (pt ? " has-time" : "") + '">' + pt + cols.map(function (c) {
       var sub = c[2].map(function (x) { var v = seasonPick(cur, x[1]); if (sa && x[2] === "0.0%") v = ""; return v ? "<div><small>" + x[0] + "</small><b>" + T.esc(v) + "</b>" + (x[2] ? "<em>" + T.esc(x[2]) + "</em>" : "") + "</div>" : ""; }).join("");
       return '<div class="pa-col' + (c[0] === "PTS" ? " pa-shoot" : "") + '"><small>' + c[0] + "</small><b>" + T.esc(E.pick(cur.stats, c[1])) + "</b>" + (sub ? '<div class="pa-sub">' + sub + "</div>" : "") + "</div>";
     }).join("") + "</div>";
@@ -619,11 +642,11 @@
         return '<div class="row season-row' + (i === 0 ? " focus" : "") + (open ? " open" : "") + '" role="button" tabindex="0" aria-expanded="' + open + '" data-season="' + T.esc(sn.key) + '">' +
           '<span class="sn"><span class="chev" aria-hidden="true">' + (open ? "▴" : "▾") + "</span>" + T.esc(sn.season) + "</span>" +
           '<span class="school team-cell">' + (sn.team.logo ? '<img src="' + T.esc(sn.team.logo) + '" width="26" height="26" alt="" onerror="this.remove()">' : "") + "<span>" + T.esc(sn.team.name) + "</span></span>" +
-          HIST.map(function (h) { return '<span class="stat' + (h[0] === "PTS" ? " pts" : "") + '" data-l="' + h[0] + '">' + T.esc(E.pick(sn.row.stats, h[1])) + "</span>"; }).join("") + "</div>" +
+          HIST.map(function (h) { return '<span class="stat' + (h[0] === "PTS" ? " pts" : "") + '" data-l="' + h[0] + '">' + T.esc(E.pick(viewStats(sn.row.stats), h[1])) + "</span>"; }).join("") + "</div>" +
           (open ? '<div class="season-games">' + seasonGames(sn.key) + "</div>" : "");
       }).join("");
       html += section("Seasons", '<div class="history table-scroll"><div class="rows stack">' + head + rows + "</div></div>",
-        '<span class="dateline gl-key"><span>Click a season for its full schedule</span></span>');
+        '<span class="dateline gl-key"><span>Click a season for its full schedule</span></span>' + rateToggle());
     } else if (p.espnId && !espnFailed) {
       html += section("Seasons", '<p class="empty">Loading seasons…</p>');
     }

@@ -1590,3 +1590,14 @@ html.embed main { padding-top: 16px; }
 .gl-card.so.elite { border-color: #d4af37 !important; box-shadow: 0 0 0 1px #d4af37, inset 4px 0 0 #d4af37; background: linear-gradient(160deg, rgba(212,175,55,.12), transparent 55%), var(--panel); }
 /* Gold trim on the Standout performances cards too */
 .tile.standout.elite { border-color: #d4af37 !important; box-shadow: 0 0 0 1px #d4af37, inset 0 3px 0 #d4af37; background: linear-gradient(170deg, rgba(212,175,55,.16), rgba(212,175,55,0) 55%), var(--panel); }
+/* Per Game / Per 40 toggle on profiles */
+.rate-toggle { display: inline-flex; gap: 0; padding: 3px; border: 1px solid #3a3a3a; border-radius: 999px; background: rgba(0,0,0,.35); }
+.rate-toggle button { appearance: none; border: 0; background: none; color: var(--soft); font: 700 .74rem var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.rate-toggle button:hover { color: #fff; }
+.rate-toggle button.on { background: #fff; color: #000; }
+.p-hero > .rate-toggle { position: relative; z-index: 1; display: flex; width: max-content; margin: 18px 0 -4px auto; }
+.bar .rate-toggle { margin-left: auto; }
+@media (max-width: 640px) {
+  .p-hero > .rate-toggle { margin: 14px auto 0; }
+  .rate-toggle button { padding: 7px 12px; }
+}
