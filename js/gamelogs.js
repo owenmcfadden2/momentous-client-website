@@ -149,34 +149,43 @@
 
   // "5-9" -> " 56%" (nothing when there were no attempts)
   function pct(v) { var m = String(v == null ? "" : v).match(/^(\d+)\s*-\s*(\d+)$/); return m && +m[2] ? ' <em class="gl-pct">' + Math.round(100 * m[1] / m[2]) + "%</em>" : ""; }
-  var soOnly = false;
+  var soOnly = false, openRows = {};
   function section(l) {
     var p = l.p || {}, rows = rowsFor(l);
     var today = new Date().toISOString().slice(0, 10);
     var so = rows.filter(standout), html = "";
 
-    // Game log: one card per game (standouts marked, upcoming games kept slim)
-    var lastMonth = null, body = "", count = 0;
+    // Game log: same rows as the profile's season game log, with the opposing head coach under each opponent.
+    // Played games open to the full stat line.
+    var body = "", count = 0;
     var cell = function (v) { return v === "" || v == null ? "—" : v; };
-    rows.forEach(function (r) {
+    rows.forEach(function (r, i) {
       var on = played(r), dnp = /^DNP/i.test(String(r[3])) || /^DNP/i.test(String(r[4]));
-      var s = on && !dnp && standout(r), up = !on && (isDate(r[0]) ? r[0] >= today : !!r[0]), o = opp(r[1]), mo = monthOf(r[0]);
+      var s = on && !dnp && standout(r), up = !on && (isDate(r[0]) ? r[0] >= today : !!r[0]), o = opp(r[1]);
       if (soOnly && !s) return;
       if (o.event) { body += '<div class="gl-event"><span>' + esc(fmtDate(r[0])) + "</span>" + esc(o.name) + "</div>"; return; }
       count++;
-      var headRight = on && !dnp ? result(r) : dnp ? '<span class="gl-tag dnp">DNP</span>' : up ? '<span class="gl-tag">Upcoming</span>' : "";
-      var card = '<article class="gl-card' + (s ? " so" : "") + (s && elite(r) ? " elite" : "") + (up ? " up" : "") + (dnp ? " dnp" : "") + '">' +
-        "<header><span>" + esc(fmtDate(r[0])) + (o.site ? " · " + SITE_TAG[o.site] : "") + (o.tag ? " · " + esc(o.tag) : "") + (s ? ' <span class="gl-so-pill">Standout</span>' : "") + "</span>" + headRight + "</header>" +
-        '<div class="gl-card-opp">' + logoImg(o, "ol big", r[16]) + "<div><b>" + esc(o.name) + "</b><small>HC " + esc(r[2] || "—") + (o.conf || "") + "</small></div></div>";
-      if (on && !dnp) {
-        card += '<div class="gl-card-line">' + [["PTS", 4], ["REB", 8], ["AST", 9]].map(function (k) { return "<div><b>" + esc(cell(r[k[1]])) + "</b><small>" + k[0] + "</small></div>"; }).join("") + "</div>" +
-          '<div class="gl-card-shoot">' + [["FG", 5], ["3PT", 6], ["FT", 7]].map(function (k) { return "<span><b>" + esc(cell(r[k[1]])) + "</b> " + k[0] + pct(r[k[1]]) + "</span>"; }).join("") + "</div>" +
-          '<div class="gl-card-more">' + [["MIN", 3], ["STL", 10], ["BLK", 11], ["TO", 12], ["PF", 18]].map(function (k) { return "<span><small>" + k[0] + "</small><b>" + esc(cell(r[k[1]])) + "</b></span>"; }).join("") + "</div>";
-      } else if (dnp) card += '<p class="gl-note">Did not play</p>';
-      body += card + "</article>";
+      var live = on && !dnp, id = l.slug + ":" + i, open = live && !!openRows[id];
+      var dt = isDate(r[0]) ? new Date(r[0] + "T12:00:00Z") : null;
+      var date = dt ? '<span class="gl-date"><b>' + esc(dt.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })) + "</b><small>" +
+        esc(dt.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" })) + "</small></span>" : '<span class="gl-date"><b>' + esc(fmtDate(r[0])) + "</b></span>";
+      var pre = o.site === "A" ? "@ " : "vs ";
+      var res = live ? result(r) : dnp ? (r[13] ? result(r) : "") : up ? '<span class="muted">Upcoming</span>' : "";
+      var prev = live ? [["PTS", 4], ["REB", 8], ["AST", 9]].map(function (k) { return "<span><b>" + esc(cell(r[k[1]])) + "</b><small>" + k[0] + "</small></span>"; }).join("")
+        : dnp ? '<span class="dnp-tag">DNP</span>' : "";
+      var full = open ? '<div class="gl-full">' + [["MIN", 3], ["PTS", 4], ["REB", 8], ["AST", 9], ["STL", 10], ["BLK", 11], ["TO", 12], ["PF", 18], ["FG", 5], ["3PT", 6], ["FT", 7]].map(function (k) {
+        if (k[0] === "PF" && (r[18] === "" || r[18] == null)) return "";
+        return "<span><small>" + k[0] + "</small><b>" + esc(cell(r[k[1]])) + "</b>" + (k[1] >= 5 && k[1] <= 7 ? pct(r[k[1]]) : "") + "</span>";
+      }).join("") + "</div>" : "";
+      body += '<div class="gl-game hc' + (s ? " strong" : "") + (s && elite(r) ? " elite" : "") + (up ? " upcoming" : "") + (dnp ? " dnp" : "") + (open ? " open" : "") + '"' +
+        (live ? ' role="button" tabindex="0" aria-expanded="' + open + '" data-lg="' + esc(id) + '"' : "") + ">" +
+        '<div class="gl-line">' + date + '<span class="gl-opp">' + logoImg(o, "ol", r[16]) +
+        '<span class="gl-who"><span class="gl-team-n">' + esc(pre + o.name) + (o.tag ? ' <em class="gl-opp-tag">' + esc(o.tag) + "</em>" : "") + "</span>" +
+        '<small class="gl-hc">HC <b>' + esc(r[2] || "—") + "</b>" + (o.conf || "") + "</small></span>" + (s ? '<i class="gl-so" title="Standout"></i>' : "") + "</span>" +
+        '<span class="gl-res">' + res + "</span>" + '<span class="gl-prev">' + prev + "</span>" + '<span class="gl-chev" aria-hidden="true">' + (live ? (open ? "▴" : "▾") : "") + "</span></div>" + full + "</div>";
     });
     html += '<section class="section"><div class="bar"><h2>Game log</h2><span class="dateline gl-key"><button type="button" class="so-filter" id="soFilter" aria-pressed="' + soOnly + '" title="' + (soOnly ? "Show every game" : "Show only standout games") + '"><i class="key-strong"></i>Standout games' + (soOnly ? " only" : "") + " · " + so.length + "</button></span></div>" +
-      (soOnly && !count ? '<p class="empty">No standout games yet this season.</p>' : '<div class="gl-cards gl-log">' + body + "</div>") + "</section>";
+      (soOnly && !count ? '<p class="empty">No standout games yet this season.</p>' : '<div class="gl-list gl-hc-list">' + body + "</div>") + "</section>";
 
     return html;
   }
@@ -218,7 +227,13 @@
   if (E && E.conferences) E.conferences().then(function (m) { confMap = m || {}; if (teamIdx) onUpdate(); }, function () {});
 
   document.addEventListener("click", function (e) {
-    if (e.target.closest("#soFilter")) { soOnly = !soOnly; onUpdate(); }
+    if (e.target.closest("#soFilter")) { soOnly = !soOnly; onUpdate(); return; }
+    var g = e.target.closest(".gl-game[data-lg]");
+    if (g && !e.target.closest("a")) { var k = g.getAttribute("data-lg"); openRows[k] = !openRows[k]; onUpdate(); }
+  });
+  document.addEventListener("keydown", function (e) {
+    var g = e.target.closest && e.target.closest(".gl-game[data-lg]");
+    if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); var k = g.getAttribute("data-lg"); openRows[k] = !openRows[k]; onUpdate(); }
   });
 
   window.GAMELOG = {
