@@ -296,7 +296,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   var I = {
     board: '<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>',
     people: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.6"/>',
-    log: '<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+    watch: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     ms: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
     more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
@@ -305,14 +305,14 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   function add() {
     if (document.querySelector(".tabbar") || !document.querySelector("header.site") || document.documentElement.classList.contains("embed")) return;
     // The live site drops ".html" from addresses (/player, /profiles), so add it back before matching
-    var path = location.pathname.split("/").pop() || "index.html", log = /view=log/.test(location.search);
+    var path = location.pathname.split("/").pop() || "index.html";
     if (path.indexOf(".") === -1) path += ".html";
-    var here = log || path === "gamelogs.html" ? "log" : path === "index.html" || path === "" || path === "tonight.html" ? "board" : path === "profiles.html" || path === "player.html" ? "people" : path === "milestones.html" ? "ms" : "";
+    var here = path === "watchlist.html" ? "watch" : path === "index.html" || path === "" || path === "tonight.html" ? "board" : path === "profiles.html" || path === "player.html" ? "people" : path === "milestones.html" ? "ms" : "";
     var bar = document.createElement("nav"); bar.className = "tabbar"; bar.setAttribute("aria-label", "Tabs");
     bar.innerHTML =
       '<a href="index.html" data-t="board">' + svg("board") + "<span>Gameboard</span></a>" +
       '<a href="profiles.html" data-t="people">' + svg("people") + "<span>Profiles</span></a>" +
-      '<a href="gamelogs.html" data-t="log">' + svg("log") + "<span>Game Logs</span></a>" +
+      '<a href="watchlist.html" data-t="watch">' + svg("watch") + "<span>Watchlist</span></a>" +
       '<a href="milestones.html" data-t="ms">' + svg("ms") + "<span>Milestones</span></a>" +
       '<button type="button" data-t="alerts">' + svg("bell") + "<span>Alerts</span></button>";
     var cur = bar.querySelector('[data-t="' + here + '"]'); if (cur) cur.classList.add("on");

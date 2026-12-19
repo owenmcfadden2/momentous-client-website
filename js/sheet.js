@@ -52,7 +52,7 @@
       var get = function (r, name) { var i = col(name); return i === -1 ? "" : String(r[i] == null ? "" : r[i]).trim(); };
       return rows.slice(1).map(function (r) {
         var g = { date: isoDate(get(r, "Date")), opp: get(r, "Opponent"), site: get(r, "Site").toLowerCase(),
-          result: get(r, "Result").toUpperCase().charAt(0), score: get(r, "Score").replace(/\s+/g, ""), stats: {} };
+          result: get(r, "Result").toUpperCase().charAt(0), score: get(r, "Score").replace(/\s+/g, ""), time: get(r, "Time"), stats: {} };
         // Placeholders like "--" or "N/A" mean the stats aren't in yet, so the game doesn't count toward averages
         STATS.forEach(function (k) { var v = get(r, k); g.stats[k] = /^([-\u2013\u2014.\s]*|N\/?A)$/i.test(v) ? "" : v; });
         // "DNP" typed in any stat cell marks a game he didn't play (not counted in averages)

@@ -1619,3 +1619,47 @@ html.embed main { padding-top: 16px; }
 .gl-hc-list .gl-event { padding: 8px 12px; }
 @media (max-width: 640px) { .gl-hc { font-size: .6rem; } .gl-game.hc .ol { width: 18px; height: 18px; } }
 .gl-game.hc .final.won b { color: #3fbf6f; } .gl-game.hc .final.lost b { color: #ff6b70; }
+/* Watchlist (players we're interested in or talking to) */
+.rows.wl { min-width: 1080px; }
+.wl .row { grid-template-columns: 72px minmax(0, 1.9fr) minmax(0, 1.5fr) minmax(0, 2fr) minmax(0, 1.7fr) repeat(4, minmax(0, .45fr)); column-gap: 12px; padding: 12px 18px; min-height: 76px; border-radius: 10px; }
+.wl .row.head { min-height: 0; padding: 10px 18px; background: transparent; font: 700 .8rem var(--mono); color: var(--muted); }
+.wl .row .portrait { width: 56px; }
+.wl .row .name { font-size: 1.05rem; }
+.wl .row .name a { color: #fff; text-decoration: none; }
+.wl .row .name a:hover { text-decoration: underline; }
+.wl .row .name small { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 5px; font-size: .82rem; color: var(--soft); }
+.wl .row .name small .mi { white-space: nowrap; }
+.wl .row .name .dot { width: 3px; height: 3px; border-radius: 50%; background: #6a6a72; display: inline-block; }
+.wl .row .name .wl-note { color: #fff; font-weight: 700; }
+.wl-status { font-style: normal; font: 700 .62rem var(--mono); letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 2px 8px; vertical-align: 2px; margin-left: 6px; border: 1px solid #6a6a72; color: #fff; }
+.wl-status.talking { background: #f4f4f4; color: #000; border-color: #f4f4f4; }
+.wl-status.signed { border-color: #a8961c; color: #a8961c; }
+.wl .team { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.wl .team .tl { width: 36px; height: 36px; object-fit: contain; flex: none; }
+.wl .team .tn { min-width: 0; }
+.wl .team b { display: block; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl .team small { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--soft); font-size: .8rem; white-space: nowrap; }
+.wl .row .stat { text-align: center; }
+.wl-game { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wl-game small { color: var(--soft); font-size: .8rem; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.wl-game .final { font-size: .8rem; }
+.wl-game .final.won { color: #3fbf6f; }
+.wl-game .final.lost { color: #e5484d; }
+.wl-line { font-size: .92rem; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.wl-line .ol { width: 18px; height: 18px; object-fit: contain; }
+.wl .muted { color: var(--muted); }
+.wl-row.wl-hi { box-shadow: inset 0 0 0 1px #fff; }
+.sort-chips.wl-chips { display: flex; gap: 6px; align-items: center; margin-bottom: 12px; }
+@media (min-width: 641px) { .wl .row.head { position: sticky; top: var(--hdr, 73px); z-index: 5; background: #0b0b0f; } }
+@media (max-width: 640px) {
+  .rows.stack.wl > .row > .team, .rows.stack.wl > .row > .wl-cell { flex-basis: 100%; }
+  .rows.stack.wl > .row > .team { flex-wrap: nowrap; margin-top: -4px; }
+  .rows.stack.wl > .row > .team::before { display: none; }
+  .rows.stack.wl > .row > .wl-cell { display: block; }
+  .wl .team .tl { width: 26px; height: 26px; }
+}
+/* Gameboard: HS and Watchlist tags on cards */
+.row-tags .pill.grp { font-size: .72rem; padding: 2px 9px; background: transparent; color: var(--soft); border-color: #6a6a72; white-space: nowrap; }
+.wl-chips small { font: 700 .62rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); flex: none; margin-right: 2px; }
+.wl-chips .chip { flex: none; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--control); color: var(--soft); font: 700 .72rem var(--mono); letter-spacing: .04em; cursor: pointer; }
+.wl-chips .chip.on { background: #fff; color: #000; border-color: #fff; }

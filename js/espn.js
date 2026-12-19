@@ -88,7 +88,12 @@
       hometown: bp,
       jersey: a.jersey || "",
       experience: (a.displayExperience) || (a.experience && a.experience.displayValue) || "",
-      teamId: (a.team && a.team.id) || ""
+      teamId: (a.team && a.team.id) || "",
+      // Used by the Watchlist (players who aren't in data/players.js)
+      name: a.displayName || "",
+      team: (a.team && (a.team.location || a.team.displayName)) || "",
+      teamLogo: (a.team && ((a.team.logos || [])[0] || {}).href) || (a.team && a.team.id ? "https://a.espncdn.com/i/teamlogos/ncaa/500/" + a.team.id + ".png" : ""),
+      headshot: (a.headshot && a.headshot.href) || ""
     };
   }
 

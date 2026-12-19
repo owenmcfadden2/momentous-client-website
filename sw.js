@@ -6,11 +6,11 @@
  * - Headshots and logos: served from the cache and refreshed in the background.
  * Bump VERSION to clear old caches.
  */
-var VERSION = "momentous-v6";
-var SHELL = ["./", "index.html", "tonight.html", "profiles.html", "gamelogs.html", "hsgames.html", "milestones.html", "player.html", "career.html",
+var VERSION = "momentous-v7";
+var SHELL = ["./", "index.html", "tonight.html", "profiles.html", "gamelogs.html", "hsgames.html", "milestones.html", "player.html", "career.html", "watchlist.html",
   "css/site.css", "js/common.js", "js/espn.js", "js/sheet.js", "js/gameboard.js", "js/roster.js", "js/player.js", "js/gamelogs.js",
-  "js/hsgames.js", "js/milestones.js", "js/milestones-lib.js", "js/milestones-config.js",
-  "data/players.js", "data/conferences.js", "data/teams.js", "data/manual-schedules.js", "data/birthdays.js", "data/game-logs.js", "data/gameboard-archive.js",
+  "js/hsgames.js", "js/watchlist.js", "js/milestones.js", "js/milestones-lib.js", "js/milestones-config.js",
+  "data/players.js", "data/watchlist.js", "data/conferences.js", "data/teams.js", "data/manual-schedules.js", "data/birthdays.js", "data/game-logs.js", "data/gameboard-archive.js",
   "assets/logo.png", "assets/icon.png", "assets/app/icon-192.png"];
 
 self.addEventListener("install", function (e) {
